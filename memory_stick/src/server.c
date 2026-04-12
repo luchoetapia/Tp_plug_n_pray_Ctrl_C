@@ -16,3 +16,22 @@ struct_config leer_configuracion(t_log* logger) {
 
     return st_config;
 }
+
+int init_server(t_log* logger, char* stick_port){
+    int servidor = iniciar_servidor(stick_port);
+
+    if (servidor == -1) {
+        return servidor;
+    }
+
+    log_info(logger, "El memory stick se levanto correctamente");
+
+    int socket_cliente = esperar_cliente(servidor);
+
+    if (socket_cliente < 0) {
+        return -1;
+    }
+
+    log_info(logger, "Se conecto un cliente");
+    return servidor;
+}

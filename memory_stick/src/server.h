@@ -11,6 +11,7 @@
 #include<string.h>
 #include<commons/log.h>
 #include<commons/config.h>
+#include "utils/utils_serv.h"
 
 typedef struct
 {
@@ -19,4 +20,6 @@ typedef struct
 } struct_config;
 
 struct_config leer_configuracion(t_log* logger);
+int init_server(t_log* logger, char* stick_port);
+
 #endif
