@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
     int client_df = esperar_cliente(server_df);
 
 
-    terminar_servidor(server_df, nuevo_config, logger);
+    terminar_servidor(server_df, nuevo_config, logger); //tendria que terminar el cliente tambien 
 
     return EXIT_SUCCESS;
 }
