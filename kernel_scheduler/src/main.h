@@ -8,7 +8,7 @@
 #include <commons/config.h>
 #include <readline/readline.h>
 
-#include <../../utils/src/utils/utils_serv.h>
+#include "utils/socket.h"
 
 char* get_config(char* clave);
 void logear_info(char* msg);
