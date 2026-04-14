@@ -11,7 +11,7 @@
 #include<string.h>
 #include<commons/log.h>
 #include<commons/config.h>
-#include "utils/utils_cli.h"
+#include "utils/socket.h"
 
 typedef struct {
     char* ip_kernel;
