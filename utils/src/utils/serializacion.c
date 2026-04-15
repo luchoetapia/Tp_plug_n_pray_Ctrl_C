@@ -1,0 +1,240 @@
+#include "serializacion.h"
+
+/* =========================
+ * Helpers internos
+ * ========================= */
+
+static int enviar_todo(int socket, void* buffer, size_t length) {
+    size_t total_enviado = 0;
+    ssize_t bytes_enviados;
+
+    while (total_enviado < length) {
+        bytes_enviados = send(socket,
+                              buffer + total_enviado,
+                              length - total_enviado,
+                              0);
+
+        if (bytes_enviados <= 0) {
+            return -1;
+        }
+
+        total_enviado += bytes_enviados;
+    }
+
+    return 0;
+}
+
+static int recibir_todo(int socket, void* buffer, size_t length) {
+    size_t total_recibido = 0;
+    ssize_t bytes_recibidos;
+
+    while (total_recibido < length) {
+        bytes_recibidos = recv(socket,
+                               buffer + total_recibido,
+                               length - total_recibido,
+                               MSG_WAITALL);
+
+        if (bytes_recibidos <= 0) {
+            return -1;
+        }
+
+        total_recibido += bytes_recibidos;
+    }
+
+    return 0;
+}
+
+/* =========================
+ * Funciones genéricas
+ * ========================= */
+
+t_paquete* crear_paquete(op_code codigo) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    if (paquete == NULL) {
+        return NULL;
+    }
+
+    paquete->codigo_operacion = codigo;
+    paquete->size = 0;
+    paquete->stream = NULL;
+
+    return paquete;
+}
+
+void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio) {
+    if (paquete == NULL || valor == NULL || tamanio <= 0) {
+        return;
+    }
+
+    paquete->stream = realloc(paquete->stream, paquete->size + sizeof(int) + tamanio);
+    if (paquete->stream == NULL) {
+        paquete->size = 0;
+        return;
+    }
+
+    int desplazamiento = paquete->size;
+
+    memcpy(paquete->stream + desplazamiento, &tamanio, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(paquete->stream + desplazamiento, valor, tamanio);
+
+    paquete->size += sizeof(int) + tamanio;
+}
+
+void enviar_paquete(t_paquete* paquete, int socket) {
+    if (paquete == NULL) {
+        return;
+    }
+
+    int bytes_totales = sizeof(int) + sizeof(int) + paquete->size;
+    void* buffer = malloc(bytes_totales);
+
+    if (buffer == NULL) {
+        return;
+    }
+
+    int desplazamiento = 0;
+
+    memcpy(buffer + desplazamiento, &(paquete->codigo_operacion), sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(buffer + desplazamiento, &(paquete->size), sizeof(int));
+    desplazamiento += sizeof(int);
+
+    if (paquete->size > 0 && paquete->stream != NULL) {
+        memcpy(buffer + desplazamiento, paquete->stream, paquete->size);
+    }
+
+    enviar_todo(socket, buffer, bytes_totales);
+
+    free(buffer);
+}
+
+void eliminar_paquete(t_paquete* paquete) {
+    if (paquete == NULL) {
+        return;
+    }
+
+    free(paquete->stream);
+    free(paquete);
+}
+
+int recibir_operacion(int socket) {
+    int cod_op;
+
+    if (recibir_todo(socket, &cod_op, sizeof(int)) == -1) {
+        close(socket);
+        return -1;
+    }
+
+    return cod_op;
+}
+
+void* recibir_buffer(int* size, int socket) {
+    void* buffer;
+
+    if (recibir_todo(socket, size, sizeof(int)) == -1) {
+        close(socket);
+        return NULL;
+    }
+
+    buffer = malloc(*size);
+    if (buffer == NULL) {
+        return NULL;
+    }
+
+    if (recibir_todo(socket, buffer, *size) == -1) {
+        free(buffer);
+        close(socket);
+        return NULL;
+    }
+
+    return buffer;
+}
+
+/* =========================
+ * Envíos concretos
+ * ========================= */
+
+void enviar_handshake(int socket, char* nombre) {
+    t_paquete* paquete = crear_paquete(OP_HANDSHAKE);
+    if (paquete == NULL) {
+        return;
+    }
+
+    int largo = strlen(nombre) + 1;
+    agregar_a_paquete(paquete, nombre, largo);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void enviar_mensaje(int socket, char* mensaje) {
+    t_paquete* paquete = crear_paquete(OP_MENSAJE);
+    if (paquete == NULL) {
+        return;
+    }
+
+    int largo = strlen(mensaje) + 1;
+    agregar_a_paquete(paquete, mensaje, largo);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void enviar_identificacion_modulo(int socket, t_modulo modulo) {
+    t_paquete* paquete = crear_paquete(OP_IDENTIFICACION_MODULO);
+    if (paquete == NULL) {
+        return;
+    }
+
+    agregar_a_paquete(paquete, &modulo, sizeof(t_modulo));
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+/* =========================
+ * Recepciones concretas
+ * ========================= */
+
+char* recibir_string(int socket) {
+    int size = 0;
+    void* buffer = recibir_buffer(&size, socket);
+
+    if (buffer == NULL) {
+        return NULL;
+    }
+
+    int tamanio_string;
+    memcpy(&tamanio_string, buffer, sizeof(int));
+
+    char* string = malloc(tamanio_string);
+    if (string == NULL) {
+        free(buffer);
+        return NULL;
+    }
+
+    memcpy(string, buffer + sizeof(int), tamanio_string);
+    free(buffer);
+
+    return string;
+}
+
+t_modulo recibir_modulo(int socket) {
+    int size = 0;
+    void* buffer = recibir_buffer(&size, socket);
+    t_modulo modulo = 0;
+
+    if (buffer == NULL) {
+        return modulo;
+    }
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, buffer, sizeof(int));
+
+    if (tamanio_dato == sizeof(t_modulo)) {
+        memcpy(&modulo, buffer + sizeof(int), sizeof(t_modulo));
+    }
+
+    free(buffer);
+    return modulo;
+}
