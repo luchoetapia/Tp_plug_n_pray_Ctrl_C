@@ -2,20 +2,20 @@
 
 int main(int argc, char* argv[]) {
     char* port;
-    char* log_level;
+    /*char* log_level;
     char* planification_algoritmh;
     char* queues_algoritmh;
     char* rr_quantum;
     char* queue_preemption;
-    char* suspension_timeout;
+    char* suspension_timeout;*/
 
     port = get_config("KERNEL_SCHEDULER_PORT");
-    log_level = get_config("LOG_LEVEL");
+    /*log_level = get_config("LOG_LEVEL");
     planification_algoritmh = get_config("PLANIFICATION_ALGORITHM");
     queues_algoritmh = get_config("QUEUES_ALGORITHMS");
     rr_quantum = get_config("RR_QUANTUM");
     queue_preemption = get_config("QUEUE_PREEMPTION");
-    suspension_timeout = get_config("SUSPENSION_TIMEOUT");
+    suspension_timeout = get_config("SUSPENSION_TIMEOUT");*/
 
     int servidor = iniciar_servidor(port);
 
@@ -25,13 +25,24 @@ int main(int argc, char* argv[]) {
 
     logear_info("El kernel scheduler se levanto correctamente");
 
-    int socket_cliente = esperar_cliente(servidor);
+    while (1) {
+        pthread_t thread;
+        int* conexion = malloc(sizeof(int));
 
-    if (socket_cliente < 0) {
-        return 0;
+        *conexion = esperar_cliente(servidor);
+
+        if (*conexion < 0) {
+            logear_error("Hubo un error al recibir al cliente");
+            free(conexion);
+            continue;
+        }
+
+        logear_info("Se conecto un nuevo cliente");
+
+        pthread_create(&thread, NULL, (void*) hilo_io, conexion);
+        pthread_detach(thread);
     }
 
-    logear_info("Se conecto un cliente");
     return 0;
 }
 
@@ -48,28 +59,4 @@ char* get_config(char* clave) {
 
     config_destroy(config);
     return resultado;
-}
-
-void logear_info(char* msg) {
-    t_log* logger = log_create(
-        "kernel_scheduler.log",
-        "logs_kernel_scheduler",
-        true,
-        LOG_LEVEL_INFO
-    );
-    printf("%s\n", msg);
-    log_info(logger, msg);
-    log_destroy(logger);
-}
-
-void logear_error(char* msg) {
-    t_log* logger = log_create(
-        "kernel_scheduler.log",
-        "logs_kernel_scheduler",
-        true,
-        LOG_LEVEL_ERROR
-    );
-
-    log_error(logger, msg);
-    log_destroy(logger);
 }
