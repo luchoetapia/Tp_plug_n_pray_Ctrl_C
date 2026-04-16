@@ -1,0 +1,25 @@
+#ifndef SERIALIZACION_H
+#define SERIALIZACION_H
+
+#include "protocolo.h"
+
+#include <string.h>
+#include "utils/socket.h"
+#include <unistd.h>
+#include <stdio.h>
+
+t_paquete* crear_paquete(op_code codigo);
+void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
+void enviar_paquete(t_paquete* paquete, int socket);
+void eliminar_paquete(t_paquete* paquete);
+
+void* recibir_buffer(int* size, int socket);
+int recibir_operacion(int socket);
+
+void enviar_handshake(int socket, char* nombre);
+void enviar_mensaje(int socket, char* mensaje);
+void enviar_identificacion_modulo(int socket, t_modulo modulo);
+
+char* recibir_string(int socket);
+t_modulo recibir_modulo(int socket);
+#endif
