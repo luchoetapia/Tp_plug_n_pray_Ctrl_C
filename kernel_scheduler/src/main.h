@@ -6,9 +6,12 @@
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/config.h>
+#include <pthread.h>
 #include <readline/readline.h>
 
 #include "utils/socket.h"
+#include "utils.h"
+#include "./io/hilo_io.h"
 
 char* get_config(char* clave);
 void logear_info(char* msg);
