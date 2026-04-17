@@ -23,6 +23,7 @@ typedef enum {
     OP_IDENTIFICACION_MODULO,
     OP_OK,
     OP_ERROR,
+    OP_NUEVO_MEMORY_STICK,
 
     // Después les van a servir muchísimo
     OP_ENVIAR_PID,
