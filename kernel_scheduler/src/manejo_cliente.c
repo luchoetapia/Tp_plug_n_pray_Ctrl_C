@@ -12,19 +12,32 @@ void reconocer_cliente(void* arg) {
         default:
             break;
         }
-
 }
+
 
 void validar_modulo(int* conexion) {
     t_modulo modulo = recibir_modulo(*conexion);
 
-    if (modulo == MODULO_IO) {
-        logear_info("Entro a reconocer cliente");
-        pthread_t thread;
+    switch (modulo) {
+        case MODULO_IO:
+            pthread_t thread;
 
-        pthread_create(&thread, NULL, (void*) hilo_io, conexion);
-        pthread_detach(thread);
+            pthread_create(&thread, NULL, (void*) hilo_io, conexion);
+            pthread_detach(thread);
+
+            break;
+
         
-        return;
+        case MODULO_CPU:
+            pthread_t thread;
+
+            pthread_create(&thread, NULL, (void*) hilo_cpu, conexion);
+            pthread_detach(thread);
+
+            break;
+        
+        
+        default:
+            break;
     }
 }

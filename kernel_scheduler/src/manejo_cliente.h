@@ -10,6 +10,7 @@
 
 // Hilos
 #include "./hilos/hilo_io.h"
+#include "./hilos/hilo_cpu.h"
 
 
 void reconocer_cliente(void* arg);
