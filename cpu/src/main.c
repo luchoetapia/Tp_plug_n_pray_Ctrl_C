@@ -45,6 +45,8 @@ int main(int argc, char* argv[]) {
         log_error(logger,"Fallo la conexion con Kernel Memory") ;   
     }
 
+    enviar_identificacion_modulo(conexion_kernel_memory, MODULO_CPU);
+
     conexion_kernel_scheduler = crear_conexion(ip_kernel_scheduler,puerto_kernel_scheduler);
     
     if(conexion_kernel_scheduler == -1)

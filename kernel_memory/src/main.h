@@ -9,6 +9,7 @@
 #include <commons/string.h>
 #include <stdio.h>
 #include <pthread.h>
+#include <utils.h>
 
 typedef struct {
     int socket;
@@ -17,11 +18,6 @@ typedef struct {
 
 
 void terminar_servidor(int server_df, t_log *logger, t_config* config);
-t_log* iniciar_logger(t_log_level log_level);
-t_config* iniciar_config(void);
-char* leer_config(t_config* config, char* valor, t_log* logger);
-char* leer_config_basico(t_config* config, char* clave);
-t_log_level obtener_log_level(char* level_str);
 void* atender_cliente(void* arg);
 t_cliente* buscar_cliente_por_modulo(t_modulo modulo);
 

@@ -36,7 +36,9 @@ typedef enum {
     OP_IO_STDIN,
     OP_IO_STDOUT,
     OP_MEM_READ,
-    OP_MEM_WRITE
+    OP_MEM_WRITE,
+
+    OP_INFO_MEMORY_STICK
 } op_code;
 
 typedef struct {

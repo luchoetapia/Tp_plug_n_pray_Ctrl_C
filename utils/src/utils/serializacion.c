@@ -238,3 +238,13 @@ t_modulo recibir_modulo(int socket) {
     free(buffer);
     return modulo;
 }
+
+void enviar_info_memory_stick(int socket, char* ip, char* puerto) {
+    t_paquete* paquete = crear_paquete(OP_INFO_MEMORY_STICK);
+
+    agregar_a_paquete(paquete, ip, strlen(ip) + 1);
+    agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}

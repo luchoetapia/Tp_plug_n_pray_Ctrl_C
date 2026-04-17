@@ -26,6 +26,8 @@ int main(int argc, char* argv[]){
 
     //cliente envia identificacion
     enviar_identificacion_modulo(conexion_kernel, MODULO_MEMORY_STICK);
+
+    //enviar_info_memory_stick(conexion_kernel, IP, st_config.stick_port); // tiene que mandar la ip
     
     while (1) {
         int cliente = establecer_conexion(logger, serverMS);
