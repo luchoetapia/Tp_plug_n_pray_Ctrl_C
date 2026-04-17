@@ -25,13 +25,17 @@ int init_server(t_log* logger, char* stick_port){
     }
 
     log_info(logger, "El memory stick se levanto correctamente");
+    return servidor;
 
+}
+int establecer_conexion(t_log* logger,int servidor){
+    log_info(logger, "a la espera de CPU'S");
     int socket_cliente = esperar_cliente(servidor);
-
+    
     if (socket_cliente < 0) {
         return -1;
     }
 
     log_info(logger, "Se conecto un cliente");
-    return servidor;
+    return socket_cliente;
 }

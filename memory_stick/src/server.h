@@ -19,5 +19,5 @@ typedef struct
 
 struct_config leer_configuracion(t_log* logger);
 int init_server(t_log* logger, char* stick_port);
-
+int establecer_conexion(t_log* logger, int servidor);
 #endif
