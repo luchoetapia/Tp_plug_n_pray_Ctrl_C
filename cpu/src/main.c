@@ -2,6 +2,18 @@
 #include <./main.h>
 
 
+
+typedef struct{
+    int socket;
+    t_log* logger;
+}t_conexion;
+
+
+
+
+
+
+
 int main(int argc, char* argv[]) {
     t_config* config_inicial;
     t_log* logger;
@@ -54,15 +66,40 @@ int main(int argc, char* argv[]) {
 
 
     
-    printf("llegue a los logs \n");
 
     
+
+
 
     log_info(logger, "IP Kernel Scheduler %s", ip_kernel_scheduler);
     log_info(logger, "Puerto Kernel Scheduler %s", puerto_kernel_scheduler);
     
     log_info(logger, "IP Kernel Memory %s", ip_kernel_memory);
     log_info(logger, "Puerto Kernel Memory %s", puerto_kernel_memory);
+
+
+    identificarse_con_servidor(conexion_kernel_memory,logger);
+    identificarse_con_servidor(conexion_kernel_scheduler,logger);
+
+
+
+    pthread_t hilo_kernel_memory , hilo_kernel_scheduler;
+    t_conexion* args_memory =  malloc(sizeof(t_conexion));
+    args_memory->socket=conexion_kernel_memory;
+    args_memory->logger=logger;
+
+    pthread_create(&hilo_kernel_memory,NULL,gestionar_kernel_memory,args_memory);
+
+
+    t_conexion* args_scheduler= malloc(sizeof(t_conexion));
+    args_scheduler->socket=conexion_kernel_scheduler;
+    args_scheduler->logger=logger;
+    
+    pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,args_scheduler);
+
+
+    pthread_join(hilo_kernel_memory,NULL);
+    pthread_join(hilo_kernel_scheduler,NULL);
 
 
     
@@ -87,4 +124,71 @@ t_config* iniciar_config(void)
 	t_config* nuevo_config;
 
 	return nuevo_config;
+}
+
+
+
+
+
+void identificarse_con_servidor(int socket, t_log* logger) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = OP_IDENTIFICACION_MODULO;
+    
+    t_modulo mi_nombre_modulo = MODULO_CPU;
+    paquete->size = sizeof(t_modulo);
+    paquete->stream = malloc(paquete->size);
+    
+    memcpy(paquete->stream, &mi_nombre_modulo, paquete->size);
+    
+    void* a_enviar = malloc(paquete->size + sizeof(int) * 2);
+    int offset = 0;
+
+    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(int));
+    offset += sizeof(int);
+    memcpy(a_enviar + offset, &(paquete->size), sizeof(int));
+    offset += sizeof(int);
+    memcpy(a_enviar + offset, paquete->stream, paquete->size);
+
+    send(socket, a_enviar, paquete->size + sizeof(int) * 2, 0);
+
+    log_info(logger, "Enviada la identificacion al socket %d", socket);
+
+    free(a_enviar);
+    free(paquete->stream);
+    free(paquete);
+}
+
+
+
+void* gestionar_kernel_memory(void* args){
+
+t_conexion* args_kernel_memory = (t_conexion*)args;
+
+log_info(args_kernel_memory->logger,"Hilo de Kernel Memory Iniciado %d",args_kernel_memory->socket);
+
+
+//logica de lo que va a hacer la cpu con el kernel memory
+
+
+free(args_kernel_memory);
+return NULL;
+
+
+}
+
+
+void* gestionar_kernel_scheduler(void* args){
+
+t_conexion* args_kernel_scheduler = (t_conexion*)args;
+
+log_info(args_kernel_scheduler->logger,"Hilo de Kernel Scheduler Iniciado %d",args_kernel_scheduler->socket);
+
+
+//logica de lo que va a hacer la cpu con el kernel Scheduler
+
+
+free(args_kernel_scheduler);
+return NULL;
+
+
 }
