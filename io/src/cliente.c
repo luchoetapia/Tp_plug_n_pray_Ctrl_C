@@ -11,8 +11,11 @@ int init_cliente(t_log* logger, char* ip, char* puerto) {
 
     log_info(logger, "Conexion establecida con el kernel scheduler");
 
+    enviar_identificacion_modulo(conexion, MODULO_IO);
+
     return conexion;
 }
+
 t_config_io leer_configuracion(t_log* logger) {
     t_config_io config_io;
     t_config* config = config_create("./io.config");

@@ -11,6 +11,8 @@
 #include<string.h>
 #include<commons/log.h>
 #include<commons/config.h>
+#include "utils/serializacion.h"
+
 #include "utils/socket.h"
 
 typedef struct {

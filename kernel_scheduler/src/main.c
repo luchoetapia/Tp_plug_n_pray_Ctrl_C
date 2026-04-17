@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
 
         logear_info("Se conecto un nuevo cliente");
 
-        pthread_create(&thread, NULL, (void*) hilo_io, conexion);
+        pthread_create(&thread, NULL, (void*) reconocer_cliente, conexion);
         pthread_detach(thread);
     }
 
