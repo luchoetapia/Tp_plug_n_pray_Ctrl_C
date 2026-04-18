@@ -14,7 +14,7 @@ typedef struct {
     int socket;
 } t_memory_stick_conn;
 
-
+int finalizar = 1;
 
 t_list* memory_sticks;
 
@@ -105,6 +105,8 @@ int main(int argc, char* argv[]) {
     args_scheduler->logger=logger;
     
     pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,args_scheduler);
+
+    while(finalizar==1){}
 
 
     pthread_join(hilo_kernel_memory,NULL);
