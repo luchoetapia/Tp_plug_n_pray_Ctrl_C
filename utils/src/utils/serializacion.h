@@ -22,4 +22,7 @@ void enviar_identificacion_modulo(int socket, t_modulo modulo);
 
 char* recibir_string(int socket);
 t_modulo recibir_modulo(int socket);
+
+void enviar_info_memory_stick(int socket,char* ip, char* puerto); 
+void recibir_info_memory_stick(int socket, char** ip, char** puerto);
 #endif

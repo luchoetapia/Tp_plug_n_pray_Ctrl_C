@@ -105,12 +105,14 @@ void *atender_cliente(void *arg)
     while (1)
     {
         int op = recibir_operacion(client_df);
-
+        
         if (op <= 0)
         {
             log_info(logger, "Cliente desconectado: %d", client_df);
             break;
         }
+
+        log_info(logger, "Operacion recibida: %d", op);
 
         switch (op)
         {
@@ -121,16 +123,21 @@ void *atender_cliente(void *arg)
             break;
 
         case OP_INFO_MEMORY_STICK:
-            char *ip = recibir_string(client_df);
-            char *puerto = recibir_string(client_df);
+        
+            char *ip = NULL;
+            char *puerto = NULL;
 
-            log_info(logger, "Swap disponible en %s:%s", ip, puerto);
+            //funcion que deserializa primero ip y despues puerto
+            recibir_info_memory_stick(client_df, &ip, &puerto);
+
+            log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
 
             avisar_cpus_nuevo_memory_stick(ip, puerto);
 
             free(ip);
             free(puerto);
             break;
+        
 
         default:
             log_warning(logger, "Operacion desconocida");
