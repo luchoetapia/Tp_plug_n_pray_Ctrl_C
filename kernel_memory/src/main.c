@@ -1,7 +1,7 @@
 #include "main.h"
 
-t_log* logger;
-t_list* clientes_conectados;
+t_log *logger;
+t_list *clientes_conectados;
 pthread_mutex_t mutex_clientes;
 
 int main(int argc, char *argv[])
@@ -33,11 +33,9 @@ int main(int argc, char *argv[])
     compaction_delay = leer_config(config, "COMPACTION_DELAY", logger);
     scripts_basepath = leer_config(config, "SCRIPTS_BASEPATH", logger);
 
-
     int server_df = iniciar_servidor(puerto);
 
     log_info(logger, "Kernel Memory se encuentra levantado");
-
 
     while (1)
     {
@@ -59,7 +57,7 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
-void terminar_servidor(int server_df, t_log *logger, t_config* config)
+void terminar_servidor(int server_df, t_log *logger, t_config *config)
 {
     pthread_mutex_lock(&mutex_clientes);
 
@@ -77,79 +75,6 @@ void terminar_servidor(int server_df, t_log *logger, t_config* config)
     close(server_df);
     log_destroy(logger);
     config_destroy(config);
-}
-
-t_log *iniciar_logger(t_log_level log_level)
-{
-    t_log *logger;
-
-    logger = log_create("kernel_memory.log", "KernelMemory", true, log_level);
-
-    if (logger == NULL)
-    {
-        fprintf(stderr, "Error al crear el logger\n");
-        exit(EXIT_FAILURE);
-    }
-
-    return logger;
-}
-
-t_config *iniciar_config(void)
-{
-    t_config *nuevo_config;
-    nuevo_config = config_create("./kernel_memory.config");
-
-    if (nuevo_config == NULL)
-    {
-        printf("No se pudo leer el archivo de configuración\n");
-        exit(EXIT_FAILURE);
-    }
-
-    return nuevo_config;
-}
-
-char *leer_config(t_config *config, char *valor, t_log *logger)
-{
-    if (config_has_property(config, valor))
-    {
-        char *aux = config_get_string_value(config, valor);
-        log_info(logger, "Leyendo valor %s de .config: %s", valor, aux);
-        return aux;
-    }
-    else
-    {
-        log_error(logger, "No se encontró la propiedad %s en el archivo de configuración.", valor);
-        return NULL;
-    }
-}
-
-char *leer_config_basico(t_config *config, char *clave)
-{
-    if (config_has_property(config, clave))
-    {
-        return config_get_string_value(config, clave);
-    }
-    else
-    {
-        printf("No se encontró la propiedad %s\n", clave);
-        return NULL;
-    }
-}
-
-t_log_level obtener_log_level(char *level_str)
-{
-    if (strcmp(level_str, "TRACE") == 0)
-        return LOG_LEVEL_TRACE;
-    if (strcmp(level_str, "DEBUG") == 0)
-        return LOG_LEVEL_DEBUG;
-    if (strcmp(level_str, "INFO") == 0)
-        return LOG_LEVEL_INFO;
-    if (strcmp(level_str, "WARNING") == 0)
-        return LOG_LEVEL_WARNING;
-    if (strcmp(level_str, "ERROR") == 0)
-        return LOG_LEVEL_ERROR;
-
-    return LOG_LEVEL_INFO; // default
 }
 
 void *atender_cliente(void *arg)
@@ -195,6 +120,18 @@ void *atender_cliente(void *arg)
             free(msg);
             break;
 
+        case OP_INFO_MEMORY_STICK:
+            char *ip = recibir_string(client_df);
+            char *puerto = recibir_string(client_df);
+
+            log_info(logger, "Swap disponible en %s:%s", ip, puerto);
+
+            avisar_cpus_nuevo_memory_stick(ip, puerto);
+
+            free(ip);
+            free(puerto);
+            break;
+
         default:
             log_warning(logger, "Operacion desconocida");
             break;
@@ -214,7 +151,7 @@ void *atender_cliente(void *arg)
     pthread_mutex_unlock(&mutex_clientes);
 
     // liberar memoria
-    if (cliente != NULL)
+    if (cliente_removido != NULL)
     {
         free(cliente_removido);
     }
@@ -235,4 +172,18 @@ t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
     pthread_mutex_unlock(&mutex_clientes);
 
     return encontrado;
+}
+
+void avisar_cpus_nuevo_memory_stick(char* ip, char* puerto) {
+    pthread_mutex_lock(&mutex_clientes);
+
+    for (int i = 0; i < list_size(clientes_conectados); i++) {
+        t_cliente* cliente = list_get(clientes_conectados, i);
+
+        if (cliente->modulo == MODULO_CPU) {
+            enviar_info_memory_stick(cliente->socket, ip, puerto);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_clientes);
 }

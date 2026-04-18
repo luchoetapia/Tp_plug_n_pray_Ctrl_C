@@ -23,6 +23,7 @@ typedef enum {
     OP_IDENTIFICACION_MODULO,
     OP_OK,
     OP_ERROR,
+    OP_NUEVO_MEMORY_STICK,
 
     // Después les van a servir muchísimo
     OP_ENVIAR_PID,
@@ -36,7 +37,9 @@ typedef enum {
     OP_IO_STDIN,
     OP_IO_STDOUT,
     OP_MEM_READ,
-    OP_MEM_WRITE
+    OP_MEM_WRITE,
+
+    OP_INFO_MEMORY_STICK
 } op_code;
 
 typedef struct {

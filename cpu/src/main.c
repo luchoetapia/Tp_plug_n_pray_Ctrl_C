@@ -8,8 +8,15 @@ typedef struct{
     t_log* logger;
 }t_conexion;
 
+typedef struct {
+    char* ip;
+    char* puerto;
+    int socket;
+} t_memory_stick_conn;
 
 int finalizar; = 1;
+
+t_list* memory_sticks;
 
 
 
@@ -56,6 +63,8 @@ int main(int argc, char* argv[]) {
     {
         log_error(logger,"Fallo la conexion con Kernel Memory") ;   
     }
+
+    enviar_identificacion_modulo(conexion_kernel_memory, MODULO_CPU);
 
     conexion_kernel_scheduler = crear_conexion(ip_kernel_scheduler,puerto_kernel_scheduler);
     
@@ -165,11 +174,57 @@ void identificarse_con_servidor(int socket, t_log* logger) {
 void* gestionar_kernel_memory(void* args){
 
 t_conexion* args_kernel_memory = (t_conexion*)args;
+int socket_kernel_memory= args_kernel_memory->socket;
 
 log_info(args_kernel_memory->logger,"Hilo de Kernel Memory Iniciado %d",args_kernel_memory->socket);
 
 
-//logica de lo que va a hacer la cpu con el kernel memory
+
+
+while (1) {
+        int cod_op = recibir_operacion(socket_kernel_memory);
+
+        switch (cod_op) {
+            case OP_NUEVO_MEMORY_STICK:
+            int size_buffer;
+                void* buffer = recibir_buffer(&size_buffer, socket_kernel_memory);
+                int offset = 0;
+
+                // --- Extraer IP ---
+                int size_ip;
+                memcpy(&size_ip, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                char* ip_stick = malloc(size_ip);
+                memcpy(ip_stick, buffer + offset, size_ip);
+                offset += size_ip;
+
+                // --- Extraer Puerto ---
+                int size_puerto;
+                memcpy(&size_puerto, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                char* puerto_stick = malloc(size_puerto);
+                memcpy(puerto_stick, buffer + offset, size_puerto);
+                
+                // --- Conexión ---
+                int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
+                
+                if(socket_nuevo_stick != -1) {
+                    log_info(config->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
+                    enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
+                }
+                free(ip_stick);
+                free(puerto_stick);
+                free(buffer);
+                
+                break;
+
+            case -1:
+                log_error(config->logger, "Desconexión de Kernel Memory");
+                return NULL;
+        }
+    }
 
 
 free(args_kernel_memory);
@@ -182,6 +237,8 @@ return NULL;
 void* gestionar_kernel_scheduler(void* args){
 
 t_conexion* args_kernel_scheduler = (t_conexion*)args;
+int socket_kernel_scheduler= args_kernel_scheduler->socket;
+
 
 log_info(args_kernel_scheduler->logger,"Hilo de Kernel Scheduler Iniciado %d",args_kernel_scheduler->socket);
 

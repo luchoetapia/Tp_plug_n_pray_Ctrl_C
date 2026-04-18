@@ -14,7 +14,7 @@
 #include "./manejo_cliente.h"
 
 char* get_config(char* clave);
-void logear_info(char* msg);
-void logear_error(char* msg);
+int conexion_ker_mem();
+
 
 #endif

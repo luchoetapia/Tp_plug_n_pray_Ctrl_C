@@ -2,20 +2,7 @@
 
 int main(int argc, char* argv[]) {
     char* port;
-    /*char* log_level;
-    char* planification_algoritmh;
-    char* queues_algoritmh;
-    char* rr_quantum;
-    char* queue_preemption;
-    char* suspension_timeout;*/
-
     port = get_config("KERNEL_SCHEDULER_PORT");
-    /*log_level = get_config("LOG_LEVEL");
-    planification_algoritmh = get_config("PLANIFICATION_ALGORITHM");
-    queues_algoritmh = get_config("QUEUES_ALGORITHMS");
-    rr_quantum = get_config("RR_QUANTUM");
-    queue_preemption = get_config("QUEUE_PREEMPTION");
-    suspension_timeout = get_config("SUSPENSION_TIMEOUT");*/
 
     int servidor = iniciar_servidor(port);
 
@@ -24,6 +11,13 @@ int main(int argc, char* argv[]) {
     }
 
     logear_info("El kernel scheduler se levanto correctamente");
+
+    int ker_mem_conexion = conexion_ker_mem();
+
+    if (ker_mem_conexion == -1) {
+        logear_error("No se pudo establecer conexion con el kernel memory");
+        return -1;
+    }
 
     while (1) {
         pthread_t thread;
@@ -44,6 +38,23 @@ int main(int argc, char* argv[]) {
     }
 
     return 0;
+}
+
+
+int conexion_ker_mem() {
+    char* ip = get_config("IP_KER_MEM");
+    char* puerto = get_config("PORT_KER_MEM");
+
+    int conexion = crear_conexion(ip, puerto);
+
+    if (conexion < 0) {
+        return -1;
+    }
+
+    logear_info("Conexion establecida con el kernel memory");
+
+    enviar_identificacion_modulo(conexion, MODULO_KERNEL_MEMORY);
+    return conexion;
 }
 
 char* get_config(char* clave) {
