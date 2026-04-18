@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
 
     int ker_mem_conexion = conexion_ker_mem();
 
-    if (conexion_ker_mem == -1) {
+    if (ker_mem_conexion == -1) {
         logear_error("No se pudo establecer conexion con el kernel memory");
         return -1;
     }
