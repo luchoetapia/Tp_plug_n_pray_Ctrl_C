@@ -14,7 +14,7 @@ typedef struct {
     int socket;
 } t_memory_stick_conn;
 
-int finalizar; = 1;
+int finalizar = 1;
 
 t_list* memory_sticks;
 
