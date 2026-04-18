@@ -130,7 +130,7 @@ void *atender_cliente(void *arg)
             //funcion que deserializa primero ip y despues puerto
             recibir_info_memory_stick(client_df, &ip, &puerto);
 
-            log_info(logger, "Swap disponible en IP=%s PUERTO=%s", ip, puerto);
+            log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
 
             avisar_cpus_nuevo_memory_stick(ip, puerto);
 
