@@ -7,6 +7,8 @@
 #include<commons/string.h>
 #include<commons/config.h>
 #include<readline/readline.h>
+#include<utils/protocolo.h>
+#include<utils/serializacion.h>
 #include <pthread.h>
 
 #include "../../utils/src/utils/socket.h"
