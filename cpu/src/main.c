@@ -9,7 +9,7 @@ typedef struct{
 }t_conexion;
 
 
-
+int finalizar; = 1;
 
 
 
@@ -96,6 +96,8 @@ int main(int argc, char* argv[]) {
     args_scheduler->logger=logger;
     
     pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,args_scheduler);
+
+    while(finalizar==1){}
 
 
     pthread_join(hilo_kernel_memory,NULL);
