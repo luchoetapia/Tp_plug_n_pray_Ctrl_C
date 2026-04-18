@@ -26,10 +26,11 @@ int main(int argc, char* argv[]){
 
     //cliente envia identificacion
     enviar_identificacion_modulo(conexion_kernel, MODULO_MEMORY_STICK);
-
-    //enviar_info_memory_stick(conexion_kernel, IP, st_config.stick_port); // tiene que mandar la ip
+    log_info(logger, "Voy a enviar IP=%s PUERTO=%s", st_config.ip_stick, st_config.stick_port);
+    enviar_info_memory_stick(conexion_kernel, st_config.ip_stick, st_config.stick_port); 
     
     while (1) {
+        log_info(logger, "a la espera de CPU'S");
         int cliente = establecer_conexion(logger, serverMS);
         if (cliente == -1) continue;
         
