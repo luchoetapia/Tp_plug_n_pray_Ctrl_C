@@ -1,11 +1,108 @@
 #include <atencion_cliente.h>
 
-
 void *atender_cliente(void *arg)
 {
     int client_df = *(int *)arg;
     free(arg);
 
+    t_cliente *cliente = identificar_cliente(client_df);
+
+    if (cliente == NULL)
+        return NULL;
+
+    while (1)
+    {
+        int op = recibir_operacion(client_df);
+
+        if (op <= 0)
+        {
+            log_info(logger, "Cliente desconectado: %d", client_df);
+            break;
+        }
+
+        log_info(logger, "Operacion recibida: %d", op);
+
+        switch (op)
+        {
+        case OP_MENSAJE:
+            char *msg = recibir_string(client_df);
+            log_info(logger, "Mensaje recibido: %s", msg);
+            free(msg);
+            break;
+
+        case OP_INFO_MEMORY_STICK:
+
+            char *ip = NULL;
+            char *puerto = NULL;
+
+            // funcion que deserializa primero ip y despues puerto
+            recibir_info_memory_stick(client_df, &ip, &puerto);
+
+            log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
+
+            avisar_cpus_nuevo_memory_stick(ip, puerto);
+
+            free(ip);
+            free(puerto);
+            break;
+
+        default:
+            log_warning(logger, "Operacion desconocida");
+            break;
+        }
+    }
+
+    eliminar_cliente(client_df);
+
+    close(client_df);
+    return NULL;
+}
+
+t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
+{
+    bool _es_del_modulo(void *elem)
+    {
+        return ((t_cliente *)elem)->modulo == modulo;
+    }
+
+    pthread_mutex_lock(&mutex_clientes);
+    t_cliente *encontrado = list_find(clientes_conectados, _es_del_modulo);
+    pthread_mutex_unlock(&mutex_clientes);
+
+    return encontrado;
+}
+
+void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto)
+{
+    pthread_mutex_lock(&mutex_clientes);
+
+    // copio los sockets primero
+    t_list *sockets_cpu = list_create();
+
+    for (int i = 0; i < list_size(clientes_conectados); i++)
+    {
+        t_cliente *cliente = list_get(clientes_conectados, i);
+
+        if (cliente->modulo == MODULO_CPU)
+        {
+            list_add(sockets_cpu, (void *)(long)cliente->socket);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_clientes);
+
+    // luego envío fuera del lock
+    for (int i = 0; i < list_size(sockets_cpu); i++)
+    {
+        int socket = (int)(long)list_get(sockets_cpu, i);
+        enviar_info_memory_stick(socket, ip, puerto);
+    }
+
+    list_destroy(sockets_cpu);
+}
+
+t_cliente *identificar_cliente(int client_df)
+{
     int op = recibir_operacion(client_df);
 
     if (op != OP_IDENTIFICACION_MODULO)
@@ -26,52 +123,13 @@ void *atender_cliente(void *arg)
 
     log_info(logger, "Cliente conectado: socket=%d modulo=%d", client_df, modulo);
 
-    while (1)
-    {
-        int op = recibir_operacion(client_df);
-        
-        if (op <= 0)
-        {
-            log_info(logger, "Cliente desconectado: %d", client_df);
-            break;
-        }
+    return cliente;
+}
 
-        log_info(logger, "Operacion recibida: %d", op);
-
-        switch (op)
-        {
-        case OP_MENSAJE:
-            char *msg = recibir_string(client_df);
-            log_info(logger, "Mensaje recibido: %s", msg);
-            free(msg);
-            break;
-
-        case OP_INFO_MEMORY_STICK:
-        
-            char *ip = NULL;
-            char *puerto = NULL;
-
-            //funcion que deserializa primero ip y despues puerto
-            recibir_info_memory_stick(client_df, &ip, &puerto);
-
-            log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
-
-            avisar_cpus_nuevo_memory_stick(ip, puerto);
-
-            free(ip);
-            free(puerto);
-            break;
-        
-
-        default:
-            log_warning(logger, "Operacion desconocida");
-            break;
-        }
-    }
-
+void eliminar_cliente(int client_df)
+{
     pthread_mutex_lock(&mutex_clientes);
 
-    // buscar y eliminar el cliente de la lista
     bool _mismo_cliente(void *elem)
     {
         return ((t_cliente *)elem)->socket == client_df;
@@ -81,40 +139,9 @@ void *atender_cliente(void *arg)
 
     pthread_mutex_unlock(&mutex_clientes);
 
-    // liberar memoria
     if (cliente_removido != NULL)
     {
+        log_info(logger, "Cliente eliminado: socket=%d", client_df);
         free(cliente_removido);
     }
-
-    close(client_df);
-    return NULL;
-}
-
-t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
-{
-    bool _es_del_modulo(void *elem)
-    {
-        return ((t_cliente *)elem)->modulo == modulo;
-    }
-
-    pthread_mutex_lock(&mutex_clientes);
-    t_cliente *encontrado = list_find(clientes_conectados, _es_del_modulo);
-    pthread_mutex_unlock(&mutex_clientes);
-
-    return encontrado;
-}
-
-void avisar_cpus_nuevo_memory_stick(char* ip, char* puerto) {
-    pthread_mutex_lock(&mutex_clientes);
-
-    for (int i = 0; i < list_size(clientes_conectados); i++) {
-        t_cliente* cliente = list_get(clientes_conectados, i);
-
-        if (cliente->modulo == MODULO_CPU) {
-            enviar_info_memory_stick(cliente->socket, ip, puerto);
-        }
-    }
-
-    pthread_mutex_unlock(&mutex_clientes);
 }
