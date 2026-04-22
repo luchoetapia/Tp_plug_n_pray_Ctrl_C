@@ -3,6 +3,8 @@
 t_log *logger;
 t_list *clientes_conectados;
 pthread_mutex_t mutex_clientes;
+pthread_mutex_t mutex_programas;
+t_list* programas;
 
 int main(int argc, char *argv[])
 {

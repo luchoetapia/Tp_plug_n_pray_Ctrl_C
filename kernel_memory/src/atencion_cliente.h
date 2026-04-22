@@ -18,5 +18,7 @@ typedef struct {
 void* atender_cliente(void* arg);
 t_cliente* buscar_cliente_por_modulo(t_modulo modulo);
 t_cliente *identificar_cliente(int client_df);
+char *obtener_instruccion(int pid, int pc);
+t_programa *buscar_programa(int pid);
 
 #endif //ATENCION_CLIENTE_KERNEL_MEMORY

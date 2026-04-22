@@ -25,4 +25,10 @@ t_modulo recibir_modulo(int socket);
 
 void enviar_info_memory_stick(int socket,char* ip, char* puerto); 
 void recibir_info_memory_stick(int socket, char** ip, char** puerto);
+
+void enviar_pedido_instruccion(int socket, int pid, int pc);
+void recibir_pedido_instruccion(int socket, int* pid, int* pc);
+
+void enviar_instruccion(int socket, char* instruccion);
+char* recibir_instruccion(int socket);
 #endif

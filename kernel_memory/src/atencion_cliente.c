@@ -46,6 +46,23 @@ void *atender_cliente(void *arg)
             free(puerto);
             break;
 
+        case OP_PEDIR_INSTRUCCION:
+
+            int pid;
+            int pc;
+
+            recibir_pedido_instruccion(client_df, &pid, &pc);
+
+            char *instruccion = obtener_instruccion(pid, pc);
+
+            log_info(logger, "Pedido de instruccion: PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+
+            enviar_instruccion(client_df, instruccion);
+
+            free(instruccion);
+
+            break;
+
         default:
             log_warning(logger, "Operacion desconocida");
             break;
@@ -144,4 +161,31 @@ void eliminar_cliente(int client_df)
         log_info(logger, "Cliente eliminado: socket=%d", client_df);
         free(cliente_removido);
     }
+}
+
+char *obtener_instruccion(int pid, int pc)
+{
+    pthread_mutex_lock(&mutex_programas);
+    t_programa *programa = buscar_programa(pid);
+    pthread_mutex_unlock(&mutex_programas);
+
+    if (programa == NULL)
+        return strdup("ERROR");
+
+    if (pc >= list_size(programa->instrucciones))
+        return strdup("FIN");
+
+    char *instruccion = list_get(programa->instrucciones, pc);
+
+    return strdup(instruccion);
+}
+
+t_programa *buscar_programa(int pid)
+{
+    bool _mismo_pid(void *elem)
+    {
+        return ((t_programa *)elem)->pid == pid;
+    }
+
+    return list_find(programas, _mismo_pid);
 }

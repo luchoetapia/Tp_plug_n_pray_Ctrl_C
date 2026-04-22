@@ -4,17 +4,20 @@
  * Helpers internos
  * ========================= */
 
-static int enviar_todo(int socket, void* buffer, size_t length) {
+static int enviar_todo(int socket, void *buffer, size_t length)
+{
     size_t total_enviado = 0;
     ssize_t bytes_enviados;
 
-    while (total_enviado < length) {
+    while (total_enviado < length)
+    {
         bytes_enviados = send(socket,
                               buffer + total_enviado,
                               length - total_enviado,
                               0);
 
-        if (bytes_enviados <= 0) {
+        if (bytes_enviados <= 0)
+        {
             return -1;
         }
 
@@ -24,17 +27,20 @@ static int enviar_todo(int socket, void* buffer, size_t length) {
     return 0;
 }
 
-static int recibir_todo(int socket, void* buffer, size_t length) {
+static int recibir_todo(int socket, void *buffer, size_t length)
+{
     size_t total_recibido = 0;
     ssize_t bytes_recibidos;
 
-    while (total_recibido < length) {
+    while (total_recibido < length)
+    {
         bytes_recibidos = recv(socket,
                                buffer + total_recibido,
                                length - total_recibido,
                                MSG_WAITALL);
 
-        if (bytes_recibidos <= 0) {
+        if (bytes_recibidos <= 0)
+        {
             return -1;
         }
 
@@ -48,9 +54,11 @@ static int recibir_todo(int socket, void* buffer, size_t length) {
  * Funciones genéricas
  * ========================= */
 
-t_paquete* crear_paquete(op_code codigo) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-    if (paquete == NULL) {
+t_paquete *crear_paquete(op_code codigo)
+{
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    if (paquete == NULL)
+    {
         return NULL;
     }
 
@@ -61,13 +69,16 @@ t_paquete* crear_paquete(op_code codigo) {
     return paquete;
 }
 
-void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio) {
-    if (paquete == NULL || valor == NULL || tamanio <= 0) {
+void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio)
+{
+    if (paquete == NULL || valor == NULL || tamanio <= 0)
+    {
         return;
     }
 
     paquete->stream = realloc(paquete->stream, paquete->size + sizeof(int) + tamanio);
-    if (paquete->stream == NULL) {
+    if (paquete->stream == NULL)
+    {
         paquete->size = 0;
         return;
     }
@@ -82,15 +93,18 @@ void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio) {
     paquete->size += sizeof(int) + tamanio;
 }
 
-void enviar_paquete(t_paquete* paquete, int socket) {
-    if (paquete == NULL) {
+void enviar_paquete(t_paquete *paquete, int socket)
+{
+    if (paquete == NULL)
+    {
         return;
     }
 
     int bytes_totales = sizeof(int) + sizeof(int) + paquete->size;
-    void* buffer = malloc(bytes_totales);
+    void *buffer = malloc(bytes_totales);
 
-    if (buffer == NULL) {
+    if (buffer == NULL)
+    {
         return;
     }
 
@@ -102,7 +116,8 @@ void enviar_paquete(t_paquete* paquete, int socket) {
     memcpy(buffer + desplazamiento, &(paquete->size), sizeof(int));
     desplazamiento += sizeof(int);
 
-    if (paquete->size > 0 && paquete->stream != NULL) {
+    if (paquete->size > 0 && paquete->stream != NULL)
+    {
         memcpy(buffer + desplazamiento, paquete->stream, paquete->size);
     }
 
@@ -111,8 +126,10 @@ void enviar_paquete(t_paquete* paquete, int socket) {
     free(buffer);
 }
 
-void eliminar_paquete(t_paquete* paquete) {
-    if (paquete == NULL) {
+void eliminar_paquete(t_paquete *paquete)
+{
+    if (paquete == NULL)
+    {
         return;
     }
 
@@ -120,10 +137,12 @@ void eliminar_paquete(t_paquete* paquete) {
     free(paquete);
 }
 
-int recibir_operacion(int socket) {
+int recibir_operacion(int socket)
+{
     int cod_op;
 
-    if (recibir_todo(socket, &cod_op, sizeof(int)) == -1) {
+    if (recibir_todo(socket, &cod_op, sizeof(int)) == -1)
+    {
         close(socket);
         return -1;
     }
@@ -131,20 +150,24 @@ int recibir_operacion(int socket) {
     return cod_op;
 }
 
-void* recibir_buffer(int* size, int socket) {
-    void* buffer;
+void *recibir_buffer(int *size, int socket)
+{
+    void *buffer;
 
-    if (recibir_todo(socket, size, sizeof(int)) == -1) {
+    if (recibir_todo(socket, size, sizeof(int)) == -1)
+    {
         close(socket);
         return NULL;
     }
 
     buffer = malloc(*size);
-    if (buffer == NULL) {
+    if (buffer == NULL)
+    {
         return NULL;
     }
 
-    if (recibir_todo(socket, buffer, *size) == -1) {
+    if (recibir_todo(socket, buffer, *size) == -1)
+    {
         free(buffer);
         close(socket);
         return NULL;
@@ -157,9 +180,11 @@ void* recibir_buffer(int* size, int socket) {
  * Envíos concretos
  * ========================= */
 
-void enviar_handshake(int socket, char* nombre) {
-    t_paquete* paquete = crear_paquete(OP_HANDSHAKE);
-    if (paquete == NULL) {
+void enviar_handshake(int socket, char *nombre)
+{
+    t_paquete *paquete = crear_paquete(OP_HANDSHAKE);
+    if (paquete == NULL)
+    {
         return;
     }
 
@@ -169,9 +194,11 @@ void enviar_handshake(int socket, char* nombre) {
     eliminar_paquete(paquete);
 }
 
-void enviar_mensaje(int socket, char* mensaje) {
-    t_paquete* paquete = crear_paquete(OP_MENSAJE);
-    if (paquete == NULL) {
+void enviar_mensaje(int socket, char *mensaje)
+{
+    t_paquete *paquete = crear_paquete(OP_MENSAJE);
+    if (paquete == NULL)
+    {
         return;
     }
 
@@ -181,9 +208,11 @@ void enviar_mensaje(int socket, char* mensaje) {
     eliminar_paquete(paquete);
 }
 
-void enviar_identificacion_modulo(int socket, t_modulo modulo) {
-    t_paquete* paquete = crear_paquete(OP_IDENTIFICACION_MODULO);
-    if (paquete == NULL) {
+void enviar_identificacion_modulo(int socket, t_modulo modulo)
+{
+    t_paquete *paquete = crear_paquete(OP_IDENTIFICACION_MODULO);
+    if (paquete == NULL)
+    {
         return;
     }
 
@@ -196,19 +225,22 @@ void enviar_identificacion_modulo(int socket, t_modulo modulo) {
  * Recepciones concretas
  * ========================= */
 
-char* recibir_string(int socket) {
+char *recibir_string(int socket)
+{
     int size = 0;
-    void* buffer = recibir_buffer(&size, socket);
+    void *buffer = recibir_buffer(&size, socket);
 
-    if (buffer == NULL) {
+    if (buffer == NULL)
+    {
         return NULL;
     }
 
     int tamanio_string;
     memcpy(&tamanio_string, buffer, sizeof(int));
 
-    char* string = malloc(tamanio_string);
-    if (string == NULL) {
+    char *string = malloc(tamanio_string);
+    if (string == NULL)
+    {
         free(buffer);
         return NULL;
     }
@@ -219,19 +251,22 @@ char* recibir_string(int socket) {
     return string;
 }
 
-t_modulo recibir_modulo(int socket) {
+t_modulo recibir_modulo(int socket)
+{
     int size = 0;
-    void* buffer = recibir_buffer(&size, socket);
+    void *buffer = recibir_buffer(&size, socket);
     t_modulo modulo = 0;
 
-    if (buffer == NULL) {
+    if (buffer == NULL)
+    {
         return modulo;
     }
 
     int tamanio_dato;
     memcpy(&tamanio_dato, buffer, sizeof(int));
 
-    if (tamanio_dato == sizeof(t_modulo)) {
+    if (tamanio_dato == sizeof(t_modulo))
+    {
         memcpy(&modulo, buffer + sizeof(int), sizeof(t_modulo));
     }
 
@@ -239,8 +274,9 @@ t_modulo recibir_modulo(int socket) {
     return modulo;
 }
 
-void enviar_info_memory_stick(int socket, char* ip, char* puerto) {
-    t_paquete* paquete = crear_paquete(OP_INFO_MEMORY_STICK);
+void enviar_info_memory_stick(int socket, char *ip, char *puerto)
+{
+    t_paquete *paquete = crear_paquete(OP_INFO_MEMORY_STICK);
 
     agregar_a_paquete(paquete, ip, strlen(ip) + 1);
     agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);
@@ -248,11 +284,13 @@ void enviar_info_memory_stick(int socket, char* ip, char* puerto) {
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
-void recibir_info_memory_stick(int socket, char** ip, char** puerto) {
+void recibir_info_memory_stick(int socket, char **ip, char **puerto)
+{
     int size = 0;
-    void* buffer = recibir_buffer(&size, socket);
+    void *buffer = recibir_buffer(&size, socket);
 
-    if (buffer == NULL) {
+    if (buffer == NULL)
+    {
         *ip = NULL;
         *puerto = NULL;
         return;
@@ -266,7 +304,8 @@ void recibir_info_memory_stick(int socket, char** ip, char** puerto) {
     desplazamiento += sizeof(int);
 
     *ip = malloc(tamanio_ip);
-    if (*ip != NULL) {
+    if (*ip != NULL)
+    {
         memcpy(*ip, buffer + desplazamiento, tamanio_ip);
     }
     desplazamiento += tamanio_ip;
@@ -275,9 +314,70 @@ void recibir_info_memory_stick(int socket, char** ip, char** puerto) {
     desplazamiento += sizeof(int);
 
     *puerto = malloc(tamanio_puerto);
-    if (*puerto != NULL) {
+    if (*puerto != NULL)
+    {
         memcpy(*puerto, buffer + desplazamiento, tamanio_puerto);
     }
 
     free(buffer);
+}
+
+void enviar_pedido_instruccion(int socket, int pid, int pc)
+{
+    t_paquete *paquete = crear_paquete(OP_PEDIR_INSTRUCCION);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void recibir_pedido_instruccion(int socket, int *pid, int *pc)
+{
+    int size;
+    void *buffer = recibir_buffer(&size, socket);
+
+    if (buffer == NULL)
+        return;
+
+    int desplazamiento = 0;
+
+    memcpy(pid, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pc, buffer + desplazamiento, sizeof(int));
+
+    free(buffer);
+}
+
+void enviar_instruccion(int socket, char *instruccion)
+{
+    t_paquete *paquete = crear_paquete(OP_INSTRUCCION);
+
+    agregar_a_paquete(paquete, instruccion, strlen(instruccion) + 1);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+char *recibir_instruccion(int socket)
+{
+    int size;
+    void *buffer = recibir_buffer(&size, socket);
+
+    if (buffer == NULL)
+        return NULL;
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    char *instruccion = malloc(tamanio);
+    memcpy(instruccion, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+    return instruccion;
 }
