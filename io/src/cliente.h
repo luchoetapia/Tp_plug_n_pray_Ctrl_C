@@ -20,8 +20,16 @@ typedef struct {
     char* puerto_kernel;
 } t_config_io;
 
-t_config_io leer_configuracion(t_log*);
+typedef enum {
+    IO_STDIN,
+    IO_STDOUT,
+    IO_SLEEP
+} tipo_io;
+
+t_config_io leer_configuracion(t_log* logger, char* path_config);
 int init_cliente(t_log*, char*, char*);
+tipo_io obtener_tipo_io(char* tipo_io, t_log* logger);
+void atender_io(int conexion_kernel, t_log* logger, tipo_io tipo);
 
 #endif
 
