@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    logear_info("El kernel scheduler se levanto correctamente");
+    logear_info("El kernel scheduler se levanto correctamente en el puerto %s", port);
 
     int ker_mem_conexion = conexion_ker_mem();
 
