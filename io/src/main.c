@@ -29,6 +29,8 @@ int main(int argc, char* argv[]) {
     }
 
     tipo_io tipo = obtener_tipo_io(io_tipo, logger);
+    enviar_identificacion_modulo(conexion_kernel, MODULO_IO);
+    send(conexion_kernel, &tipo, sizeof(int), 0);
 
     atender_io(conexion_kernel, logger, tipo);
 
