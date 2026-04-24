@@ -8,6 +8,10 @@ t_queue* cola_block;
 t_queue* cola_exit;
 
 pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+
+sem_t sem_procesos_en_new;
+sem_t sem_procesos_en_ready;
 
 t_pcb* crear_pcb(char* path) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
@@ -40,5 +44,31 @@ void inicializar_colas() {
     cola_block = queue_create();
     cola_exit = queue_create();
 
+    sem_init(&sem_procesos_en_new, 0, 0);
+    sem_init(&sem_procesos_en_ready, 0, 0);
+
     logear_info("Colas de procesos inicializadas");
+}
+
+// Esta función es la que va a ejecutar el hilo del planificador a largo plazo
+void* planificador_largo_plazo(void* args) {
+    while(1) {
+        sem_wait(&sem_procesos_en_new);
+
+        pthread_mutex_lock(&mutex_new);
+        t_pcb* pcb = queue_pop(cola_new);
+        pthread_mutex_unlock(&mutex_new);
+
+        logear_info( "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
+
+        pcb->estado = READY;
+
+        pthread_mutex_lock(&mutex_ready);
+        queue_push(cola_ready, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+
+        sem_post(&sem_procesos_en_ready);
+    }
+    
+    return NULL;
 }

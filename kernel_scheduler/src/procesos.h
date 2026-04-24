@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include "utils.h"
 #include "./utils/protocolo.h"
+#include <semaphore.h>
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, EXIT
@@ -34,9 +35,10 @@ extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_block;
 extern pthread_mutex_t mutex_exit;
 
-extern pthread_mutex_t mutex_new;
+extern sem_t sem_procesos_en_new;
+extern sem_t sem_procesos_en_ready;
 
 t_pcb* crear_pcb(char* path);
 void inicializar_colas();
-
+void* planificador_largo_plazo(void* args);
 #endif

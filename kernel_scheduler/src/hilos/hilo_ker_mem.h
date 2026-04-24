@@ -9,6 +9,7 @@
 #include "utils.h"
 #include "procesos.h"
 #include "./utils/serializacion.h"
+#include <semaphore.h>
 
 void* hilo_ker_mem(void* arg);
 void guardar_nuevo_en_new(char* path);

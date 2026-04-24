@@ -53,5 +53,7 @@ void guardar_nuevo_en_new(char* path) {
     queue_push(cola_new, nuevo_proceso);
     pthread_mutex_unlock(&mutex_new);
 
+    sem_post(&sem_procesos_en_new);
+
     logear_info("Nuevo proceso agregado a la cola de NEW: %s", path);
 }
