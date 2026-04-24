@@ -1,6 +1,8 @@
 #include <main.h>
 
 int main(int argc, char* argv[]) {
+    iniciar_logger();
+
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
 
@@ -36,6 +38,7 @@ int main(int argc, char* argv[]) {
         pthread_detach(thread);
     }
 
+    finalizar_logger();
     return 0;
 }
 
