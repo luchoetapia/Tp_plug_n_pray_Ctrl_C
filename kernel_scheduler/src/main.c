@@ -15,7 +15,6 @@ int main(int argc, char* argv[]) {
     int ker_mem_conexion = conexion_ker_mem();
 
     if (ker_mem_conexion == -1) {
-        logear_error("No se pudo establecer conexion con el kernel memory");
         return -1;
     }
 
@@ -45,29 +44,21 @@ int conexion_ker_mem() {
     char* ip = get_config("IP_KER_MEM");
     char* puerto = get_config("PORT_KER_MEM");
 
-    int conexion = crear_conexion(ip, puerto);
+    int* conexion = malloc(sizeof(int));
+    *conexion = crear_conexion(ip, puerto);
 
-    if (conexion < 0) {
+    if (*conexion < 0) {
+        logear_error("No se pudo establecer conexion con el kernel memory");
+        free(conexion);
         return -1;
     }
 
     logear_info("Conexion establecida con el kernel memory");
-
     enviar_identificacion_modulo(conexion, MODULO_KERNEL_MEMORY);
-    return conexion;
-}
 
-char* get_config(char* clave) {
-    t_config* config = config_create("./kernel_scheduler.config");
-    if(!config) { return NULL; }
-
-    char* resultado = NULL;
-
-    if(config_has_property(config, clave)){
-        char* value = config_get_string_value(config, clave);
-        resultado = strdup(value) + '\0';
-    }
-
-    config_destroy(config);
-    return resultado;
+    pthread_t thread;
+    pthread_create(&thread, NULL, (void*) hilo_ker_mem, conexion);
+    pthread_detach(thread);
+    
+    return *conexion;
 }

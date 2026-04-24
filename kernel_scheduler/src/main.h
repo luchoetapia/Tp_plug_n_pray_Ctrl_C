@@ -12,6 +12,7 @@
 #include "utils/socket.h"
 #include "utils.h"
 #include "./manejo_cliente.h"
+#include "./hilos/hilo_ker_mem.h"
 
 char* get_config(char* clave);
 int conexion_ker_mem();
