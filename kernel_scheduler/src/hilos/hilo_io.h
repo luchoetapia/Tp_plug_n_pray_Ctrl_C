@@ -5,5 +5,5 @@
 
 #include "./utils.h"
 
-int hilo_io();
+void* hilo_io(void* arg);
 #endif

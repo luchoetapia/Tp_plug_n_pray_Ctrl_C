@@ -37,7 +37,7 @@ void* hilo_ker_mem(void* arg) {
         }
     }
 
-    return;
+    return NULL;
 }
 
 

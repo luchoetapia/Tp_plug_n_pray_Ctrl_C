@@ -57,10 +57,10 @@ int conexion_ker_mem() {
     }
 
     logear_info("Conexion establecida con el kernel memory");
-    enviar_identificacion_modulo(conexion, MODULO_KERNEL_MEMORY);
+    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_MEMORY);
 
     pthread_t thread;
-    pthread_create(&thread, NULL, (void*) hilo_ker_mem, conexion);
+    pthread_create(&thread, NULL, hilo_ker_mem, conexion);
     pthread_detach(thread);
     
     return *conexion;

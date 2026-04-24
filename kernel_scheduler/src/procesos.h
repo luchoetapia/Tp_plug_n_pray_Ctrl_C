@@ -3,8 +3,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include "./utils.h"
-#include "./protocolo.h"
+#include <commons/collections/queue.h>
+#include <pthread.h>
+#include "utils.h"
+#include "./utils/protocolo.h"
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, EXIT
@@ -18,19 +20,21 @@ typedef struct {
     t_registros_cpu registros_cpu;
 } t_pcb;
 
-uint32_t contador_pid;
+extern uint32_t contador_pid;
 
-t_queue* cola_new;
-t_queue* cola_ready;
-t_queue* cola_exec;
-t_queue* cola_block;
-t_queue* cola_exit;
+extern t_queue* cola_new;
+extern t_queue* cola_ready;
+extern t_queue* cola_exec;
+extern t_queue* cola_block;
+extern t_queue* cola_exit;
 
 extern pthread_mutex_t mutex_new;
 extern pthread_mutex_t mutex_ready;
 extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_block;
 extern pthread_mutex_t mutex_exit;
+
+extern pthread_mutex_t mutex_new;
 
 t_pcb* crear_pcb(char* path);
 void inicializar_colas();

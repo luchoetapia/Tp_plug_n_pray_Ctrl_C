@@ -3,9 +3,12 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <serializeintrin.h>
+#include <commons/collections/queue.h>
+#include <pthread.h>
+
 #include "utils.h"
 #include "procesos.h"
+#include "./utils/serializacion.h"
 
 void* hilo_ker_mem(void* arg);
 void guardar_nuevo_en_new(char* path);

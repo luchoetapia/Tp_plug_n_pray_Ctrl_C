@@ -6,6 +6,6 @@
 #include <pthread.h>
 #include "utils.h"
 
-int hilo_cpu();
+void* hilo_cpu(void* arg);
 
 #endif

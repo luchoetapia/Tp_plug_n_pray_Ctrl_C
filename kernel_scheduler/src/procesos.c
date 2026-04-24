@@ -1,5 +1,14 @@
 #include "procesos.h"
 
+uint32_t contador_pid = 0; 
+t_queue* cola_new;
+t_queue* cola_ready;
+t_queue* cola_exec;
+t_queue* cola_block;
+t_queue* cola_exit;
+
+pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
+
 t_pcb* crear_pcb(char* path) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
 
@@ -8,12 +17,17 @@ t_pcb* crear_pcb(char* path) {
     pcb->path = strdup(path);
     pcb->prioridad = 0; // Asignar prioridad por defecto, se puede modificar luego
 
-    pcb->registros_cpu.pc = 0; // Inicializar el contador de programa
-    pcb->registros_cpu.sp = 0; // Inicializar el puntero de pila
-    pcb->registros_cpu.ax = 0; // Inicializar el registro ax
-    pcb->registros_cpu.bx = 0; // Inicializar el registro bx
-    pcb->registros_cpu.cx = 0; // Inicializar el registro cx
-    pcb->registros_cpu.dx = 0; // Inicializar el registro dx
+    pcb->registros_cpu.PC = 0; 
+    pcb->registros_cpu.AX = 0; 
+    pcb->registros_cpu.BX = 0; 
+    pcb->registros_cpu.CX = 0; 
+    pcb->registros_cpu.DX = 0; 
+    pcb->registros_cpu.EAX = 0; 
+    pcb->registros_cpu.EBX = 0; 
+    pcb->registros_cpu.ECX = 0; 
+    pcb->registros_cpu.EDX = 0; 
+    pcb->registros_cpu.SI = 0; 
+    pcb->registros_cpu.DI = 0; 
 
     logear_info("PCB creado con PID %d para el proceso %s", pcb->pid, pcb->path);
     return pcb;
