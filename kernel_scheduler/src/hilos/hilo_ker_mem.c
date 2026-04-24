@@ -15,7 +15,7 @@ void* hilo_ker_mem(void* arg) {
         }
 
         switch (codigo_operacion) {
-            case OP_CREAR_PROCESO:
+            case OP_CREAR_PROCESO: {
                 char* path = recibir_string(socket_ker_mem);
                 logear_info("Recibido pedido para crear proceso: %s", path);
 
@@ -24,7 +24,7 @@ void* hilo_ker_mem(void* arg) {
                     break;
                 }
 
-                guardar_en_new(path);
+                guardar_nuevo_en_new(path);
                 free(path);
 
                 break;
@@ -41,7 +41,17 @@ void* hilo_ker_mem(void* arg) {
 }
 
 
-void guardar_en_new(char* path) {
-    // Implementar la logica para guardar el proceso en la cola de new
-    return;
+void guardar_nuevo_en_new(char* path) {
+    t_pcb* nuevo_proceso = crear_pcb(path);
+
+    if (nuevo_proceso == NULL) {
+        logear_error("Error al crear el PCB del nuevo proceso");
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_new);
+    queue_push(cola_new, nuevo_proceso);
+    pthread_mutex_unlock(&mutex_new);
+
+    logear_info("Nuevo proceso agregado a la cola de NEW: %s", path);
 }
