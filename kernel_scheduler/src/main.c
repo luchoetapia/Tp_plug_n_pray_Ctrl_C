@@ -20,6 +20,13 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
+    inicializar_colas();
+    inicializar_colas_conexiones();
+
+    pthread_t thread_proceso_0;
+    pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
+    pthread_detach(thread_proceso_0);
+
     while (1) {
         pthread_t thread;
         int* conexion = malloc(sizeof(int));
@@ -64,4 +71,31 @@ int conexion_ker_mem() {
     pthread_detach(thread);
     
     return *conexion;
+}
+
+
+void* iniciar_proceso_0() {
+    int conexion_cpu = obtener_cpu_libre();
+
+    if (conexion_cpu == NULL) {
+        return NULL;
+    }
+
+    char* proceso_0 = get_config("PATH_PROCESO0");
+
+    if (proceso_0 == NULL) {
+        logear_error("No se encontro el PATH_PROCESO0 en la configuracion");
+        return NULL;
+    }
+
+    t_pcb* pcb = crear_pcb(proceso_0, 0);
+    
+    // Encolar en new
+    pthread_mutex_lock(&mutex_new);
+    queue_push(cola_new, pcb);
+    pthread_mutex_unlock(&mutex_new);
+
+
+    logear_info("Se encolo en new el proceso 0");
+    return NULL;
 }

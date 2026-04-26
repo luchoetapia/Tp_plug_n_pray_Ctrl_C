@@ -3,8 +3,11 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <commons/collections/queue.h>
+#include <commons/collections/list.h>
 #include <pthread.h>
+#include <semaphore.h>
 #include "utils.h"
 
 extern int socket_ker_mem;
@@ -25,5 +28,8 @@ extern sem_t sem_ios_ocupados;
 
 void inicializar_colas_conexiones();
 void agregar_cpu_nuevo(int conexion_cpu);
+void agregar_io_nuevo(int conexion_io);
+int obtener_cpu_libre();
+void liberar_cpu(int conexion_cpu);
 
 #endif

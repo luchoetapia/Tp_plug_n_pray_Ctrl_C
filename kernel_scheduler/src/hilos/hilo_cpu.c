@@ -6,7 +6,7 @@ void* hilo_cpu(void* arg) {
 
     logear_info("Entro al hilo de CPU");
     while (1) {
-        int codigo_operacion = recibir_operacion(socket_ker_mem);
+        int codigo_operacion = recibir_operacion(conexion_cpu);
 
         if (codigo_operacion == -1) {
             logear_error("Error al recibir la operacion del kernel memory");
@@ -15,7 +15,7 @@ void* hilo_cpu(void* arg) {
 
         switch (codigo_operacion) {
             case OP_CREAR_PROCESO: {
-                char* path = recibir_string(socket_ker_mem);
+                char* path = recibir_string(conexion_cpu);
                 logear_info("Recibido pedido para crear proceso: %s", path);
 
                 if (path == NULL) {
@@ -41,7 +41,7 @@ void* hilo_cpu(void* arg) {
 
 
 void guardar_nuevo_en_new(char* path) {
-    t_pcb* nuevo_proceso = crear_pcb(path);
+    t_pcb* nuevo_proceso = crear_pcb(path, 1);
 
     if (nuevo_proceso == NULL) {
         logear_error("Error al crear el PCB del nuevo proceso");

@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <commons/collections/queue.h>
 #include <pthread.h>
 #include "utils.h"
@@ -38,7 +39,7 @@ extern pthread_mutex_t mutex_exit;
 extern sem_t sem_procesos_en_new;
 extern sem_t sem_procesos_en_ready;
 
-t_pcb* crear_pcb(char* path);
+t_pcb* crear_pcb(char* path, uint32_t prioridad);
 void inicializar_colas();
 void* planificador_largo_plazo(void* args);
 #endif

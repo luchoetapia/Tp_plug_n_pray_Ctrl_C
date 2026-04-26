@@ -38,6 +38,7 @@ void agregar_cpu_nuevo(int conexion_cpu) {
     queue_push(cpus_disponibles, conexion_cpu);
     pthread_mutex_unlock(&mutex_cpus_disponibles);
 
+    logear_info("Se agrego la conexoion %d de cpu a la cola de CPU", conexion_cpu);
     sem_post(&sem_cpus_disponibles);
 }
 
@@ -45,6 +46,9 @@ void agregar_io_nuevo(int conexion_io) {
     pthread_mutex_lock(&mutex_ios_disponibles);
     queue_push(ios_disponibles, conexion_io);
     pthread_mutex_unlock(&mutex_ios_disponibles);
+
+    logear_info("Se agrego la conexoion %d de io a la cola de IO", conexion_io);
+    sem_post(&sem_ios_disponibles);
 }
 
 int obtener_cpu_libre() {
@@ -72,7 +76,7 @@ void liberar_cpu(int conexion_cpu) {
 
     pthread_mutex_lock(&mutex_cpus_ocupados);
     void* encontrado = list_remove_by_condition(
-        cpus_ocupados->lib, _es_la_conexion_buscada
+        cpus_ocupados->elements, _es_la_conexion_buscada
     );
     pthread_mutex_unlock(&mutex_cpus_ocupados);
 

@@ -13,13 +13,13 @@ pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
 
-t_pcb* crear_pcb(char* path) {
+t_pcb* crear_pcb(char* path, uint32_t prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
 
     pcb->pid = contador_pid++;
     pcb->estado = NEW;
     pcb->path = strdup(path);
-    pcb->prioridad = 0; // Asignar prioridad por defecto, se puede modificar luego
+    pcb->prioridad = prioridad;
 
     pcb->registros_cpu.PC = 0; 
     pcb->registros_cpu.AX = 0; 
