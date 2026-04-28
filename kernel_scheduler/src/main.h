@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/config.h>
@@ -12,9 +13,11 @@
 #include "utils/socket.h"
 #include "utils.h"
 #include "./manejo_cliente.h"
+#include "./hilos/hilo_ker_mem.h"
+#include "./conexiones/conexiones.h"
 
 char* get_config(char* clave);
 int conexion_ker_mem();
-
+void* iniciar_proceso_0();
 
 #endif
