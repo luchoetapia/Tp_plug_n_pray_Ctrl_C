@@ -22,57 +22,84 @@ void *atender_cliente(void *arg)
 
         log_info(logger, "Operacion recibida: %d", op);
 
-        switch (op)
-        {
-        case OP_MENSAJE:
-            char *msg = recibir_string(client_df);
-            log_info(logger, "Mensaje recibido: %s", msg);
-            free(msg);
-            break;
-
-        case OP_INFO_MEMORY_STICK:
-
-            char *ip = NULL;
-            char *puerto = NULL;
-
-            // funcion que deserializa primero ip y despues puerto
-            recibir_info_memory_stick(client_df, &ip, &puerto);
-
-            log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
-
-            avisar_cpus_nuevo_memory_stick(ip, puerto);
-
-            free(ip);
-            free(puerto);
-            break;
-
-        case OP_PEDIR_INSTRUCCION:
-
-            int pid;
-            int pc;
-
-            recibir_pedido_instruccion(client_df, &pid, &pc);
-
-            char *instruccion = obtener_instruccion(pid, pc);
-
-            log_info(logger, "Pedido de instruccion: PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
-
-            enviar_instruccion(client_df, instruccion);
-
-            free(instruccion);
-
-            break;
-
-        default:
-            log_warning(logger, "Operacion desconocida");
-            break;
-        }
+        procesar_operacion(client_df, op);
     }
 
     eliminar_cliente(client_df);
 
     close(client_df);
     return NULL;
+}
+
+void procesar_operacion(int client_df, int op)
+{
+    switch (op)
+    {
+    case OP_MENSAJE:
+    {
+        char *msg = recibir_string(client_df);
+        log_info(logger, "Mensaje recibido: %s", msg);
+        free(msg);
+        break;
+    }
+    case OP_INFO_MEMORY_STICK:
+    {
+        char *ip = NULL;
+        char *puerto = NULL;
+
+        // funcion que deserializa primero ip y despues puerto
+        recibir_info_memory_stick(client_df, &ip, &puerto);
+
+        log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
+
+        avisar_cpus_nuevo_memory_stick(ip, puerto);
+
+        free(ip);
+        free(puerto);
+        break;
+    }
+    case OP_PEDIR_INSTRUCCION:
+    {
+        int pid;
+        int pc;
+
+        recibir_pedido_instruccion(client_df, &pid, &pc);
+
+        char *instruccion = obtener_instruccion(pid, pc);
+
+        log_info(logger, "Pedido de instruccion: PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+
+        enviar_instruccion(client_df, instruccion);
+
+        free(instruccion);
+
+        break;
+    }
+    case OP_MEM_FREE:
+    {
+        int espacio_libre = MEMORIA_LIBRE_MOCK;
+        enviar_espacio_libre(client_df, espacio_libre);
+        break;
+    }
+    case OP_MEM_WRITE:
+    {
+        // por ahora no hay lógica
+        recibir_buffer_dummy(client_df);
+
+        enviar_ok(client_df);
+        break;
+    }
+    case OP_MEM_READ:
+    {
+        recibir_buffer_dummy(client_df);
+
+        enviar_mensaje(client_df, "DUMMY_DATA");
+        break;
+    }
+    default:
+        log_warning(logger, "Operacion desconocida");
+        break;
+    }
 }
 
 t_cliente *buscar_cliente_por_modulo(t_modulo modulo)

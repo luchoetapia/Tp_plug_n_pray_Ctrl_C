@@ -10,6 +10,7 @@ typedef struct {
     t_list* instrucciones;
 } t_programa;
 
+#define MEMORIA_LIBRE_MOCK 1024
 
 extern t_list* programas;
 extern t_log *logger;

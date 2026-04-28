@@ -381,3 +381,39 @@ char *recibir_instruccion(int socket)
     free(buffer);
     return instruccion;
 }
+
+void enviar_espacio_libre(int socket, int espacio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_FREE_RESPUESTA);
+
+    agregar_a_paquete(paquete, &espacio, sizeof(int));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+int recibir_espacio_libre(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int espacio;
+    memcpy(&espacio, buffer, sizeof(int));
+
+    free(buffer);
+    return espacio;
+}
+
+void recibir_buffer_dummy(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    free(buffer);
+}
+
+void enviar_ok(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_OK);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}

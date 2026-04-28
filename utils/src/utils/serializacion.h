@@ -31,4 +31,10 @@ void recibir_pedido_instruccion(int socket, int* pid, int* pc);
 
 void enviar_instruccion(int socket, char* instruccion);
 char* recibir_instruccion(int socket);
+
+void enviar_espacio_libre(int socket, int espacio);
+int recibir_espacio_libre(int socket);
+
+void recibir_buffer_dummy(int socket);
+void enviar_ok(int socket);
 #endif
