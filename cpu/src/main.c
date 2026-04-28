@@ -142,31 +142,33 @@ t_config* iniciar_config(void)
 
 
 void identificarse_con_servidor(int socket, t_log* logger) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-    paquete->codigo_operacion = OP_IDENTIFICACION_MODULO;
-    
-    t_modulo mi_nombre_modulo = MODULO_CPU;
-    paquete->size = sizeof(t_modulo);
-    paquete->stream = malloc(paquete->size);
-    
-    memcpy(paquete->stream, &mi_nombre_modulo, paquete->size);
-    
-    void* a_enviar = malloc(paquete->size + sizeof(int) * 2);
-    int offset = 0;
+    enviar_identificacion_modulo(socket, MODULO_CPU);
 
-    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(int));
-    offset += sizeof(int);
-    memcpy(a_enviar + offset, &(paquete->size), sizeof(int));
-    offset += sizeof(int);
-    memcpy(a_enviar + offset, paquete->stream, paquete->size);
+    // t_paquete* paquete = malloc(sizeof(t_paquete));
+    // paquete->codigo_operacion = OP_IDENTIFICACION_MODULO;
+    
+    // t_modulo mi_nombre_modulo = MODULO_CPU;
+    // paquete->size = sizeof(t_modulo);
+    // paquete->stream = malloc(paquete->size);
+    
+    // memcpy(paquete->stream, &mi_nombre_modulo, paquete->size);
+    
+    // void* a_enviar = malloc(paquete->size + sizeof(int) * 2);
+    // int offset = 0;
 
-    send(socket, a_enviar, paquete->size + sizeof(int) * 2, 0);
+    // memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(int));
+    // offset += sizeof(int);
+    // memcpy(a_enviar + offset, &(paquete->size), sizeof(int));
+    // offset += sizeof(int);
+    // memcpy(a_enviar + offset, paquete->stream, paquete->size);
+
+    // send(socket, a_enviar, paquete->size + sizeof(int) * 2, 0);
 
     log_info(logger, "Enviada la identificacion al socket %d", socket);
 
-    free(a_enviar);
-    free(paquete->stream);
-    free(paquete);
+    // free(a_enviar);
+    // free(paquete->stream);
+    // free(paquete);
 }
 
 
@@ -211,7 +213,7 @@ while (1) {
                 int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
                 
                 if(socket_nuevo_stick != -1) {
-                    log_info(config->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
+                    //log_info(config->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
                     enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
                 }
                 free(ip_stick);
@@ -221,7 +223,7 @@ while (1) {
                 break;
 
             case -1:
-                log_error(config->logger, "Desconexión de Kernel Memory");
+                //log_error(config->logger, "Desconexión de Kernel Memory");
                 return NULL;
         }
     }

@@ -75,11 +75,7 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0() {
-    int conexion_cpu = obtener_cpu_libre();
-
-    if (conexion_cpu == NULL) {
-        return NULL;
-    }
+    sem_wait(&sem_cpus_disponibles);
 
     char* proceso_0 = get_config("PATH_PROCESO0");
 
