@@ -417,3 +417,42 @@ void enviar_ok(int socket)
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
+
+void enviar_error(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_ERROR);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void recibir_crear_proceso(int socket, int* pid, char** path)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    if (buffer == NULL)
+    {
+        *path = NULL;
+        return;
+    }
+
+    int desplazamiento = 0;
+
+
+    int tamanio_pid;
+    memcpy(&tamanio_pid, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, buffer + desplazamiento, tamanio_pid);
+    desplazamiento += tamanio_pid;
+
+
+    int tamanio_path;
+    memcpy(&tamanio_path, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *path = malloc(tamanio_path);
+    memcpy(*path, buffer + desplazamiento, tamanio_path);
+
+    free(buffer);
+}

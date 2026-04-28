@@ -37,4 +37,7 @@ int recibir_espacio_libre(int socket);
 
 void recibir_buffer_dummy(int socket);
 void enviar_ok(int socket);
+void enviar_error(int socket);
+
+void recibir_crear_proceso(int socket, int* pid, char** path);
 #endif

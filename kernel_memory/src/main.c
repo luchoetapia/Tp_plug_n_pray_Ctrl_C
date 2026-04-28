@@ -5,6 +5,7 @@ t_list *clientes_conectados;
 pthread_mutex_t mutex_clientes;
 pthread_mutex_t mutex_programas;
 t_list* programas;
+char *scripts_basepath;
 
 int main(int argc, char *argv[])
 {
@@ -14,7 +15,7 @@ int main(int argc, char *argv[])
     char *allocation_strategy;
     char *instruction_delay;
     char *compaction_delay;
-    char *scripts_basepath;
+    
 
     clientes_conectados = list_create();
     pthread_mutex_init(&mutex_clientes, NULL);

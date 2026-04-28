@@ -96,6 +96,31 @@ void procesar_operacion(int client_df, int op)
         enviar_mensaje(client_df, "DUMMY_DATA");
         break;
     }
+    case OP_CREAR_PROCESO:
+    {
+        int pid;
+        char *path;
+
+        recibir_crear_proceso(client_df, &pid, &path);
+
+        char path_completo[4096];   //valor arbitrario para no quedarme corto con el path
+        sprintf(path_completo, "%s/%s", scripts_basepath, path);
+
+        t_programa *programa = cargar_programa(pid, path_completo);
+
+        if (programa != NULL)
+        {
+            guardar_programa(programa);
+            enviar_ok(client_df);
+        }
+        else
+        {
+            enviar_error(client_df);
+        }
+
+        free(path);
+        break;
+    }
     default:
         log_warning(logger, "Operacion desconocida");
         break;
@@ -215,4 +240,38 @@ t_programa *buscar_programa(int pid)
     }
 
     return list_find(programas, _mismo_pid);
+}
+
+t_programa *cargar_programa(int pid, char *path)
+{
+    FILE *file = fopen(path, "r");
+    if (!file)
+        return NULL;
+
+    t_programa *programa = malloc(sizeof(t_programa));
+    programa->pid = pid;
+    programa->instrucciones = list_create();
+
+    char *line = NULL;
+    size_t len = 0;
+
+    while (getline(&line, &len, file) != -1)
+    {
+        // guardo cada linea en una lista de instrucciones así me ahorro tener que leer el archivo luego
+        line[strcspn(line, "\n")] = 0;
+
+        list_add(programa->instrucciones, strdup(line));
+    }
+
+    free(line);
+    fclose(file);
+
+    return programa;
+}
+
+void guardar_programa(t_programa *programa)
+{
+    pthread_mutex_lock(&mutex_programas);
+    list_add(programas, programa);
+    pthread_mutex_unlock(&mutex_programas);
 }
