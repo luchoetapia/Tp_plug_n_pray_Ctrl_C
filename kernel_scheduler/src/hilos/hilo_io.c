@@ -1,6 +1,7 @@
 #include <hilos/hilo_io.h>
 
 // Este archivos y estas funciones son para probar los hilos
-int hilo_io() {
+void* hilo_io(void* arg) {
     logear_info("Entro al hilo de io");
+    return NULL;
 }

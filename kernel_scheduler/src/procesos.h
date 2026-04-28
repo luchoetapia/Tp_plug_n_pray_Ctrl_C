@@ -1,0 +1,45 @@
+#ifndef PROCESOS_H
+#define PROCESOS_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <commons/collections/queue.h>
+#include <pthread.h>
+#include "utils.h"
+#include "./utils/protocolo.h"
+#include <semaphore.h>
+
+typedef enum {
+    NEW, READY, EXEC, BLOCK, EXIT
+} t_estado;
+
+typedef struct {
+    uint32_t pid;
+    t_estado estado;
+    char* path;
+    uint32_t prioridad;
+    t_registros_cpu registros_cpu;
+} t_pcb;
+
+extern uint32_t contador_pid;
+
+extern t_queue* cola_new;
+extern t_queue* cola_ready;
+extern t_queue* cola_exec;
+extern t_queue* cola_block;
+extern t_queue* cola_exit;
+
+extern pthread_mutex_t mutex_new;
+extern pthread_mutex_t mutex_ready;
+extern pthread_mutex_t mutex_exec;
+extern pthread_mutex_t mutex_block;
+extern pthread_mutex_t mutex_exit;
+
+extern sem_t sem_procesos_en_new;
+extern sem_t sem_procesos_en_ready;
+
+t_pcb* crear_pcb(char* path, uint32_t prioridad);
+void inicializar_colas();
+void* planificador_largo_plazo(void* args);
+#endif
