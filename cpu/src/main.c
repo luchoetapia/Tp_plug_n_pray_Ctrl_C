@@ -19,8 +19,6 @@ int finalizar = 1;
 t_list* memory_sticks;
 
 
-
-
 int main(int argc, char* argv[]) {
     t_config* config_inicial;
     t_log* logger;
@@ -41,7 +39,6 @@ int main(int argc, char* argv[]) {
     config_inicial = iniciar_config();
     config_inicial = config_create("cpu.config");
     
-    
     level_str = config_get_string_value(config_inicial,"LOG_LEVEL");
     level_logger_str=string_from_format("LOG_LEVEL_%s", level_str);
     level_logger=log_level_from_string(level_logger_str);
@@ -49,8 +46,6 @@ int main(int argc, char* argv[]) {
     //printf(level_logger);
     free(level_logger_str);
 
-    
-    
     puerto_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S");
     ip_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S_IP");
     
@@ -73,13 +68,6 @@ int main(int argc, char* argv[]) {
         log_error(logger,"Fallo la conexion con Kernel Scheduler");    
     }
 
-
-    
-
-    
-
-
-
     log_info(logger, "IP Kernel Scheduler %s", ip_kernel_scheduler);
     log_info(logger, "Puerto Kernel Scheduler %s", puerto_kernel_scheduler);
     
@@ -89,8 +77,6 @@ int main(int argc, char* argv[]) {
 
     identificarse_con_servidor(conexion_kernel_memory,logger);
     identificarse_con_servidor(conexion_kernel_scheduler,logger);
-
-
 
     pthread_t hilo_kernel_memory , hilo_kernel_scheduler;
     t_conexion* args_memory =  malloc(sizeof(t_conexion));
@@ -108,19 +94,14 @@ int main(int argc, char* argv[]) {
 
     while(finalizar==1){}
 
-
     pthread_join(hilo_kernel_memory,NULL);
     pthread_join(hilo_kernel_scheduler,NULL);
 
-
-    
     log_destroy(logger);
 
     saludar("cpu");
     return 0;
 }
-
-
 
 
 t_log* iniciar_logger(void)
@@ -139,36 +120,12 @@ t_config* iniciar_config(void)
 
 
 
-
-
 void identificarse_con_servidor(int socket, t_log* logger) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-    paquete->codigo_operacion = OP_IDENTIFICACION_MODULO;
-    
-    t_modulo mi_nombre_modulo = MODULO_CPU;
-    paquete->size = sizeof(t_modulo);
-    paquete->stream = malloc(paquete->size);
-    
-    memcpy(paquete->stream, &mi_nombre_modulo, paquete->size);
-    
-    void* a_enviar = malloc(paquete->size + sizeof(int) * 2);
-    int offset = 0;
-
-    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(int));
-    offset += sizeof(int);
-    memcpy(a_enviar + offset, &(paquete->size), sizeof(int));
-    offset += sizeof(int);
-    memcpy(a_enviar + offset, paquete->stream, paquete->size);
-
-    send(socket, a_enviar, paquete->size + sizeof(int) * 2, 0);
-
+    enviar_identificacion_modulo(socket,MODULO_CPU);
+   
     log_info(logger, "Enviada la identificacion al socket %d", socket);
 
-    free(a_enviar);
-    free(paquete->stream);
-    free(paquete);
 }
-
 
 
 void* gestionar_kernel_memory(void* args){
@@ -177,9 +134,6 @@ t_conexion* args_kernel_memory = (t_conexion*)args;
 int socket_kernel_memory= args_kernel_memory->socket;
 
 log_info(args_kernel_memory->logger,"Hilo de Kernel Memory Iniciado %d",args_kernel_memory->socket);
-
-
-
 
 while (1) {
         int cod_op = recibir_operacion(socket_kernel_memory);
@@ -211,7 +165,7 @@ while (1) {
                 int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
                 
                 if(socket_nuevo_stick != -1) {
-                    log_info(config->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
+                    log_info(args_kernel_memory->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
                     enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
                 }
                 free(ip_stick);
@@ -221,7 +175,7 @@ while (1) {
                 break;
 
             case -1:
-                log_error(config->logger, "Desconexión de Kernel Memory");
+                log_error(args_kernel_memory->logger, "Desconexión de Kernel Memory");
                 return NULL;
         }
     }
