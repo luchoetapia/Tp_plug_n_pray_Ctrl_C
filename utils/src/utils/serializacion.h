@@ -37,8 +37,12 @@ void recibir_buffer_dummy(int socket);
 void enviar_ok(int socket);
 void enviar_error(int socket);
 
+void enviar_crear_proceso(int socket, int pid, char* path);
 void recibir_crear_proceso(int socket, int* pid, char** path);
 
+void enviar_check_memoria(int socket, int pid);
 void recibir_check_memoria(int socket, int* pid);
+
 void enviar_respuesta_memoria(int socket, bool ok);
+int recibir_respuesta_memoria(int socket);
 #endif

@@ -403,6 +403,21 @@ void enviar_error(int socket)
     eliminar_paquete(paquete);
 }
 
+void enviar_crear_proceso(int socket, int pid, char* path)
+{
+    t_paquete* paquete = crear_paquete(OP_CREAR_PROCESO);
+
+    // PID
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    // PATH (incluye '\0')
+    int tamanio_path = strlen(path) + 1;
+    agregar_a_paquete(paquete, path, tamanio_path);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
 void recibir_crear_proceso(int socket, int* pid, char** path)
 {
     int size;
@@ -435,6 +450,16 @@ void recibir_crear_proceso(int socket, int* pid, char** path)
     free(buffer);
 }
 
+void enviar_check_memoria(int socket, int pid)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_CHECK);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
 void recibir_check_memoria(int socket, int* pid)
 {
     int size;
@@ -447,11 +472,24 @@ void recibir_check_memoria(int socket, int* pid)
 
 void enviar_respuesta_memoria(int socket, bool ok)
 {
-    t_paquete* paquete = crear_paquete(OP_OK);
+    t_paquete* paquete = crear_paquete(OP_MEM_RESPUESTA);
 
     int valor = ok ? 1 : 0;
     agregar_a_paquete(paquete, &valor, sizeof(int));
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
+}
+
+int recibir_respuesta_memoria(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int valor = 0;
+    memcpy(&valor, buffer, sizeof(int));
+
+    free(buffer);
+
+    return valor; // 1 = OK, 0 = NO
 }
