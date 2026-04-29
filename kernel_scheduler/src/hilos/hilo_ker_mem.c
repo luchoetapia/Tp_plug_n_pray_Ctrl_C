@@ -15,6 +15,10 @@ void* hilo_ker_mem(void* arg) {
         }
 
         switch (codigo_operacion) {
+            case OP_MEM_RESPUESTA : {
+                logear_info("Respuesta de memoria recibida del kernel memory");
+                break;
+            }
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
@@ -23,4 +27,9 @@ void* hilo_ker_mem(void* arg) {
     }
 
     return NULL;
+}
+
+int solicitar_asignacion_memoria(t_pcb* pcb) {
+    // Simulamos una asignación exitosa por ahora
+    return 1; // Retorna 1 si la asignación fue exitosa, 0 si no lo fue
 }

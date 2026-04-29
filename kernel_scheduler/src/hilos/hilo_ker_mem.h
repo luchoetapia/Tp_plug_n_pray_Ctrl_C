@@ -8,8 +8,10 @@
 
 #include "utils.h"
 #include "procesos.h"
-#include "./utils/serializacion.h"
+#include "./../src/utils/protocolo.h"
+#include "./../src/utils/serializacion.h"
 #include <semaphore.h>
 
 void* hilo_ker_mem(void* arg);
+int solicitar_asignacion_memoria(t_pcb* pcb);
 #endif

@@ -41,5 +41,6 @@ extern sem_t sem_procesos_en_ready;
 
 t_pcb* crear_pcb(char* path, uint32_t prioridad);
 void inicializar_colas();
-void* planificador_largo_plazo(void* args);
+// void* planificador_largo_plazo(void* args);
+void new_to_ready();
 #endif

@@ -23,6 +23,10 @@ int main(int argc, char* argv[]) {
     inicializar_colas();
     inicializar_colas_conexiones();
 
+    pthread_t thread_new_to_ready;
+    pthread_create(&thread_new_to_ready, NULL, (void*) new_to_ready, &ker_mem_conexion);
+    pthread_detach(thread_new_to_ready);
+
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
     pthread_detach(thread_proceso_0);

@@ -51,24 +51,41 @@ void inicializar_colas() {
 }
 
 // Esta función es la que va a ejecutar el hilo del planificador a largo plazo
-void* planificador_largo_plazo(void* args) {
+// void* planificador_largo_plazo(void* args) {
+//     while(1) {
+//         sem_wait(&sem_procesos_en_new);
+// 
+//         pthread_mutex_lock(&mutex_new);
+//         t_pcb* pcb = queue_pop(cola_new);
+//         pthread_mutex_unlock(&mutex_new);
+// 
+//         logear_info( "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
+// 
+//         pcb->estado = READY;
+// 
+//         pthread_mutex_lock(&mutex_ready);
+//         queue_push(cola_ready, pcb);
+//         pthread_mutex_unlock(&mutex_ready);
+// 
+//         sem_post(&sem_procesos_en_ready);
+//     }
+//     
+//     return NULL;
+// }
+
+
+void new_to_ready(int socket_ker_mem) {
     while(1) {
         sem_wait(&sem_procesos_en_new);
 
-        pthread_mutex_lock(&mutex_new);
         t_pcb* pcb = queue_pop(cola_new);
-        pthread_mutex_unlock(&mutex_new);
-
-        logear_info( "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
-
-        pcb->estado = READY;
-
-        pthread_mutex_lock(&mutex_ready);
-        queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mutex_ready);
-
-        sem_post(&sem_procesos_en_ready);
+        enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
+        // int asignacion_exitosa = recibir_respuesta_memoria(socket_ker_mem);
+        // if(asignacion_exitosa == 1) {
+        // } else {
+            // logear_info("## (%d) No se pudo asignar memoria para el proceso %s. El proceso será descartado.", pcb->pid, pcb->path);
+            // free(pcb->path);
+            // free(pcb);
+        // }
     }
-    
-    return NULL;
 }
