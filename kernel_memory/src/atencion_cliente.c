@@ -134,7 +134,7 @@ void procesar_operacion(int client_df, int op)
 
         bool ok = hay_memoria_suficiente(prog->tamanio_estimado);
 
-        enviar_respuesta_memoria(client_df, ok);
+        enviar_respuesta_memoria(client_df, true);
 
         break;
     }
