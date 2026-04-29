@@ -5,7 +5,6 @@
 
 #include "./utils.h"
 
-int hilo_io();
 /*
 void solicitar_io_sleep(int socket_io, int tiempo_ms);
 void solicitar_io_stdout(int socket_io, char* mensaje);

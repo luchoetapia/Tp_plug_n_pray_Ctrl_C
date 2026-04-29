@@ -382,28 +382,6 @@ char *recibir_instruccion(int socket)
     return instruccion;
 }
 
-void enviar_espacio_libre(int socket, int espacio)
-{
-    t_paquete* paquete = crear_paquete(OP_MEM_FREE_RESPUESTA);
-
-    agregar_a_paquete(paquete, &espacio, sizeof(int));
-
-    enviar_paquete(paquete, socket);
-    eliminar_paquete(paquete);
-}
-
-int recibir_espacio_libre(int socket)
-{
-    int size;
-    void* buffer = recibir_buffer(&size, socket);
-
-    int espacio;
-    memcpy(&espacio, buffer, sizeof(int));
-
-    free(buffer);
-    return espacio;
-}
-
 void recibir_buffer_dummy(int socket)
 {
     int size;
@@ -455,4 +433,25 @@ void recibir_crear_proceso(int socket, int* pid, char** path)
     memcpy(*path, buffer + desplazamiento, tamanio_path);
 
     free(buffer);
+}
+
+void recibir_check_memoria(int socket, int* pid)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    memcpy(pid, buffer, sizeof(int));
+
+    free(buffer);
+}
+
+void enviar_respuesta_memoria(int socket, bool ok)
+{
+    t_paquete* paquete = crear_paquete(OP_OK);
+
+    int valor = ok ? 1 : 0;
+    agregar_a_paquete(paquete, &valor, sizeof(int));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
 }
