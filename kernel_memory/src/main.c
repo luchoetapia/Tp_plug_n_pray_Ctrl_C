@@ -1,11 +1,18 @@
 #include "main.h"
 
 t_log *logger;
+
 t_list *clientes_conectados;
 pthread_mutex_t mutex_clientes;
+
 pthread_mutex_t mutex_programas;
 t_list* programas;
+
 char *scripts_basepath;
+
+int memoria_total = 1024 * 1024; // mock
+int memoria_usada = 0;
+pthread_mutex_t mutex_memoria;
 
 int main(int argc, char *argv[])
 {

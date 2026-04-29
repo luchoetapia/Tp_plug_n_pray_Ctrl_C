@@ -75,12 +75,6 @@ void procesar_operacion(int client_df, int op)
 
         break;
     }
-    case OP_MEM_FREE:
-    {
-        int espacio_libre = MEMORIA_LIBRE_MOCK;
-        enviar_espacio_libre(client_df, espacio_libre);
-        break;
-    }
     case OP_MEM_WRITE:
     {
         // por ahora no hay lógica
@@ -103,22 +97,45 @@ void procesar_operacion(int client_df, int op)
 
         recibir_crear_proceso(client_df, &pid, &path);
 
-        char path_completo[4096];   //valor arbitrario para no quedarme corto con el path
+        char path_completo[4096]; // valor arbitrario para no quedarme corto con el path
         sprintf(path_completo, "%s/%s", scripts_basepath, path);
 
         t_programa *programa = cargar_programa(pid, path_completo);
 
-        if (programa != NULL)
+        if (!hay_memoria_suficiente(programa->tamanio_estimado))
         {
-            guardar_programa(programa);
-            enviar_ok(client_df);
-        }
-        else
-        {
-            enviar_error(client_df);
+            enviar_respuesta_memoria(client_df, false);
+            destruir_programa(programa);
+            break;
         }
 
+        reservar_memoria(programa->tamanio_estimado);
+
+        guardar_programa(programa);
+
+        enviar_respuesta_memoria(client_df, true);
+
         free(path);
+
+        break;
+    }
+    case OP_MEM_CHECK:
+    {
+        int pid;
+        recibir_check_memoria(client_df, &pid);
+
+        t_programa *prog = buscar_programa(pid);
+
+        if (!prog)
+        {
+            enviar_respuesta_memoria(client_df, false);
+            break;
+        }
+
+        bool ok = hay_memoria_suficiente(prog->tamanio_estimado);
+
+        enviar_respuesta_memoria(client_df, ok);
+
         break;
     }
     default:
@@ -266,6 +283,8 @@ t_programa *cargar_programa(int pid, char *path)
     free(line);
     fclose(file);
 
+    programa->tamanio_estimado = calcular_tamanio_programa(programa->instrucciones);
+
     return programa;
 }
 
@@ -274,4 +293,42 @@ void guardar_programa(t_programa *programa)
     pthread_mutex_lock(&mutex_programas);
     list_add(programas, programa);
     pthread_mutex_unlock(&mutex_programas);
+}
+
+int calcular_tamanio_programa(t_list *instrucciones)
+{
+    int total = 0;
+
+    for (int i = 0; i < list_size(instrucciones); i++)
+    {
+        char *instr = list_get(instrucciones, i);
+        total += strlen(instr) + 1; // +1 por '\0'
+    }
+
+    return total;
+}
+
+bool hay_memoria_suficiente(int tamanio)
+{
+    pthread_mutex_lock(&mutex_memoria);
+
+    int libre = memoria_total - memoria_usada;
+    bool alcanza = libre >= tamanio;
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    return alcanza;
+}
+
+void reservar_memoria(int tamanio)
+{
+    pthread_mutex_lock(&mutex_memoria);
+    memoria_usada += tamanio;
+    pthread_mutex_unlock(&mutex_memoria);
+}
+
+void destruir_programa(t_programa* programa)
+{
+    list_destroy_and_destroy_elements(programa->instrucciones, free);
+    free(programa);
 }

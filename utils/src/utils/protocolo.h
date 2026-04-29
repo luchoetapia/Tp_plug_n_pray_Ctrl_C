@@ -41,8 +41,7 @@ typedef enum {
 
     OP_INFO_MEMORY_STICK,
     OP_PEDIR_INSTRUCCION,
-    OP_MEM_FREE,
-    OP_MEM_FREE_RESPUESTA
+    OP_MEM_CHECK
 } op_code;
 
 typedef struct {
