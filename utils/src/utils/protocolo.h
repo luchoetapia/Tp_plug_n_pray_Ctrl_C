@@ -41,7 +41,7 @@ typedef enum {
 
     OP_INFO_MEMORY_STICK,
     OP_IO,
-    OP_IO_FIN
+    OP_IO_FIN,
     OP_PEDIR_INSTRUCCION,
     OP_MEM_CHECK
 } op_code;
