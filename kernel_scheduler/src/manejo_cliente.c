@@ -1,6 +1,6 @@
 #include <manejo_cliente.h>
 
-void reconocer_cliente(void* arg) {
+void* reconocer_cliente(void* arg) {
     int* conexion = (int*) arg;
     int cod_op = recibir_operacion(*conexion);
 
@@ -12,10 +12,13 @@ void reconocer_cliente(void* arg) {
         default:
             break;
         }
+    
+    return NULL;
 }
 
 
 void validar_modulo(int* conexion) {
+
     t_modulo modulo = recibir_modulo(*conexion);
     pthread_t thread;
 
@@ -24,6 +27,7 @@ void validar_modulo(int* conexion) {
             pthread_create(&thread, NULL, (void*) hilo_io, conexion);
             pthread_detach(thread);
 
+            agregar_io_nuevo(*conexion);
             break;
 
         
@@ -31,6 +35,7 @@ void validar_modulo(int* conexion) {
             pthread_create(&thread, NULL, (void*) hilo_cpu, conexion);
             pthread_detach(thread);
 
+            agregar_cpu_nuevo(*conexion);
             break;
         
         

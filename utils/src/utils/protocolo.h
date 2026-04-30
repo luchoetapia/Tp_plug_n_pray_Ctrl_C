@@ -39,7 +39,12 @@ typedef enum {
     OP_MEM_READ,
     OP_MEM_WRITE,
 
-    OP_INFO_MEMORY_STICK
+    OP_INFO_MEMORY_STICK,
+    OP_IO,
+    OP_IO_FIN,
+    OP_PEDIR_INSTRUCCION,
+    OP_MEM_CHECK,
+    OP_MEM_RESPUESTA
 } op_code;
 
 typedef struct {
@@ -62,5 +67,12 @@ typedef struct {
     uint32_t SI;
     uint32_t DI;
 } t_registros_cpu;
+
+//tipos de io
+typedef enum {
+    IO_STDIN,
+    IO_STDOUT,
+    IO_SLEEP
+} tipo_io;
 
 #endif

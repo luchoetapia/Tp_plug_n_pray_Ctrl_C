@@ -7,6 +7,7 @@
 #include "utils/socket.h"
 #include <unistd.h>
 #include <stdio.h>
+#include <stdbool.h>
 
 t_paquete* crear_paquete(op_code codigo);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
@@ -22,4 +23,26 @@ void enviar_identificacion_modulo(int socket, t_modulo modulo);
 
 char* recibir_string(int socket);
 t_modulo recibir_modulo(int socket);
+
+void enviar_info_memory_stick(int socket,char* ip, char* puerto); 
+void recibir_info_memory_stick(int socket, char** ip, char** puerto);
+
+void enviar_pedido_instruccion(int socket, int pid, int pc);
+void recibir_pedido_instruccion(int socket, int* pid, int* pc);
+
+void enviar_instruccion(int socket, char* instruccion);
+char* recibir_instruccion(int socket);
+
+void recibir_buffer_dummy(int socket);
+void enviar_ok(int socket);
+void enviar_error(int socket);
+
+void enviar_crear_proceso(int socket, int pid, char* path);
+void recibir_crear_proceso(int socket, int* pid, char** path);
+
+void enviar_check_memoria(int socket, int pid);
+void recibir_check_memoria(int socket, int* pid);
+
+void enviar_respuesta_memoria(int socket, bool ok);
+int recibir_respuesta_memoria(int socket);
 #endif

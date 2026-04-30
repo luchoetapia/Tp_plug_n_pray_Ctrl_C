@@ -3,12 +3,9 @@
 
 #include <commons/config.h>
 #include <commons/log.h>
-#include <utils/socket.h>
-#include <utils/serializacion.h>
-#include <utils/protocolo.h>
+#include <stdlib.h>
 #include <commons/string.h>
 #include <stdio.h>
-#include <pthread.h>
 
 t_log* iniciar_logger(t_log_level log_level);
 t_config* iniciar_config(void);
