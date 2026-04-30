@@ -23,8 +23,11 @@ int main(int argc, char* argv[]) {
     inicializar_colas();
     inicializar_colas_conexiones();
 
+    int* socket_km_new_ready = malloc(sizeof(int));
+    *socket_km_new_ready = ker_mem_conexion;
+
     pthread_t thread_new_to_ready;
-    pthread_create(&thread_new_to_ready, NULL, new_to_ready, (void*)(intptr_t)ker_mem_conexion);
+    pthread_create(&thread_new_to_ready, NULL, new_to_ready, socket_km_new_ready);    
     pthread_detach(thread_new_to_ready);
 
     pthread_t thread_proceso_0;
@@ -68,7 +71,7 @@ int conexion_ker_mem() {
     }
 
     logear_info("Conexion establecida con el kernel memory");
-    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_MEMORY);
+    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
     pthread_create(&thread, NULL, hilo_ker_mem, conexion);

@@ -75,13 +75,22 @@ void inicializar_colas() {
 
 
 void* new_to_ready(void* arg) {
-    int socket_ker_mem = (int)(intptr_t)arg;
+    int socket_ker_mem = *(int*)arg;
+    free(arg); 
+
     while(1) {
         sem_wait(&sem_procesos_en_new);
         logear_info("## Un proceso en NEW está listo para pasar a READY");
 
+        pthread_mutex_lock(&mutex_new);
         t_pcb* pcb = queue_pop(cola_new);
-        enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
-        logear_info("## (%d) Solicitud de asignación de memoria para el proceso %s enviada al kernel memory", pcb->pid, pcb->path);
+        pthread_mutex_unlock(&mutex_new);
+
+        if (pcb != NULL) {
+            logear_info("Intentando enviar OP_CREAR_PROCESO por socket %d...", socket_ker_mem);
+            enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
+            logear_info("## (%d) Solicitud enviada al KM", pcb->pid);
+        }
     }
+    return NULL;
 }

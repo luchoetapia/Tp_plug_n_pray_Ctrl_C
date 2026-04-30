@@ -27,6 +27,10 @@ int main(int argc, char *argv[])
     clientes_conectados = list_create();
     pthread_mutex_init(&mutex_clientes, NULL);
 
+    programas = list_create();
+    pthread_mutex_init(&mutex_programas, NULL);
+    pthread_mutex_init(&mutex_memoria, NULL);
+
     t_config *config = iniciar_config();
 
     log_level_str = leer_config_basico(config, "LOG_LEVEL");
