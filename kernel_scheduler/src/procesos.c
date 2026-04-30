@@ -74,7 +74,8 @@ void inicializar_colas() {
 // }
 
 
-void new_to_ready(int socket_ker_mem) {
+void* new_to_ready(void* arg) {
+    int socket_ker_mem = (int)(intptr_t)arg;
     while(1) {
         sem_wait(&sem_procesos_en_new);
         logear_info("## Un proceso en NEW está listo para pasar a READY");
@@ -82,12 +83,5 @@ void new_to_ready(int socket_ker_mem) {
         t_pcb* pcb = queue_pop(cola_new);
         enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
         logear_info("## (%d) Solicitud de asignación de memoria para el proceso %s enviada al kernel memory", pcb->pid, pcb->path);
-        // int asignacion_exitosa = recibir_respuesta_memoria(socket_ker_mem);
-        // if(asignacion_exitosa == 1) {
-        // } else {
-            // logear_info("## (%d) No se pudo asignar memoria para el proceso %s. El proceso será descartado.", pcb->pid, pcb->path);
-            // free(pcb->path);
-            // free(pcb);
-        // }
     }
 }

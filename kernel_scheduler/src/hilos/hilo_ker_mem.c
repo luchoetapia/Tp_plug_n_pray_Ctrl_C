@@ -16,7 +16,15 @@ void* hilo_ker_mem(void* arg) {
 
         switch (codigo_operacion) {
             case OP_MEM_RESPUESTA : {
-                logear_info("Respuesta de memoria recibida del kernel memory");
+                logear_info("Recibida respuesta de kernel memory para solicitud de asignación de memoria");
+                int respuesta_ok = recibir_respuesta_memoria(socket_ker_mem);
+
+                if (respuesta_ok == 1) {
+                    logear_info("Respuesta de memoria: OK (Hay espacio)");
+                } else {
+                    logear_info("Respuesta de memoria: ERROR (No hay espacio)");
+                }
+                
                 break;
             }
             default: {
