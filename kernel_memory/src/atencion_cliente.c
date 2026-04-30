@@ -94,6 +94,7 @@ void procesar_operacion(int client_df, int op)
     {
         int pid;
         char *path;
+        log_info(logger, "Solicitud de creación de proceso recibida");
 
         recibir_crear_proceso(client_df, &pid, &path);
 
@@ -102,8 +103,11 @@ void procesar_operacion(int client_df, int op)
 
         t_programa *programa = cargar_programa(pid, path_completo);
 
+        log_info(logger, "Creando proceso: PID: %d - Path: %s - Tamaño estimado: %d", pid, path_completo, programa ? programa->tamanio_estimado : -1);
+        
         if (!hay_memoria_suficiente(programa->tamanio_estimado))
         {
+            log_info(logger, "No hay memoria suficiente para el proceso %d. Rechazando creación.", pid);
             enviar_respuesta_memoria(client_df, false);
             destruir_programa(programa);
             break;
@@ -113,6 +117,7 @@ void procesar_operacion(int client_df, int op)
 
         guardar_programa(programa);
 
+        log_info(logger, "Proceso %d cargado en memoria. Enviando respuesta positiva.", pid);
         enviar_respuesta_memoria(client_df, true);
 
         free(path);

@@ -1,8 +1,16 @@
 #include <main.h>
 
+t_queue* cola_respuestas_memoria;
+pthread_mutex_t mutex_resp_memoria;
+sem_t sem_resp_memoria;
+
 int main(int argc, char* argv[]) {
     iniciar_logger();
 
+    cola_respuestas_memoria = queue_create();
+    pthread_mutex_init(&mutex_resp_memoria, NULL);
+    sem_init(&sem_resp_memoria, 0, 0);
+    
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
 
@@ -23,6 +31,13 @@ int main(int argc, char* argv[]) {
     inicializar_colas();
     inicializar_colas_conexiones();
 
+    int* socket_km_new_ready = malloc(sizeof(int));
+    *socket_km_new_ready = ker_mem_conexion;
+
+    pthread_t thread_new_to_ready;
+    pthread_create(&thread_new_to_ready, NULL, new_to_ready, socket_km_new_ready);    
+    pthread_detach(thread_new_to_ready);
+
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
     pthread_detach(thread_proceso_0);
@@ -41,7 +56,7 @@ int main(int argc, char* argv[]) {
 
         logear_info("Se conecto un nuevo cliente");
 
-        pthread_create(&thread, NULL, (void*) reconocer_cliente, conexion);
+        pthread_create(&thread, NULL, reconocer_cliente, conexion);
         pthread_detach(thread);
     }
 
@@ -64,7 +79,7 @@ int conexion_ker_mem() {
     }
 
     logear_info("Conexion establecida con el kernel memory");
-    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_MEMORY);
+    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
     pthread_create(&thread, NULL, hilo_ker_mem, conexion);
@@ -91,6 +106,7 @@ void* iniciar_proceso_0() {
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_new);
 
+    sem_post(&sem_procesos_en_new);
 
     logear_info("Se encolo en new el proceso 0");
     return NULL;

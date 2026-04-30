@@ -9,6 +9,7 @@
 #include "utils.h"
 #include "./utils/protocolo.h"
 #include <semaphore.h>
+#include "./utils/serializacion.h"
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, EXIT
@@ -39,7 +40,13 @@ extern pthread_mutex_t mutex_exit;
 extern sem_t sem_procesos_en_new;
 extern sem_t sem_procesos_en_ready;
 
+extern t_queue* cola_respuestas_memoria;
+extern pthread_mutex_t mutex_resp_memoria;
+extern sem_t sem_resp_memoria;
+
 t_pcb* crear_pcb(char* path, uint32_t prioridad);
 void inicializar_colas();
-void* planificador_largo_plazo(void* args);
+// void* planificador_largo_plazo(void* args);
+void* new_to_ready(void* arg);
+void pasar_a_ready(t_pcb* pcb);
 #endif
