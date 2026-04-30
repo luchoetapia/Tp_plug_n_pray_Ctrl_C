@@ -13,23 +13,26 @@ void inicializar_diccionarios(void) {
     // Cargamos las instrucciones y syscalls al diccionario de instucciones
     dictionary_put(dic_instrucciones,"NOOP",instruccion_NOOP);
     dictionary_put(dic_instrucciones, "SET", instruccion_SET);
-    dictionary_put(dic_instrucciones,"SUM",);
-    dictionary_put(dic_instrucciones,"SUB",);
+    dictionary_put(dic_instrucciones,"SUM",instruccion_SUM);
+    dictionary_put(dic_instrucciones,"SUB",instruccion_SUB);
     dictionary_put(dic_instrucciones,"JNZ",instruccion_JNZ);
-    dictionary_put(dic_instrucciones,"COPY_MEM",);
-    dictionary_put(dic_instrucciones,"MOV_OUT",);
-    dictionary_put(dic_instrucciones,"MOV_IN",);
-    dictionary_put(dic_instrucciones,"MUTEX_CREATE",);
-    dictionary_put(dic_instrucciones,"MUTEX_LOCK",);
-    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",);
-    dictionary_put(dic_instrucciones,"MEM_ALLOC",);
-    dictionary_put(dic_instrucciones,"MEM_FREE",);
-    dictionary_put(dic_instrucciones,"STDOUT",);
-    dictionary_put(dic_instrucciones,"STDIN",);
-    dictionary_put(dic_instrucciones,"INIT_PROC",);
-    dictionary_put(dic_instrucciones,"EXIT",);
-    dictionary_put(dic_instrucciones,"SLEEP", syscall_SLEEP);
+    dictionary_put(dic_instrucciones,"COPY_MEM",intruccion_COPY_MEM);
+    dictionary_put(dic_instrucciones,"MOV_OUT",instruccion_MOV_OUT);
+    dictionary_put(dic_instrucciones,"MOV_IN",instruccion_MOV_IN);
+    /*
+    Esta todo comentado porque no tengo ni idea como hacerlo ya que las syscalls requieren de varios modulos
 
+    dictionary_put(dic_instrucciones,"MUTEX_CREATE",syscall_MUTEX_CREATE);
+    dictionary_put(dic_instrucciones,"MUTEX_LOCK",syscall_MUTEX_LOCK);
+    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",syscall_MUTEX_UNLOCK);
+    dictionary_put(dic_instrucciones,"MEM_ALLOC",syscall_MEM_ALLOC);
+    dictionary_put(dic_instrucciones,"MEM_FREE",syscall_MEM_FREE);
+    dictionary_put(dic_instrucciones,"STDOUT",syscall_STDOUT);
+    dictionary_put(dic_instrucciones,"STDIN",syscall_STDIN);
+    dictionary_put(dic_instrucciones,"INIT_PROC",syscall_INIT_PROC);
+    dictionary_put(dic_instrucciones,"EXIT",syscall_EXIT);
+    dictionary_put(dic_instrucciones,"SLEEP", syscall_SLEEP);
+*/
 
     // Cargamos los  diccionario de registros
 
@@ -54,8 +57,8 @@ bool registro_32( char * nombre_reg){
 
 
 
-void instruccion_JNZ(char** paramertos){
-    char* registro = paramertos[0];
+void instruccion_JNZ(char** parametros){
+    char* registro = parametros[0];
     uint32_t instruccion = (uint32_t)atoi(parametros[1]);
     void* dir_registro=dictionary_get(dic_registros,registro);
        
@@ -71,7 +74,7 @@ void instruccion_JNZ(char** paramertos){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
-            // *((uint32_t*) valor_PC hace que lo que se le iguale se meta directamente en el registro es decir que pisa su valor
+            // *((uint32_t*) valor_PC hace que lo que se le iguale ,se meta directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC=instruccion;
         }
     }
@@ -80,7 +83,7 @@ void instruccion_JNZ(char** paramertos){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
-            // *((uint32_t*) valor_PC hace que lo que se le iguale se meta directamente en el registro es decir que pisa su valor
+            // *((uint32_t*) valor_PC hace que lo que se le iguale se meta, directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC=instruccion;
 
         }
@@ -89,11 +92,15 @@ void instruccion_JNZ(char** paramertos){
 }
 
 
+
+
+
+
+
 void ejecutar_instruccion(char* nombre, char** parametros) {
-    // 7. Buscamos la función en el diccionario
+    //  Buscamos la función  a ejecutar en el diccionario
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
     
-    // 8. Verificamos y ejecutamos
     if(func != NULL) {
         func(parametros);
     } else {
@@ -110,13 +117,85 @@ void instruccion_NOOP(char** parametros){
 
 
 void instruccion_SET(char** parametros) {
-    printf("Ejecutando SET con registro %s\n", parametros[0]);
-    
+    char* registro = parametros[0];
+    void* dir_registro=dictionary_get(dic_registros,registro);
+
+    if(registro_32(registro)){
+        uint32_t valor = (uint32_t)atoi(parametros[1]);
+        *((uint32_t*) dir_registro)=valor;
+    }
+    else{
+        uint8_t valor = (uint8_t)atoi(parametros[1]);
+        *((uint8_t*) dir_registro)=valor;
+
+    }
+
 
     
 }
 
-void syscall_SLEEP(char** parametros) {
-    printf("Ejecutando SLEEP\n");
-    // Lógica para pedirle al Kernel Scheduler que suspenda
+void instruccion_SUM(char** parametros){
+    char* registro_destino = parametros[0];
+    void* dir_registro_destino=dictionary_get(dic_registros,registro_destino);
+    char* registro_origen = parametros[1];
+    void* dir_registro_origen=dictionary_get(dic_registros,registro_origen);
+
+    if(registro_32(registro_destino)) *((uint32_t*) dir_registro_destino) += *((uint32_t*) dir_registro_origen);
+    else *((uint8_t*) dir_registro_destino) += *((uint8_t*) dir_registro_origen);
+    
+    
+
+
 }
+
+void instruccion_SUB(char** parametros){
+    char* registro_destino = parametros[0];
+    void* dir_registro_destino=dictionary_get(dic_registros,registro_destino);
+    char* registro_origen = parametros[1];
+    void* dir_registro_origen=dictionary_get(dic_registros,registro_origen);
+
+    if(registro_32(registro_destino)) *((uint32_t*) dir_registro_destino) += *((uint32_t*) dir_registro_origen);
+    else *((uint8_t*) dir_registro_destino) -= *((uint8_t*) dir_registro_origen);
+
+}
+
+
+
+void intruccion_COPY_MEM(char** paramertos){
+    
+    char* registro_tamanio=paramertos[0];
+    
+    void* dir_registro_tamanio=dictionary_get(dic_registros,registro_tamanio);
+    void* dir_registro_SI=dictionary_get(dic_registros,"SI");
+    void* dir_registro_DI=dictionary_get(dic_registros,"DI");
+
+    uint32_t dir_logica_origen = *((uint32_t*) dir_registro_SI);
+    uint32_t dir_logica_destino = *((uint32_t*) dir_registro_DI);
+
+
+    uint32_t bytes_a_copiar;
+    if (registro_32(registro_tamanio)) {
+        bytes_a_copiar = *((uint32_t*) dir_registro_tamanio);
+    } else {
+        bytes_a_copiar = (uint32_t) *((uint8_t*) dir_registro_tamanio);
+    }
+    
+
+// hasta aca hice de esta funcion porque no entiendo muy bien x donde seguir exactamente 
+
+
+
+}
+
+// No se como hacerlos :) x q no tengo idea de la memoria
+
+
+void instruccion_MOV_IN(char** paramertos){
+//MOV_IN (Registro Datos): Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el Registro SI y lo almacena en el Registro Datos.
+}
+
+void instruccion_MOV_OUT(char** paramertos){
+
+//MOV_OUT (Registro Datos): Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+}
+
