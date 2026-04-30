@@ -1,5 +1,6 @@
 #include "instrucciones.h"
 
+
 t_registros_cpu registros_cpu;
 
 t_dictionary* dic_instrucciones;
@@ -75,7 +76,7 @@ void instruccion_JNZ(char** parametros){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
             // *((uint32_t*) valor_PC hace que lo que se le iguale ,se meta directamente en el registro es decir que pisa su valor
-            *((uint32_t*) valor_PC=instruccion;
+            *((uint32_t*) valor_PC)=instruccion;
         }
     }
     else{
@@ -84,7 +85,7 @@ void instruccion_JNZ(char** parametros){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
             // *((uint32_t*) valor_PC hace que lo que se le iguale se meta, directamente en el registro es decir que pisa su valor
-            *((uint32_t*) valor_PC=instruccion;
+            *((uint32_t*) valor_PC)=instruccion;
 
         }
 
@@ -111,7 +112,7 @@ void ejecutar_instruccion(char* nombre, char** parametros) {
 
 void instruccion_NOOP(char** parametros){
     if(parametros != NULL && parametros[0] != NULL ){
-        return
+        return;
     }
 }
 
