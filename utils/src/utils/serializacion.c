@@ -487,9 +487,15 @@ int recibir_respuesta_memoria(int socket)
     void* buffer = recibir_buffer(&size, socket);
 
     int valor = 0;
-    memcpy(&valor, buffer, sizeof(int));
+    int desplazamiento = 0;
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int); // Avanzamos el "puntero" 4 bytes
+
+    memcpy(&valor, buffer + desplazamiento, sizeof(int));
 
     free(buffer);
 
-    return valor; // 1 = OK, 0 = NO
+    return valor; // Ahora sí: 1 = OK, 0 = NO
 }

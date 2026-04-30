@@ -19,8 +19,7 @@ void* hilo_ker_mem(void* arg) {
                 logear_info("Recibida respuesta de kernel memory para solicitud de asignación de memoria");
                 int respuesta_ok = recibir_respuesta_memoria(socket_ker_mem);
 
-                logear_info("Respuesta de kernel memory recibida: %d", respuesta_ok);
-                if (respuesta_ok == 0) {
+                if (respuesta_ok == 1) {
                     logear_info("Respuesta de memoria: OK (Hay espacio)");
                 } else {
                     logear_info("Respuesta de memoria: ERROR (No hay espacio)");
