@@ -16,15 +16,18 @@ void* hilo_ker_mem(void* arg) {
 
         switch (codigo_operacion) {
             case OP_MEM_RESPUESTA : {
-                logear_info("Recibida respuesta de kernel memory para solicitud de asignación de memoria");
-                int respuesta_ok = recibir_respuesta_memoria(socket_ker_mem);
-
-                if (respuesta_ok == 1) {
-                    logear_info("Respuesta de memoria: OK (Hay espacio)");
-                } else {
-                    logear_info("Respuesta de memoria: ERROR (No hay espacio)");
-                }
-                
+                int respuesta = recibir_respuesta_memoria(socket_ker_mem);
+                        
+                int* p_respuesta = malloc(sizeof(int));
+                *p_respuesta = respuesta;
+                        
+                // Lo metemos en la "conexión" (la cola)
+                pthread_mutex_lock(&mutex_resp_memoria);
+                queue_push(cola_respuestas_memoria, p_respuesta);
+                pthread_mutex_unlock(&mutex_resp_memoria);
+                        
+                // Le avisamos al planificador que tiene un mensaje
+                sem_post(&sem_resp_memoria);
                 break;
             }
             default: {
@@ -35,9 +38,4 @@ void* hilo_ker_mem(void* arg) {
     }
 
     return NULL;
-}
-
-int solicitar_asignacion_memoria(t_pcb* pcb) {
-    // Simulamos una asignación exitosa por ahora
-    return 1; // Retorna 1 si la asignación fue exitosa, 0 si no lo fue
 }

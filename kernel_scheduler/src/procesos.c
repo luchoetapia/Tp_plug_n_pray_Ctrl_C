@@ -90,7 +90,33 @@ void* new_to_ready(void* arg) {
             logear_info("Intentando enviar OP_CREAR_PROCESO por socket %d...", socket_ker_mem);
             enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
             logear_info("## (%d) Solicitud enviada al KM", pcb->pid);
+            
+            sem_wait(&sem_resp_memoria);
+            pthread_mutex_lock(&mutex_resp_memoria);
+            int* p_respuesta = queue_pop(cola_respuestas_memoria);
+            pthread_mutex_unlock(&mutex_resp_memoria);
+
+            int asignacion_exitosa = *p_respuesta;
+            free(p_respuesta); 
+
+            if (asignacion_exitosa == 1) {
+                pasar_a_ready(pcb);
+            } else {
+                logear_error("## (%d) No se pudo asignar memoria para el proceso.", pcb->pid);
+            }
         }
     }
     return NULL;
+}
+
+void pasar_a_ready(t_pcb* pcb) {
+    logear_info("## (%d) Pasa del estado NEW al estado READY", pcb->pid);
+
+    pcb->estado = READY;
+
+    pthread_mutex_lock(&mutex_ready);
+    queue_push(cola_ready, pcb);
+    pthread_mutex_unlock(&mutex_ready);
+
+    sem_post(&sem_procesos_en_ready);
 }

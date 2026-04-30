@@ -1,8 +1,16 @@
 #include <main.h>
 
+t_queue* cola_respuestas_memoria;
+pthread_mutex_t mutex_resp_memoria;
+sem_t sem_resp_memoria;
+
 int main(int argc, char* argv[]) {
     iniciar_logger();
 
+    cola_respuestas_memoria = queue_create();
+    pthread_mutex_init(&mutex_resp_memoria, NULL);
+    sem_init(&sem_resp_memoria, 0, 0);
+    
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
 
@@ -82,7 +90,7 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0() {
-    //sem_wait(&sem_cpus_disponibles);
+    sem_wait(&sem_cpus_disponibles);
 
     char* proceso_0 = get_config("PATH_PROCESO0");
 

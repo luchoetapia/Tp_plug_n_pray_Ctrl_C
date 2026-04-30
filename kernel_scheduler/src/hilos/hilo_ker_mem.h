@@ -14,5 +14,4 @@
 #include <semaphore.h>
 
 void* hilo_ker_mem(void* arg);
-int solicitar_asignacion_memoria(t_pcb* pcb);
 #endif
