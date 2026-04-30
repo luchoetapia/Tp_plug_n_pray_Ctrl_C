@@ -9,6 +9,7 @@
 #include "utils.h"
 #include "./utils/protocolo.h"
 #include <semaphore.h>
+#include "./utils/serializacion.h"
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, EXIT

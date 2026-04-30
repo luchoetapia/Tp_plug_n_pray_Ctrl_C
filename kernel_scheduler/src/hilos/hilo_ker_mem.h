@@ -6,10 +6,11 @@
 #include <commons/collections/queue.h>
 #include <pthread.h>
 
-#include "utils.h"
-#include "procesos.h"
-#include "./../src/utils/protocolo.h"
-#include "./../src/utils/serializacion.h"
+#include "../utils.h"
+#include "../procesos.h"
+#include "./utils/serializacion.h"
+#include "./utils/protocolo.h"
+
 #include <semaphore.h>
 
 void* hilo_ker_mem(void* arg);

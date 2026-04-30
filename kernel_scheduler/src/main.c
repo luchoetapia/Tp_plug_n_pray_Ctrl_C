@@ -79,7 +79,7 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0() {
-    sem_wait(&sem_cpus_disponibles);
+    //sem_wait(&sem_cpus_disponibles);
 
     char* proceso_0 = get_config("PATH_PROCESO0");
 
@@ -95,6 +95,7 @@ void* iniciar_proceso_0() {
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_new);
 
+    sem_post(&sem_procesos_en_new);
 
     logear_info("Se encolo en new el proceso 0");
     return NULL;

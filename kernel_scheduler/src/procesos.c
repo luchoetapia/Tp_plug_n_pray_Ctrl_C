@@ -1,5 +1,5 @@
 #include "procesos.h"
-
+#include "hilos/hilo_ker_mem.h"
 uint32_t contador_pid = 0; 
 t_queue* cola_new;
 t_queue* cola_ready;
@@ -77,9 +77,11 @@ void inicializar_colas() {
 void new_to_ready(int socket_ker_mem) {
     while(1) {
         sem_wait(&sem_procesos_en_new);
+        logear_info("## Un proceso en NEW está listo para pasar a READY");
 
         t_pcb* pcb = queue_pop(cola_new);
         enviar_crear_proceso(socket_ker_mem, pcb->pid, pcb->path);
+        logear_info("## (%d) Solicitud de asignación de memoria para el proceso %s enviada al kernel memory", pcb->pid, pcb->path);
         // int asignacion_exitosa = recibir_respuesta_memoria(socket_ker_mem);
         // if(asignacion_exitosa == 1) {
         // } else {
