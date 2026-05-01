@@ -276,7 +276,7 @@ t_modulo recibir_modulo(int socket)
 
 void enviar_info_memory_stick(int socket, char *ip, char *puerto)
 {
-    t_paquete *paquete = crear_paquete(OP_INFO_MEMORY_STICK);
+    t_paquete *paquete = crear_paquete(OP_NUEVO_MEMORY_STICK);
 
     agregar_a_paquete(paquete, ip, strlen(ip) + 1);
     agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);

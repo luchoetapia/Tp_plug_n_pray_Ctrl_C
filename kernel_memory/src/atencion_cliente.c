@@ -42,7 +42,7 @@ void procesar_operacion(int client_df, int op)
         free(msg);
         break;
     }
-    case OP_INFO_MEMORY_STICK:
+    case OP_NUEVO_MEMORY_STICK:
     {
         char *ip = NULL;
         char *puerto = NULL;
