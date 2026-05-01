@@ -44,29 +44,10 @@ while (1) {
 
         switch (cod_op) {
             case OP_NUEVO_MEMORY_STICK:
-            int size_buffer;
-                void* buffer = recibir_buffer(&size_buffer, socket_kernel_memory);
-                int offset = 0;
-
-                // --- Extraer IP ---
-                int size_ip;
-                memcpy(&size_ip, buffer + offset, sizeof(int));
-                offset += sizeof(int);
-
-                char* ip_stick = malloc(size_ip);
-                memcpy(ip_stick, buffer + offset, size_ip);
-                offset += size_ip;
-
-                // --- Extraer Puerto ---
-                int size_puerto;
-                memcpy(&size_puerto, buffer + offset, sizeof(int));
-                offset += sizeof(int);
-
-                char* puerto_stick = malloc(size_puerto);
-                memcpy(puerto_stick, buffer + offset, size_puerto);
-                
-                // --- Conexión ---
-                int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
+            char *ip_stick, *puerto_stick = NULL;
+            recibir_info_memory_stick(socket_kernel_memory,&ip_stick,&puerto_stick);
+       
+            int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
 
 
                 pthread_t hilo_memory_stick ;
@@ -84,7 +65,7 @@ while (1) {
                 }
                 free(ip_stick);
                 free(puerto_stick);
-                free(buffer);
+                
                 
                 break;
 
@@ -129,7 +110,7 @@ while (1)
     case OP_ENVIAR_PID:
 
             
-            char pid_a_ejecutar=recibir_string(socket_kernel_scheduler);
+            char* pid_a_ejecutar=recibir_string(socket_kernel_scheduler);
             log_info(logger_k_s, "Recibido PID %d para ejecutar", pid_a_ejecutar);
 
         
