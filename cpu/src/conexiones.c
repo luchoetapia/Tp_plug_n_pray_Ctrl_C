@@ -114,7 +114,7 @@ void* gestionar_kernel_scheduler(void* args){
 
 t_conexion* args_kernel_scheduler = (t_conexion*)args;
 int socket_kernel_scheduler= args_kernel_scheduler->socket;
-t_log logger_k_s = args_kernel_scheduler->logger;
+t_log* logger_k_s = args_kernel_scheduler->logger;
 
 
 log_info(args_kernel_scheduler->logger,"Hilo de Kernel Scheduler Iniciado %d",args_kernel_scheduler->socket);
