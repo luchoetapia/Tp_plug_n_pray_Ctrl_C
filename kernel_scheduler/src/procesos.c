@@ -1,5 +1,7 @@
 #include "procesos.h"
 #include "hilos/hilo_ker_mem.h"
+#include "./procesos.h"
+
 uint32_t contador_pid = 0; 
 t_queue* cola_new;
 t_queue* cola_ready;
@@ -50,29 +52,6 @@ void inicializar_colas() {
     logear_info("Colas de procesos inicializadas");
 }
 
-// Esta función es la que va a ejecutar el hilo del planificador a largo plazo
-// void* planificador_largo_plazo(void* args) {
-//     while(1) {
-//         sem_wait(&sem_procesos_en_new);
-// 
-//         pthread_mutex_lock(&mutex_new);
-//         t_pcb* pcb = queue_pop(cola_new);
-//         pthread_mutex_unlock(&mutex_new);
-// 
-//         logear_info( "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
-// 
-//         pcb->estado = READY;
-// 
-//         pthread_mutex_lock(&mutex_ready);
-//         queue_push(cola_ready, pcb);
-//         pthread_mutex_unlock(&mutex_ready);
-// 
-//         sem_post(&sem_procesos_en_ready);
-//     }
-//     
-//     return NULL;
-// }
-
 
 void* new_to_ready(void* arg) {
     int socket_ker_mem = *(int*)arg;
@@ -119,4 +98,33 @@ void pasar_a_ready(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_ready);
 
     sem_post(&sem_procesos_en_ready);
+
+    pasar_a_exec();
+}
+
+void pasar_a_exec() {
+    if (queue_size(cola_ready) == 0) { return; }
+    if (queue_size(cpus_disponibles) == 0) { return; }
+
+    char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
+    t_pcb* pcb;
+    logear_info("El algoritomo es %s", algoritmo);
+    
+    if (strcmp(algoritmo, "FIFO" ) == 0) {
+        pcb = fifo_proximo_proceso(cola_ready);
+    }
+
+    else {
+        logear_info("Este algoritmo no existe");
+        return;
+    }
+
+    pcb->estado = EXEC;
+    int conexion_cpu = obtener_cpu_libre();
+
+    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
+    agregar_a_paquete(paquete, pcb->pid, sizeof(uint32_t));
+    enviar_paquete(paquete, conexion_cpu);
+
+    logear_info("Se envio a ejecutar el proceso con pid %d en la CPU con conexion %d", pcb->pid, conexion_cpu);
 }

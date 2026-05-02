@@ -36,6 +36,7 @@ void validar_modulo(int* conexion) {
             pthread_detach(thread);
 
             agregar_cpu_nuevo(*conexion);
+            pasar_a_exec();
             break;
         
         
