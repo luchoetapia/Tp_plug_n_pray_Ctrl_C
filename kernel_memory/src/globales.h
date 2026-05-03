@@ -21,6 +21,8 @@ extern char *scripts_basepath;
 extern int memoria_total;
 extern int memoria_usada;
 extern pthread_mutex_t mutex_memoria;
+extern t_list* contextos;
+extern pthread_mutex_t mutex_contextos;
 
 
 #endif //GLOBALES_KERNEL_MEMORY

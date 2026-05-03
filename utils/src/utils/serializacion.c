@@ -499,3 +499,63 @@ int recibir_respuesta_memoria(int socket)
 
     return valor; // Ahora sí: 1 = OK, 0 = NO
 }
+
+void enviar_pedido_contexto(int socket, int pid)
+{
+    t_paquete* paquete = crear_paquete(OP_CONTEXTO_EJECUCION);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+int recibir_pedido_contexto(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int pid;
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&pid, buffer + desplazamiento, tamanio_dato);
+    desplazamiento += tamanio_dato;
+
+    free(buffer);
+
+    return pid;
+}
+
+void enviar_contexto(int socket, t_contexto_ejecucion* contexto)
+{
+    t_paquete* paquete = crear_paquete(OP_ACTUALIZAR_CONTEXTO);
+
+    agregar_a_paquete(paquete, &(contexto->pid), sizeof(int));
+    agregar_a_paquete(paquete, &(contexto->registros), sizeof(t_registros_cpu));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+t_contexto_ejecucion* recibir_contexto(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+
+    t_contexto_ejecucion* contexto = malloc(sizeof(t_contexto_ejecucion));
+
+    memcpy(&(contexto->pid), buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&(contexto->registros), buffer + desplazamiento, sizeof(t_registros_cpu));
+
+    free(buffer);
+
+    return contexto;
+}
