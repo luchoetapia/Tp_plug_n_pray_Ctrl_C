@@ -14,6 +14,9 @@ int memoria_total = 1024 * 1024; // mock
 int memoria_usada = 0;
 pthread_mutex_t mutex_memoria;
 
+t_list* contextos;
+pthread_mutex_t mutex_contextos;
+
 int main(int argc, char *argv[])
 {
     char *puerto;
@@ -30,6 +33,9 @@ int main(int argc, char *argv[])
     programas = list_create();
     pthread_mutex_init(&mutex_programas, NULL);
     pthread_mutex_init(&mutex_memoria, NULL);
+
+    contextos = list_create();
+    pthread_mutex_init(&mutex_contextos, NULL);
 
     t_config *config = iniciar_config();
 

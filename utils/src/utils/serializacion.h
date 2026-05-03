@@ -45,4 +45,10 @@ void recibir_check_memoria(int socket, int* pid);
 
 void enviar_respuesta_memoria(int socket, bool ok);
 int recibir_respuesta_memoria(int socket);
+
+void enviar_pedido_contexto(int socket, int pid);
+int recibir_pedido_contexto(int socket);
+
+void enviar_contexto(int socket, t_contexto_ejecucion* contexto);
+t_contexto_ejecucion* recibir_contexto(int socket);
 #endif

@@ -30,6 +30,7 @@ typedef enum {
     OP_SYSCALL,
     OP_INTERRUPCION,
     OP_CONTEXTO_EJECUCION,
+    OP_ACTUALIZAR_CONTEXTO,
     OP_INSTRUCCION,
     OP_CREAR_PROCESO,
     OP_FINALIZAR_PROCESO,
@@ -66,6 +67,12 @@ typedef struct {
     uint32_t SI;
     uint32_t DI;
 } t_registros_cpu;
+
+
+typedef struct {
+    int pid;
+    t_registros_cpu registros;
+} t_contexto_ejecucion;
 
 //tipos de io
 typedef enum {
