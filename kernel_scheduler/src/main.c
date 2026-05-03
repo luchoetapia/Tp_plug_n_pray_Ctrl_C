@@ -20,8 +20,6 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    logear_info("El kernel scheduler se levanto correctamente en el puerto %s", port);
-
     int ker_mem_conexion = conexion_ker_mem();
 
     if (ker_mem_conexion == -1) {
@@ -41,6 +39,8 @@ int main(int argc, char* argv[]) {
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
     pthread_detach(thread_proceso_0);
+
+    logear_info("El kernel scheduler se levanto correctamente en el puerto %s", port);
 
     while (1) {
         pthread_t thread;
@@ -90,8 +90,6 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0() {
-    sem_wait(&sem_cpus_disponibles);
-
     char* proceso_0 = get_config("PATH_PROCESO0");
 
     if (proceso_0 == NULL) {

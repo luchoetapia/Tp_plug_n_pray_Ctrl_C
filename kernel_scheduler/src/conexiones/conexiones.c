@@ -52,9 +52,6 @@ void agregar_io_nuevo(int conexion_io) {
 }
 
 int obtener_cpu_libre() {
-    // Se espera a que haya alguna cpu libre
-    sem_wait(&sem_cpus_disponibles);
-
     pthread_mutex_lock(&mutex_cpus_disponibles);
     int conexion_cpu = (int)(intptr_t) queue_pop(cpus_disponibles);
     pthread_mutex_unlock(&mutex_cpus_disponibles);
@@ -63,6 +60,7 @@ int obtener_cpu_libre() {
     queue_push(cpus_ocupados, (void*)(intptr_t) conexion_cpu);
     pthread_mutex_unlock(&mutex_cpus_ocupados);
 
+    sem_wait(&sem_cpus_disponibles);
     sem_post(&sem_cpus_ocupados);
 
     logear_info("El CPU en la conexion %d paso a estar ocupada", conexion_cpu);
@@ -84,6 +82,7 @@ void liberar_cpu(int conexion_cpu) {
         logear_error("No se encontro la conexion %d para desbloquear", conexion_cpu);
         return;
     }
+
 
     int conexion_a_liberar = (int)(intptr_t)encontrado;
 

@@ -4,18 +4,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 #include <commons/collections/queue.h>
 #include <pthread.h>
 #include "utils.h"
 #include "./utils/protocolo.h"
 #include <semaphore.h>
 #include "./utils/serializacion.h"
+#include "./algoritmos/fifo.h"
+#include "./conexiones/conexiones.h"
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, EXIT
 } t_estado;
 
-typedef struct {
+typedef struct t_pcb {
     uint32_t pid;
     t_estado estado;
     char* path;
@@ -46,7 +49,8 @@ extern sem_t sem_resp_memoria;
 
 t_pcb* crear_pcb(char* path, uint32_t prioridad);
 void inicializar_colas();
-// void* planificador_largo_plazo(void* args);
 void* new_to_ready(void* arg);
 void pasar_a_ready(t_pcb* pcb);
+void pasar_a_exec();
+
 #endif
