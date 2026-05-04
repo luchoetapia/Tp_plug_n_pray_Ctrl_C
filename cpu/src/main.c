@@ -37,7 +37,6 @@ int main(int argc, char* argv[]) {
 
     logger = iniciar_logger();
 
-    printf("holaaaaaaaaa");
  
     puerto_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S");
     ip_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S_IP");

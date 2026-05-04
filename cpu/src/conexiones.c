@@ -109,9 +109,8 @@ while (1)
     {
     case OP_ENVIAR_PID:
 
-            
-            char* pid_a_ejecutar=recibir_string(socket_kernel_scheduler);
-            log_info(logger_k_s, "Recibido PID %d para ejecutar", pid_a_ejecutar);
+            uint32_t pid_a_ejecutar = recibir_pid(socket_kernel_scheduler);
+            log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_a_ejecutar);
 
         
         break;
