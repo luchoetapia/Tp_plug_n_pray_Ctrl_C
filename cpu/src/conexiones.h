@@ -4,7 +4,9 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
-#include "configuracion.h" /
+#include "configuracion.h" 
+#include "main.h"
+#include "./instrucciones.h"
 #include<utils/protocolo.h>
 #include<utils/serializacion.h>
 

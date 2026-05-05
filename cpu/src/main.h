@@ -9,16 +9,24 @@
 #include<readline/readline.h>
 #include<utils/protocolo.h>
 #include<utils/serializacion.h>
+#include<./instrucciones.h>
+#include<./conexiones.h>
+#include<configuracion.h>
 #include <pthread.h>
 
 #include "../../utils/src/utils/socket.h"
 #include "../../utils/src/utils/protocolo.h"
 
 
-t_log* iniciar_logger(void);
-t_config* iniciar_config(void);
-void identificarse_con_servidor(int socket, t_log* logger);
-void* gestionar_kernel_memory(void* args);
-void* gestionar_kernel_scheduler(void* args);
+
+
+
+extern int finalizar;
+
+extern t_list* memory_sticks;
+
+extern int conexion_kernel_scheduler; 
+
+extern int conexion_kernel_memory;
 
 #endif 

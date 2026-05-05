@@ -1,31 +1,21 @@
-#include <utils/hello.h>
 #include <./main.h>
 #include "configuracion.h"
 
 
-typedef struct{
-    int socket;
-    t_log* logger;
-}t_conexion;
+int finalizar = 1 ;
 
-typedef struct {
-    char* ip;
-    char* puerto;
-    int socket;
-    t_log* logger;
 
-} t_memory_stick_conexion;
+int conexion_kernel_scheduler=-1; 
 
-int finalizar = 1;
+t_list* memory_sticks= NULL;
 
-t_list* memory_sticks;
+int conexion_kernel_memory=-1;
 
 
 int main(int argc, char* argv[]) {
     
 
-    int conexion_kernel_scheduler ;
-    int conexion_kernel_memory;  
+   
 
     char* puerto_kernel_scheduler;
     char* puerto_kernel_memory;
@@ -36,7 +26,8 @@ int main(int argc, char* argv[]) {
     config_inicial = iniciar_config();
 
     logger = iniciar_logger();
-
+    memory_sticks=list_create();
+    inicializar_diccionarios();
  
     puerto_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S");
     ip_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S_IP");
@@ -70,18 +61,17 @@ int main(int argc, char* argv[]) {
     identificarse_con_servidor(conexion_kernel_scheduler,logger);
 
     pthread_t hilo_kernel_memory , hilo_kernel_scheduler;
-    t_conexion* args_memory =  malloc(sizeof(t_conexion));
-    args_memory->socket=conexion_kernel_memory;
-    args_memory->logger=logger;
+    t_log*  logger_memory=  malloc(sizeof(t_log));
+    logger_memory=logger;
+  
 
-    pthread_create(&hilo_kernel_memory,NULL,gestionar_kernel_memory,args_memory);
+    pthread_create(&hilo_kernel_memory,NULL,gestionar_kernel_memory,logger_memory);
 
 
-    t_conexion* args_scheduler= malloc(sizeof(t_conexion));
-    args_scheduler->socket=conexion_kernel_scheduler;
-    args_scheduler->logger=logger;
+    t_log*  logger_scheduler=  malloc(sizeof(t_log));
+    logger_scheduler=logger;
     
-    pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,args_scheduler);
+    pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,logger_scheduler);
 
     while(finalizar==1){
 
