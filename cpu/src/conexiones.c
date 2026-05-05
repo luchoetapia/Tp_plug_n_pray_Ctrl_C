@@ -8,6 +8,26 @@ void identificarse_con_servidor(int socket, t_log* logger) {
 }
 
 
+void parsear_y_ejecutar(char* instruccion_completa) {
+    if (instruccion_completa == NULL) {
+        return;
+    }
+
+    char** partes = string_split(instruccion_completa, " ");
+
+    char* nombre = partes[0];
+
+    char** parametros = partes + 1;
+
+    ejecutar_instruccion(nombre, parametros);
+
+   
+    string_array_destroy(partes);
+}
+
+
+
+
 void* gestionar_memory_stick(void* args){
 
 
@@ -34,18 +54,17 @@ return NULL;
 
 void* gestionar_kernel_memory(void* args){
 
-t_conexion* args_kernel_memory = (t_conexion*)args;
-int socket_kernel_memory= args_kernel_memory->socket;
+t_log* logger_k_m = (t_log*)args;
 
-log_info(args_kernel_memory->logger,"Hilo de Kernel Memory Iniciado %d",args_kernel_memory->socket);
+log_info(logger_k_m,"Hilo de Kernel Memory Iniciado %d",conexion_kernel_memory);
 
 while (1) {
-        int cod_op = recibir_operacion(socket_kernel_memory);
+        int cod_op = recibir_operacion(conexion_kernel_memory);
 
         switch (cod_op) {
             case OP_NUEVO_MEMORY_STICK:
             char *ip_stick, *puerto_stick = NULL;
-            recibir_info_memory_stick(socket_kernel_memory,&ip_stick,&puerto_stick);
+            recibir_info_memory_stick(conexion_kernel_memory,&ip_stick,&puerto_stick);
        
             int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
 
@@ -55,12 +74,14 @@ while (1) {
                 args_memory_stick->socket=socket_nuevo_stick;
                 args_memory_stick->ip=ip_stick;
                 args_memory_stick->puerto=puerto_stick;
-                args_memory_stick->logger=args_kernel_memory->logger;
+                args_memory_stick->logger=logger_k_m;
+
+                list_add(memory_sticks,args_memory_stick);
 
                 pthread_create(&hilo_memory_stick,NULL,gestionar_memory_stick,args_memory_stick);
                 
                 if(socket_nuevo_stick != -1) {
-                    log_info(args_kernel_memory->logger, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
+                    log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
                     enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
                 }
                 free(ip_stick);
@@ -70,14 +91,26 @@ while (1) {
                 break;
 
             case -1:
-                log_warning(args_kernel_memory->logger, "Operación desconocida del Kernel Memory: %d", cod_op);
-                log_error(args_kernel_memory->logger, "Desconexión de Kernel Memory");
+                log_warning(logger_k_m, "Operación desconocida del Kernel Memory: %d", cod_op);
+                log_error(logger_k_m, "Desconexión de Kernel Memory");
                 return NULL;
+
+
+
+            case OP_ACTUALIZAR_CONTEXTO:
+                t_contexto_ejecucion *contexto;
+                contexto = recibir_contexto(conexion_kernel_memory);
+                actualizar_regitros(&(contexto->registros));
+            
+            
+            case OP_INSTRUCCION:
+                char* instruccion = recibir_instruccion(conexion_kernel_memory);   
+                parsear_y_ejecutar(instruccion);
+            
         }
     }
 
 
-free(args_kernel_memory);
 return NULL;
 
 
@@ -93,28 +126,33 @@ return NULL;
 
 void* gestionar_kernel_scheduler(void* args){
 
-t_conexion* args_kernel_scheduler = (t_conexion*)args;
-int socket_kernel_scheduler= args_kernel_scheduler->socket;
-t_log* logger_k_s = args_kernel_scheduler->logger;
+
+t_log* logger_k_s = (t_log*)args;
 
 
-log_info(args_kernel_scheduler->logger,"Hilo de Kernel Scheduler Iniciado %d",args_kernel_scheduler->socket);
+log_info(logger_k_s,"Hilo de Kernel Scheduler Iniciado %d",conexion_kernel_scheduler);
 
 
 while (1)
 {
-    int cod_op = recibir_operacion(socket_kernel_scheduler);
+    int cod_op = recibir_operacion(conexion_kernel_scheduler);
 
     switch (cod_op)
     {
     case OP_ENVIAR_PID:
 
-            
-            char* pid_a_ejecutar=recibir_string(socket_kernel_scheduler);
-            log_info(logger_k_s, "Recibido PID %d para ejecutar", pid_a_ejecutar);
+            uint32_t pid_a_ejecutar = recibir_pid(conexion_kernel_scheduler);
+            log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_a_ejecutar);
+            enviar_pedido_contexto(conexion_kernel_memory,pid_a_ejecutar);
 
         
         break;
+
+
+
+    case -1:
+                log_error(logger_k_s, "Desconexión de Kernel Memory");
+                return NULL;
     
     default:
         log_warning(logger_k_s, "Operación desconocida del Scheduler: %d", cod_op);
@@ -130,7 +168,6 @@ while (1)
 
 
 
-free(args_kernel_scheduler);
 return NULL;
 
 

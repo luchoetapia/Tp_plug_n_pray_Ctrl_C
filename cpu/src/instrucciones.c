@@ -56,6 +56,20 @@ bool registro_32( char * nombre_reg){
     return strlen(nombre_reg) == 3 || strcmp(nombre_reg, "PC") == 0 || strcmp(nombre_reg, "SI") == 0 || strcmp(nombre_reg, "DI") == 0;
 }
 
+void actualizar_regitros(t_registros_cpu* nuevos_registros){
+    registros_cpu.PC = nuevos_registros->PC;
+    registros_cpu.AX = nuevos_registros->AX;
+    registros_cpu.BX = nuevos_registros->BX;
+    registros_cpu.CX = nuevos_registros->CX;
+    registros_cpu.DX = nuevos_registros->DX;
+    registros_cpu.EAX = nuevos_registros->EAX;
+    registros_cpu.EBX = nuevos_registros->EBX;
+    registros_cpu.ECX = nuevos_registros->ECX;
+    registros_cpu.EDX = nuevos_registros->EDX;
+    registros_cpu.SI = nuevos_registros->SI;
+    registros_cpu.DI = nuevos_registros->DI;
+
+}
 
 
 void instruccion_JNZ(char** parametros){
@@ -104,6 +118,7 @@ void ejecutar_instruccion(char* nombre, char** parametros) {
     
     if(func != NULL) {
         func(parametros);
+        printf(nombre);
     } else {
         printf("Instrucción %s no reconocida\n", nombre);
     }
