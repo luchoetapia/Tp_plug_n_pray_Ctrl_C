@@ -122,9 +122,7 @@ void pasar_a_exec() {
     pcb->estado = EXEC;
     int conexion_cpu = obtener_cpu_libre();
 
-    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
-    agregar_a_paquete(paquete, pcb->pid, sizeof(uint32_t));
-    enviar_paquete(paquete, conexion_cpu);
+    enviar_pid(conexion_cpu, pcb->pid);
 
     logear_info("Se envio a ejecutar el proceso con pid %d en la CPU con conexion %d", pcb->pid, conexion_cpu);
 }

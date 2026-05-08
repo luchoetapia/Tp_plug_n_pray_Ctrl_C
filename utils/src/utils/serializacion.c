@@ -559,3 +559,34 @@ t_contexto_ejecucion* recibir_contexto(int socket)
 
     return contexto;
 }
+
+void enviar_pid(int socket, uint32_t pid)
+{
+    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+uint32_t recibir_pid(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    uint32_t pid;
+    int desplazamiento = 0;
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&pid, buffer + desplazamiento, tamanio_dato);
+    desplazamiento += tamanio_dato;
+
+    free(buffer);
+
+    return pid;
+}

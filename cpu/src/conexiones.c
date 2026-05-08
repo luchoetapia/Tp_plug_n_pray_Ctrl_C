@@ -101,11 +101,16 @@ while (1) {
                 t_contexto_ejecucion *contexto;
                 contexto = recibir_contexto(conexion_kernel_memory);
                 actualizar_regitros(&(contexto->registros));
-            
+
+                //enviar_pedido_instruccion(conexion_kernel_memory, pid, contexto->pc);
+
+                break;
             
             case OP_INSTRUCCION:
                 char* instruccion = recibir_instruccion(conexion_kernel_memory);   
                 parsear_y_ejecutar(instruccion);
+
+                break;
             
         }
     }
@@ -143,7 +148,7 @@ while (1)
 
             uint32_t pid_a_ejecutar = recibir_pid(conexion_kernel_scheduler);
             log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_a_ejecutar);
-            enviar_pedido_contexto(conexion_kernel_memory,pid_a_ejecutar);
+            enviar_pedido_contexto(conexion_kernel_memory, (int) pid_a_ejecutar);
 
         
         break;

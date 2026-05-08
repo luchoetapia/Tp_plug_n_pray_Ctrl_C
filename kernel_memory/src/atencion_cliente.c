@@ -171,6 +171,8 @@ void procesar_operacion(int client_df, int op)
 
         enviar_contexto(client_df, contexto);
 
+        log_info(logger, "Enviado contexto de ejecución del proceso con pid: %d", pid);
+
         break;
     }
     case OP_ACTUALIZAR_CONTEXTO:

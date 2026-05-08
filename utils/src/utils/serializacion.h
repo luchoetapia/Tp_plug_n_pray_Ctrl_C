@@ -51,4 +51,7 @@ int recibir_pedido_contexto(int socket);
 
 void enviar_contexto(int socket, t_contexto_ejecucion* contexto);
 t_contexto_ejecucion* recibir_contexto(int socket);
+
+void enviar_pid(int socket, uint32_t pid);
+uint32_t recibir_pid(int socket);
 #endif
