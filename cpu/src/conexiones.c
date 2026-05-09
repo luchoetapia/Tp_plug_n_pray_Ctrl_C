@@ -101,10 +101,11 @@ while (1) {
                 t_contexto_ejecucion *contexto;
                 contexto = recibir_contexto(conexion_kernel_memory);
                 actualizar_regitros(&(contexto->registros));
-                printf("Valor del PC: %u\n", contexto->registros.PC);
+                
+                registros_cpu.PC += 1;
 
                 printf("Valor del PC: %u\n", registros_cpu.PC);
-                enviar_pedido_instruccion(conexion_kernel_memory, (int) pid, registros_cpu.PC);
+                enviar_pedido_instruccion(conexion_kernel_memory, pid, registros_cpu.PC);
 
                 break;
             
@@ -151,7 +152,7 @@ while (1)
 
             pid = recibir_pid(conexion_kernel_scheduler);
             log_info(logger_k_s, "Recibido PID %u para ejecutar", pid);
-            enviar_pedido_contexto(conexion_kernel_memory, (int) pid);
+            enviar_pedido_contexto(conexion_kernel_memory, pid);
 
         
         break;

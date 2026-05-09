@@ -60,7 +60,7 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_PEDIR_INSTRUCCION:
     {
-        int pid;
+        uint32_t pid;
         int pc;
 
         recibir_pedido_instruccion(client_df, &pid, &pc);
@@ -92,7 +92,7 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_CREAR_PROCESO:
     {
-        int pid;
+        uint32_t pid;
         char *path;
         log_info(logger, "Solicitud de creación de proceso recibida");
 
@@ -138,7 +138,7 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_MEM_CHECK:
     {
-        int pid;
+        uint32_t pid;
         recibir_check_memoria(client_df, &pid);
 
         t_programa *prog = buscar_programa(pid);
@@ -157,7 +157,7 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_CONTEXTO_EJECUCION:
     {
-        int pid;
+        uint32_t pid;
         pid = recibir_pedido_contexto(client_df);
 
         t_contexto_ejecucion *contexto = buscar_contexto(pid);

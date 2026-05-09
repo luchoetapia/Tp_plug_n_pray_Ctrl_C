@@ -70,7 +70,7 @@ typedef struct {
 
 
 typedef struct {
-    int pid;
+    uint32_t pid;
     t_registros_cpu registros;
 } t_contexto_ejecucion;
 
