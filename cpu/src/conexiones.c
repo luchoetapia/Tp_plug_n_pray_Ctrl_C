@@ -101,14 +101,17 @@ while (1) {
                 t_contexto_ejecucion *contexto;
                 contexto = recibir_contexto(conexion_kernel_memory);
                 actualizar_regitros(&(contexto->registros));
+                printf("Valor del PC: %u\n", contexto->registros.PC);
 
-                //enviar_pedido_instruccion(conexion_kernel_memory, pid, contexto->pc);
+                printf("Valor del PC: %u\n", registros_cpu.PC);
+                enviar_pedido_instruccion(conexion_kernel_memory, (int) pid, registros_cpu.PC);
 
                 break;
             
             case OP_INSTRUCCION:
                 char* instruccion = recibir_instruccion(conexion_kernel_memory);   
                 parsear_y_ejecutar(instruccion);
+
 
                 break;
             
@@ -146,9 +149,9 @@ while (1)
     {
     case OP_ENVIAR_PID:
 
-            uint32_t pid_a_ejecutar = recibir_pid(conexion_kernel_scheduler);
-            log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_a_ejecutar);
-            enviar_pedido_contexto(conexion_kernel_memory, (int) pid_a_ejecutar);
+            pid = recibir_pid(conexion_kernel_scheduler);
+            log_info(logger_k_s, "Recibido PID %u para ejecutar", pid);
+            enviar_pedido_contexto(conexion_kernel_memory, (int) pid);
 
         
         break;

@@ -3,6 +3,7 @@
 
 
 int finalizar = 1 ;
+uint32_t pid = 0;
 
 
 int conexion_kernel_scheduler=-1; 

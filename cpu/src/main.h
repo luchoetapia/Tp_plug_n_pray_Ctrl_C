@@ -22,6 +22,7 @@
 
 
 extern int finalizar;
+extern uint32_t pid;
 
 extern t_list* memory_sticks;
 
