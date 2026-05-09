@@ -29,6 +29,34 @@ void* hilo_cpu(void* arg) {
                 break;
             }
 
+            case OP_IO_SLEEP: {
+                int size;
+                void* buffer = recibir_buffer(&size, socket);
+
+                if (buffer == NULL) return;
+
+                uint32_t pid;
+                int sleep_time;
+                int desplazamiento = 0;
+
+                memccpy(pid, buffer + desplazamiento, sizeof(uint32_t));
+                desplazamiento += sizeof(uint32_t);
+
+                memccpy(sleep_time, buffer + desplazamiento, sizeof(int));
+                
+                pasar_de_exec_a_bloq(pid);
+                agregar_io_sleep(pid, sleep_time);
+                break;
+            }
+
+            case OP_IO_STDIN: {
+                break;
+            }
+
+            case OP_IO_STDOUT: {
+                break;
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;

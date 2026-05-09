@@ -42,6 +42,8 @@ extern pthread_mutex_t mutex_exit;
 
 extern sem_t sem_procesos_en_new;
 extern sem_t sem_procesos_en_ready;
+extern sem_t sem_procesos_en_exec;
+extern sem_t sem_procesos_en_block;
 
 extern t_queue* cola_respuestas_memoria;
 extern pthread_mutex_t mutex_resp_memoria;
@@ -52,5 +54,6 @@ void inicializar_colas();
 void* new_to_ready(void* arg);
 void pasar_a_ready(t_pcb* pcb);
 void pasar_a_exec();
+int obtener_quantum();
 
 #endif

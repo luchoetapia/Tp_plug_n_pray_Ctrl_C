@@ -31,5 +31,7 @@ void agregar_cpu_nuevo(int conexion_cpu);
 void agregar_io_nuevo(int conexion_io);
 int obtener_cpu_libre();
 void liberar_cpu(int conexion_cpu);
+bool hay_io_libre();
+int obtener_io_libre();
 
 #endif

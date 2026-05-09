@@ -96,3 +96,24 @@ void liberar_cpu(int conexion_cpu) {
     sem_wait(&sem_cpus_ocupados);
     sem_post(&sem_cpus_disponibles);
 }
+
+bool hay_io_libre() {
+    return queue_size(ios_disponibles) > 0;
+}
+
+int obtener_io_libre() {
+    sem_wait(&sem_ios_disponibles);
+
+    pthread_mutex_lock(&mutex_ios_disponibles);
+    int conexion_io = (int)(intptr_t) queue_pop(ios_disponibles);
+    pthread_mutex_unlock(&mutex_ios_disponibles);
+
+    pthread_mutex_lock(&mutex_ios_ocupados);
+    queue_push(ios_ocupados, conexion_io);
+    pthread_mutex_unlock(&mutex_ios_ocupados);
+
+    sem_post(&sem_ios_disponibles);
+
+    logear_info("El IO en la conexion %d paso a estar ocupado", conexion_io);
+    return conexion_io;
+}
