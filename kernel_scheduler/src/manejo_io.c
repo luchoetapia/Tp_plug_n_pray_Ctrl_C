@@ -13,12 +13,14 @@ void agregar_io_sleep(uint32_t pid, int sleep_time) {
     agregar_a_cola(obj);
 }
 
-void agregar_io_stdin(uint32_t pid, char* msg) {
+void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size) {
     io_obj_t* obj;
     obj->type = "STDIN\0";
     obj->pid = pid;
+    obj->direccion = direccion;
+    obj->total_size = total_size;
 
-    agregar_a_cola(obj)
+    agregar_a_cola(obj);
 }
 
 void agregar_io_stdout(uint32_t pid, char* msg) {
@@ -63,18 +65,19 @@ void enviar_a_io() {
         agregar_a_paquete(paquete, &obj->sleep_time, sizeof(int));
     }
 
+    else if (obj->type == "STDIN") {
+        paquete = crear_paquete(OP_IO_STDIN);
+
+        agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
+        agregar_a_paquete(paquete, &obj->total_size, sizeof(int));
+    }
+
     else if (obj->type == "STDOUT") {
         paquete = crear_paquete(OP_IO_STDOUT);
         int tamanio_msg = strlen(obj->msg) + 1;
         
         agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
         agregar_a_paquete(paquete, &obj->msg, tamanio_msg);
-    }
-
-    else if (obj->type == "STDIN") {
-        paquete = crear_paquete(OP_IO_STDIN);
-
-        agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
     }
 
     else {

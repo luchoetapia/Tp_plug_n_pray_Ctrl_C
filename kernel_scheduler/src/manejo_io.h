@@ -16,13 +16,15 @@ typedef struct io_obj_t {
     uint32_t pid;
     int sleep_time;
     char* msg;
+    uint32_t direccion;
+    int total_size;
 } io_obj_t;
 
 t_queue* cola_enviar_a_io;
 pthread_mutex_t mutex_enviar_a_io;
 
 void agregar_io_sleep(uint32_t pid, int sleep_time);
-void agregar_io_stdin(uint32_t pid);
+void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size);
 void agregar_io_stdout(uint32_t pid, char* msg);
 void agregar_a_cola(io_obj_t* obj);
 void enviar_a_io();
