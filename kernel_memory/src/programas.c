@@ -1,6 +1,6 @@
 #include <programas.h>
 
-char *obtener_instruccion(int pid, int pc)
+char *obtener_instruccion(uint32_t pid, int pc)
 {
     pthread_mutex_lock(&mutex_programas);
     t_programa *programa = buscar_programa(pid);
@@ -17,7 +17,7 @@ char *obtener_instruccion(int pid, int pc)
     return strdup(instruccion);
 }
 
-t_programa *buscar_programa(int pid)
+t_programa *buscar_programa(uint32_t pid)
 {
     bool _mismo_pid(void *elem)
     {
@@ -27,7 +27,7 @@ t_programa *buscar_programa(int pid)
     return list_find(programas, _mismo_pid);
 }
 
-t_programa *cargar_programa(int pid, char *path)
+t_programa *cargar_programa(uint32_t pid, char *path)
 {
     FILE *file = fopen(path, "r");
     if (!file)
@@ -101,7 +101,7 @@ void destruir_programa(t_programa *programa)
     free(programa);
 }
 
-t_contexto_ejecucion *buscar_contexto(int pid)
+t_contexto_ejecucion *buscar_contexto(uint32_t pid)
 {
     bool _mismo_pid(void *elem)
     {
@@ -134,7 +134,7 @@ void actualizar_contexto(t_contexto_ejecucion *nuevo)
     pthread_mutex_unlock(&mutex_contextos);
 }
 
-t_contexto_ejecucion *crear_contexto_inicial(int pid)
+t_contexto_ejecucion *crear_contexto_inicial(uint32_t pid)
 {
     t_contexto_ejecucion *contexto = malloc(sizeof(t_contexto_ejecucion));
     contexto->pid = pid;

@@ -89,6 +89,7 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
             // *((uint32_t*) valor_PC hace que lo que se le iguale ,se meta directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
         }
@@ -98,6 +99,8 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
+
             // *((uint32_t*) valor_PC hace que lo que se le iguale se meta, directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
 
@@ -118,6 +121,7 @@ void ejecutar_instruccion(char* nombre, char** parametros) {
     
     if(func != NULL) {
         func(parametros);
+        registros_cpu.PC+=1;
         printf(nombre);
     } else {
         printf("Instrucción %s no reconocida\n", nombre);
