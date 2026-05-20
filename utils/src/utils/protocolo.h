@@ -81,4 +81,18 @@ typedef enum {
     IO_SLEEP
 } tipo_io;
 
+typedef enum {
+    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_LOCK,
+    SYSCALL_MUTEX_UNLOCK,
+    SYSCALL_MEM_ALLOC,
+    SYSCALL_MEM_FREE,
+    SYSCALL_SLEEP,
+    SYSCALL_STDOUT,
+    SYSCALL_STDIN,
+    SYSCALL_INIT_PROC,
+    SYSCALL_EXIT,
+    NO_SYSCALL
+} t_syscall;
+
 #endif

@@ -14,6 +14,7 @@
 #include "utils/socket.h"
 #include "utils/protocolo.h"
 #include "utils/serializacion.h"
+#include "utils/config.h"
 
 typedef struct {
     char* ip_kernelMemory;
