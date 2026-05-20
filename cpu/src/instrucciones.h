@@ -20,6 +20,8 @@ extern t_registros_cpu registros_cpu;
 void inicializar_diccionarios(void);
 void ejecutar_instruccion(char* nombre, char** parametros);
 void actualizar_regitros(t_registros_cpu* nuevos_registros);
+void enviar_syscall(int socket, uint32_t pid, char* nombre, char** parametros);
+t_syscall obtener_syscall(char* nombre);
 
 // . instrucciones 
 void instruccion_SET(char** parametros);
@@ -32,6 +34,7 @@ void instruccion_SUB(char** paramertos);
 void intruccion_COPY_MEM(char** paramertos);
 void instruccion_MOV_OUT(char** paramertos);
 void instruccion_MOV_IN(char** paramertos);
+
 
 
 

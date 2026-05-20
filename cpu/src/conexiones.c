@@ -120,10 +120,6 @@ return NULL;
 
 
 
-
-
-
-
 void* gestionar_kernel_scheduler(void* args){
 
 
@@ -142,6 +138,8 @@ while (1)
     case OP_ENVIAR_PID:
 
             uint32_t pid_a_ejecutar = recibir_pid(conexion_kernel_scheduler);
+            //guardo el PID en variable global para tenerlo disponible
+            pid_actual = pid_a_ejecutar;
             log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_a_ejecutar);
             enviar_pedido_contexto(conexion_kernel_memory,pid_a_ejecutar);
 
@@ -169,6 +167,5 @@ while (1)
 
 
 return NULL;
-
-
 }
+

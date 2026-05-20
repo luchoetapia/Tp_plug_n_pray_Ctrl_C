@@ -1,10 +1,14 @@
 #include "instrucciones.h"
+#include "conexiones.h"
+#include "main.h"
 
 
 t_registros_cpu registros_cpu;
 
 t_dictionary* dic_instrucciones;
 t_dictionary* dic_registros;
+
+
 
 void inicializar_diccionarios(void) {
     //  Creamos los diccionarios
@@ -20,20 +24,7 @@ void inicializar_diccionarios(void) {
     dictionary_put(dic_instrucciones,"COPY_MEM",intruccion_COPY_MEM);
     dictionary_put(dic_instrucciones,"MOV_OUT",instruccion_MOV_OUT);
     dictionary_put(dic_instrucciones,"MOV_IN",instruccion_MOV_IN);
-    /*
-    Esta todo comentado porque no tengo ni idea como hacerlo ya que las syscalls requieren de varios modulos
-
-    dictionary_put(dic_instrucciones,"MUTEX_CREATE",syscall_MUTEX_CREATE);
-    dictionary_put(dic_instrucciones,"MUTEX_LOCK",syscall_MUTEX_LOCK);
-    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",syscall_MUTEX_UNLOCK);
-    dictionary_put(dic_instrucciones,"MEM_ALLOC",syscall_MEM_ALLOC);
-    dictionary_put(dic_instrucciones,"MEM_FREE",syscall_MEM_FREE);
-    dictionary_put(dic_instrucciones,"STDOUT",syscall_STDOUT);
-    dictionary_put(dic_instrucciones,"STDIN",syscall_STDIN);
-    dictionary_put(dic_instrucciones,"INIT_PROC",syscall_INIT_PROC);
-    dictionary_put(dic_instrucciones,"EXIT",syscall_EXIT);
-    dictionary_put(dic_instrucciones,"SLEEP", syscall_SLEEP);
-*/
+   
 
     // Cargamos los  diccionario de registros
 
@@ -113,6 +104,18 @@ void instruccion_JNZ(char** parametros){
 
 
 void ejecutar_instruccion(char* nombre, char** parametros) {
+    //obtengo nombre de syscall
+    t_syscall syscall = obtener_syscall(nombre);
+
+    if (syscall != NO_SYSCALL) {
+        log_info(logger, "## PID: %u - Syscall: %s", pid_actual, nombre);
+
+        registros_cpu.PC++;
+
+        enviar_syscall(conexion_kernel_scheduler, pid_actual, nombre, parametros);
+
+        return;
+    }
     //  Buscamos la función  a ejecutar en el diccionario
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
     
@@ -213,5 +216,43 @@ void instruccion_MOV_IN(char** paramertos){
 void instruccion_MOV_OUT(char** paramertos){
 
 //MOV_OUT (Registro Datos): Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+}
+
+//verifico si es una syscall
+t_syscall obtener_syscall(char* nombre) {
+    if(strcmp(nombre, "MUTEX_CREATE") == 0) return SYSCALL_MUTEX_CREATE;
+    if(strcmp(nombre, "MUTEX_LOCK") == 0) return SYSCALL_MUTEX_LOCK;
+    if(strcmp(nombre, "MUTEX_UNLOCK") == 0) return SYSCALL_MUTEX_UNLOCK;
+    if(strcmp(nombre, "MEM_ALLOC") == 0) return SYSCALL_MEM_ALLOC;
+    if(strcmp(nombre, "MEM_FREE") == 0) return SYSCALL_MEM_FREE;
+    if(strcmp(nombre, "SLEEP") == 0) return SYSCALL_SLEEP;
+    if(strcmp(nombre, "STDOUT") == 0) return SYSCALL_STDOUT;
+    if(strcmp(nombre, "STDIN") == 0) return SYSCALL_STDIN;
+    if(strcmp(nombre, "INIT_PROC") == 0) return SYSCALL_INIT_PROC;
+    if(strcmp(nombre, "EXIT") == 0) return SYSCALL_EXIT;
+
+    return NO_SYSCALL;
+}
+//le envio la syscall al KS
+void enviar_syscall(int socket, uint32_t pid, char* nombre, char** parametros) {
+    t_paquete* paquete = crear_paquete(OP_SYSCALL);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+
+    int largo_nombre = strlen(nombre) + 1;
+    agregar_a_paquete(paquete, &largo_nombre, sizeof(int));
+    agregar_a_paquete(paquete, nombre, largo_nombre);
+
+    int cantidad_parametros = string_array_size(parametros);
+    agregar_a_paquete(paquete, &cantidad_parametros, sizeof(int));
+
+    for(int i = 0; i < cantidad_parametros; i++) {
+        int largo_parametro = strlen(parametros[i]) + 1;
+        agregar_a_paquete(paquete, &largo_parametro, sizeof(int));
+        agregar_a_paquete(paquete, parametros[i], largo_parametro);
+    }
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
 }
 
