@@ -3,6 +3,7 @@
 
 
 int finalizar = 1 ;
+uint32_t pid = 0;
 
 
 int conexion_kernel_scheduler=-1; 
@@ -11,7 +12,6 @@ t_list* memory_sticks= NULL;
 
 int conexion_kernel_memory=-1;
 
-uint32_t pid_actual = 0;
 
 
 int main(int argc, char* argv[]) {

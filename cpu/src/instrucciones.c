@@ -17,14 +17,25 @@ void inicializar_diccionarios(void) {
 
     // Cargamos las instrucciones y syscalls al diccionario de instucciones
     dictionary_put(dic_instrucciones,"NOOP",instruccion_NOOP);
-    dictionary_put(dic_instrucciones, "SET", instruccion_SET);
+    dictionary_put(dic_instrucciones,"SET",instruccion_SET);
     dictionary_put(dic_instrucciones,"SUM",instruccion_SUM);
     dictionary_put(dic_instrucciones,"SUB",instruccion_SUB);
     dictionary_put(dic_instrucciones,"JNZ",instruccion_JNZ);
     dictionary_put(dic_instrucciones,"COPY_MEM",intruccion_COPY_MEM);
     dictionary_put(dic_instrucciones,"MOV_OUT",instruccion_MOV_OUT);
     dictionary_put(dic_instrucciones,"MOV_IN",instruccion_MOV_IN);
-   
+
+   //SYSCALL
+    dictionary_put(dic_instrucciones,"MUTEX_CREATE",instruccion_MUTEX_CREATE);
+    dictionary_put(dic_instrucciones,"MUTEX_LOCK",instruccion_MUTEX_LOCK);
+    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",instruccion_MUTEX_UNLOCK);
+    dictionary_put(dic_instrucciones,"MEM_ALLOC",instruccion_MEM_ALLOC);
+    dictionary_put(dic_instrucciones,"MEM_FREE",instruccion_MEM_FREE);
+    dictionary_put(dic_instrucciones,"STDOUT",instruccion_STDOUT);
+    dictionary_put(dic_instrucciones,"STDIN",instruccion_STDIN);
+    dictionary_put(dic_instrucciones,"INIT_PROC",instruccion_INIT_PROC);
+    dictionary_put(dic_instrucciones,"EXIT",instruccion_EXIT);
+    dictionary_put(dic_instrucciones,"SLEEP", instruccion_SLEEP);
 
     // Cargamos los  diccionario de registros
 
@@ -80,6 +91,7 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
             // *((uint32_t*) valor_PC hace que lo que se le iguale ,se meta directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
         }
@@ -89,6 +101,8 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
+
             // *((uint32_t*) valor_PC hace que lo que se le iguale se meta, directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
 
@@ -104,23 +118,12 @@ void instruccion_JNZ(char** parametros){
 
 
 void ejecutar_instruccion(char* nombre, char** parametros) {
-    //obtengo nombre de syscall
-    t_syscall syscall = obtener_syscall(nombre);
-
-    if (syscall != NO_SYSCALL) {
-        log_info(logger, "## PID: %u - Syscall: %s", pid_actual, nombre);
-
-        registros_cpu.PC++;
-
-        enviar_syscall(conexion_kernel_scheduler, pid_actual, nombre, parametros);
-
-        return;
-    }
     //  Buscamos la función  a ejecutar en el diccionario
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
     
     if(func != NULL) {
         func(parametros);
+        registros_cpu.PC+=1;
         printf(nombre);
     } else {
         printf("Instrucción %s no reconocida\n", nombre);
@@ -198,6 +201,7 @@ void intruccion_COPY_MEM(char** paramertos){
     } else {
         bytes_a_copiar = (uint32_t) *((uint8_t*) dir_registro_tamanio);
     }
+
     
 
 // hasta aca hice de esta funcion porque no entiendo muy bien x donde seguir exactamente 
@@ -218,41 +222,71 @@ void instruccion_MOV_OUT(char** paramertos){
 //MOV_OUT (Registro Datos): Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
 }
 
-//verifico si es una syscall
-t_syscall obtener_syscall(char* nombre) {
-    if(strcmp(nombre, "MUTEX_CREATE") == 0) return SYSCALL_MUTEX_CREATE;
-    if(strcmp(nombre, "MUTEX_LOCK") == 0) return SYSCALL_MUTEX_LOCK;
-    if(strcmp(nombre, "MUTEX_UNLOCK") == 0) return SYSCALL_MUTEX_UNLOCK;
-    if(strcmp(nombre, "MEM_ALLOC") == 0) return SYSCALL_MEM_ALLOC;
-    if(strcmp(nombre, "MEM_FREE") == 0) return SYSCALL_MEM_FREE;
-    if(strcmp(nombre, "SLEEP") == 0) return SYSCALL_SLEEP;
-    if(strcmp(nombre, "STDOUT") == 0) return SYSCALL_STDOUT;
-    if(strcmp(nombre, "STDIN") == 0) return SYSCALL_STDIN;
-    if(strcmp(nombre, "INIT_PROC") == 0) return SYSCALL_INIT_PROC;
-    if(strcmp(nombre, "EXIT") == 0) return SYSCALL_EXIT;
-
-    return NO_SYSCALL;
+//funciones para las syscall
+void instruccion_SLEEP(char** parametros) {
+    char* syscall_completa = string_from_format("SLEEP %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
 }
-//le envio la syscall al KS
-void enviar_syscall(int socket, uint32_t pid, char* nombre, char** parametros) {
-    t_paquete* paquete = crear_paquete(OP_SYSCALL);
 
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+void instruccion_MUTEX_CREATE(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_CREATE %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
 
-    int largo_nombre = strlen(nombre) + 1;
-    agregar_a_paquete(paquete, &largo_nombre, sizeof(int));
-    agregar_a_paquete(paquete, nombre, largo_nombre);
+void instruccion_MUTEX_LOCK(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_LOCK %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
 
-    int cantidad_parametros = string_array_size(parametros);
-    agregar_a_paquete(paquete, &cantidad_parametros, sizeof(int));
+void instruccion_MEM_ALLOC(char** parametros) {
+    char* syscall_completa = string_from_format("MEM_ALLOC %s", parametros[0], parametros[1]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
 
-    for(int i = 0; i < cantidad_parametros; i++) {
-        int largo_parametro = strlen(parametros[i]) + 1;
-        agregar_a_paquete(paquete, &largo_parametro, sizeof(int));
-        agregar_a_paquete(paquete, parametros[i], largo_parametro);
-    }
+void instruccion_EXIT(char** parametros) {
+    enviar_syscall(conexion_kernel_scheduler, pid, "EXIT");
+}
 
-    enviar_paquete(paquete, socket);
-    eliminar_paquete(paquete);
+void instruccion_MUTEX_UNLOCK(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_UNLOCK %s",parametros[0]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_MEM_FREE(char** parametros) {
+    char* syscall_completa = string_from_format("MEM_FREE %s",parametros[0]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_STDOUT(char** parametros) {
+    char* syscall_completa = string_from_format("STDOUT %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_STDIN(char** parametros) {
+    char* syscall_completa = string_from_format("STDIN %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_INIT_PROC(char** parametros) {
+    char* syscall_completa = string_from_format("INIT_PROC %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid, syscall_completa);
+
+    free(syscall_completa);
 }
 

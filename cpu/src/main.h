@@ -22,6 +22,7 @@
 
 
 extern int finalizar;
+extern uint32_t pid;
 
 extern t_list* memory_sticks;
 
@@ -29,6 +30,6 @@ extern int conexion_kernel_scheduler;
 
 extern int conexion_kernel_memory;
 
-extern uint32_t pid_actual;
+
 
 #endif 

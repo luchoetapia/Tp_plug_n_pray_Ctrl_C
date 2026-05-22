@@ -28,7 +28,30 @@ void* hilo_cpu(void* arg) {
 
                 break;
             }
+            //manejo de syscall que manda cpu
+            case OP_SYSCALL: {
+                logear_info("SCHEDULER RECIBIO OP_SYSCALL\n");
 
+                uint32_t pid;
+                char* syscall_completa;
+
+                recibir_syscall(conexion_cpu, &pid, &syscall_completa);
+
+
+                if (syscall_completa == NULL) {
+                    logear_error("No se pudo recibir syscall");
+                    break;
+                }
+
+                logear_info("PID recibido: %u", pid);
+                logear_info("Syscall recibida: %s", syscall_completa);
+
+                logear_info("## (%u) - Solicitó syscall: %s",pid, syscall_completa);
+
+                free(syscall_completa);
+
+                break;
+            }
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
