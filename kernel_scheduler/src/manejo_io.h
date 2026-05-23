@@ -27,8 +27,8 @@ pthread_mutex_t mutex_enviar_a_io;
 sem_t sem_mensaje_out;
 
 void agregar_io_sleep(uint32_t pid, int sleep_time);
-void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size);
-void agregar_io_stdout(uint32_t pid, char* msg);
+void agregar_io_stdin(uint32_t pid, uint32_t direccion, uint32_t total_size);
+void agregar_io_stdout(uint32_t pid, uint32_t direccion, uint32_t total_size);
 void agregar_a_cola(io_obj_t* obj);
 void enviar_a_io();
 

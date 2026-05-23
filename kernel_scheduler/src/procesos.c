@@ -158,7 +158,7 @@ void pasar_de_exec_a_bloq(uint32_t pid) {
         return ((t_pcb*)elemento)->pid == pid;
     }
 
-    t_pcb* pcb = list_remove_by_condition(cola->elements, es_pid_buscado);
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
 
     if (!pcb) {
         logear_error("No se encontro el pid %d en EXEC", pid);
@@ -167,7 +167,7 @@ void pasar_de_exec_a_bloq(uint32_t pid) {
 
     sem_wait(&sem_procesos_en_exec);
 
-    t_pcb->estado = BLOCK;
+    pcb -> estado = BLOCK;
 
     queue_push(cola_block, pcb);
     sem_post(&sem_procesos_en_block);

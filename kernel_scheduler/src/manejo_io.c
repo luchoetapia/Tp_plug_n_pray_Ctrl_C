@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <string.h>
 #include "manejo_io.h"
 
 t_queue* cola_enviar_a_io;
@@ -6,17 +8,17 @@ bool cola_iniciada = false;
 char* mensaje_out;
 
 void agregar_io_sleep(uint32_t pid, int sleep_time) {
-    io_obj_t* obj;
-    obj->type = "SLEEP\0";
+    io_obj_t* obj = malloc(sizeof(io_obj_t));
+    obj->type = "SLEEP";
     obj->pid = pid;
     obj->sleep_time = sleep_time;
 
     agregar_a_cola(obj);
 }
 
-void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size) {
-    io_obj_t* obj;
-    obj->type = "STDIN\0";
+void agregar_io_stdin(uint32_t pid, uint32_t direccion, uint32_t total_size) {
+    io_obj_t* obj = malloc(sizeof(io_obj_t));
+    obj->type = "STDIN";
     obj->pid = pid;
     obj->direccion = direccion;
     obj->total_size = total_size;
@@ -24,9 +26,9 @@ void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size) {
     agregar_a_cola(obj);
 }
 
-void agregar_io_stdout(uint32_t pid, uint32_t direccion, int total_size) {
-    io_obj_t* obj;
-    obj->type = "STDOUT\0";
+void agregar_io_stdout(uint32_t pid, uint32_t direccion, uint32_t total_size) {
+    io_obj_t* obj = malloc(sizeof(io_obj_t));
+    obj->type = "STDOUT";
     obj->pid = pid;
     obj->direccion = direccion;
     obj->total_size = total_size;
@@ -50,36 +52,36 @@ void agregar_a_cola(io_obj_t* obj) {
 }
 
 void enviar_a_io() {
-    if (!hay_io_libre()) return NULL;
+    if (!hay_io_libre()) return;
 
     pthread_mutex_lock(&mutex_enviar_a_io);
-    io_obj_t* obj = (cola_enviar_a_io);
+    io_obj_t* obj = queue_pop(cola_enviar_a_io);
     pthread_mutex_unlock(&mutex_enviar_a_io);
 
-    if (obj == NULL) return NULL;
+    if (obj == NULL) return;
 
     int conexion_io = obtener_io_libre();
-    t_paquete paquete;
+    t_paquete* paquete;
 
-    if (obj->type == "SLEEP") {
+    if (strcmp(obj->type, "SLEEP") == 0) {
         paquete = crear_paquete(OP_IO_SLEEP);
 
         agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
         agregar_a_paquete(paquete, &obj->sleep_time, sizeof(int));
     }
 
-    else if (obj->type == "STDIN") {
+    else if (strcmp(obj->type, "STDIN") == 0) {
         paquete = crear_paquete(OP_IO_STDIN);
 
         agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
-        agregar_a_paquete(paquete, &obj->total_size, sizeof(int));
+        agregar_a_paquete(paquete, &obj->total_size, sizeof(uint32_t));
     }
 
-    else if (obj->type == "STDOUT") {
+    else if (strcmp(obj->type, "STDOUT") == 0) {
         paquete = crear_paquete(OP_LEER_DIRECCION);
 
         agregar_a_paquete(paquete, &obj->pid, sizeof(uint32_t));
-        agregar_a_paquete(paquete, &obj->total_size, sizeof(int));
+        agregar_a_paquete(paquete, &obj->total_size, sizeof(uint32_t));
 
         enviar_paquete(paquete, socket_ker_mem);
         eliminar_paquete(paquete);
@@ -95,13 +97,15 @@ void enviar_a_io() {
 
     else {
         logear_error("No existe el tipo de io %s", obj->type);
-        enviar_a_io();
+        free(obj);
+        return;
     }
 
     enviar_paquete(paquete, conexion_io);
     eliminar_paquete(paquete);
 
     logear_info("El proceso %d se envio a IO con una operacion de tipo %s", obj->pid, obj->type);
+    free(obj);
 }
 
 void recibir_mensaje_out(char* msg) {
