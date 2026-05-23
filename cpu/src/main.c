@@ -13,6 +13,7 @@ t_list* memory_sticks= NULL;
 int conexion_kernel_memory=-1;
 
 
+
 int main(int argc, char* argv[]) {
     
 

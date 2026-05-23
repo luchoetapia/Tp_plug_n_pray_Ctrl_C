@@ -80,5 +80,4 @@ typedef enum {
     IO_STDOUT,
     IO_SLEEP
 } tipo_io;
-
 #endif

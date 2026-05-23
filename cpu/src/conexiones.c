@@ -110,7 +110,8 @@ while (1) {
                 break;
             
             case OP_INSTRUCCION:
-                char* instruccion = recibir_instruccion(conexion_kernel_memory);   
+                printf("ENTRO AL CASE");
+                char* instruccion = recibir_instruccion(conexion_kernel_memory); 
                 parsear_y_ejecutar(instruccion);
 
 
@@ -124,10 +125,6 @@ return NULL;
 
 
 }
-
-
-
-
 
 
 
@@ -178,6 +175,5 @@ while (1)
 
 
 return NULL;
-
-
 }
+

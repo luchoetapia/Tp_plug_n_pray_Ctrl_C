@@ -54,4 +54,7 @@ t_contexto_ejecucion* recibir_contexto(int socket);
 
 void enviar_pid(int socket, uint32_t pid);
 uint32_t recibir_pid(int socket);
+
+void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
+void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
 #endif

@@ -616,3 +616,33 @@ uint32_t recibir_pid(int socket)
 
     return pid;
 }
+void enviar_syscall(int socket, uint32_t pid, char* syscall_completa) {
+    t_paquete* paquete = crear_paquete(OP_SYSCALL);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, syscall_completa, strlen(syscall_completa) + 1);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa) {
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *syscall_completa = malloc(tamanio);
+    memcpy(*syscall_completa, (char*)buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}

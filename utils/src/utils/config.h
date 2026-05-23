@@ -13,5 +13,5 @@
 #include <commons/config.h>
 
 char* copiar_string_config(t_config* config, char* key);
-
+char** obtener_parametros(int argc, char* argv[], int cantidad_parametros, char* mensaje_uso);
 #endif

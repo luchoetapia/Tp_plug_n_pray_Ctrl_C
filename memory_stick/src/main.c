@@ -5,10 +5,15 @@
 int main(int argc, char* argv[]){
     saludar("memory_stick");
 
+    char* archivo_config = argv[1];
+    char* tamanio_string = argv[2];
+
     t_log* logger = log_create("stickLog.log", "STICK", true, LOG_LEVEL_INFO);
     struct_config st_config = leer_configuracion(logger);
 
-
+    log_info(logger,"Archivo config: %s\n", archivo_config);
+    log_info(logger,"tamaño: %s\n", tamanio_string);
+   
     int serverMS = init_server(logger, st_config.stick_port);
     if (serverMS == -1) return EXIT_FAILURE;
     

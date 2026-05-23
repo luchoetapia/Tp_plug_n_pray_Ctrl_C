@@ -4,18 +4,16 @@
 int main(int argc, char* argv[]) {
     saludar("io");
 
-    if (argc < 3) {
-        printf("Uso: ./bin/io [Archivo Config] [Tipo]\n");
-        return EXIT_FAILURE;
-    }
-
     char* archivo_config = argv[1];
     char* io_tipo = argv[2];
 
     t_log* logger = log_create("io.log", "IO", true, LOG_LEVEL_INFO);
+
+    log_info(logger, "Argumentos: %d", argc);
     
     log_info(logger, "Archivo de configuracion: %s", archivo_config);
-    log_info(logger, "Tipo de IO: %s", io_tipo);
+    log_info(logger, "Tipo io": %s", io_tipo);
+   
 
     t_config_io st_config = leer_configuracion(logger, archivo_config);
 
