@@ -6,6 +6,8 @@
 #include <string.h>
 #include <pthread.h>
 #include <commons/collections/queue.h>
+#include <semaphore.h>
+
 #include "utils.h"
 #include "./utils/serializacion.h"
 #include "./conexiones/conexiones.h"
@@ -22,6 +24,7 @@ typedef struct io_obj_t {
 
 t_queue* cola_enviar_a_io;
 pthread_mutex_t mutex_enviar_a_io;
+sem_t sem_mensaje_out;
 
 void agregar_io_sleep(uint32_t pid, int sleep_time);
 void agregar_io_stdin(uint32_t pid, uint32_t direccion, int total_size);

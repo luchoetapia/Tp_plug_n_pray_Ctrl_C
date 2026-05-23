@@ -44,7 +44,10 @@ typedef enum {
     OP_IO_FIN,
     OP_PEDIR_INSTRUCCION,
     OP_MEM_CHECK,
-    OP_MEM_RESPUESTA
+    OP_MEM_RESPUESTA,
+    
+    OP_ESCRIBIR_DIRECCION,
+    OP_LEER_DIRECCION
 } op_code;
 
 typedef struct {

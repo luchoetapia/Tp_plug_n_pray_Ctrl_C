@@ -20,9 +20,9 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    int ker_mem_conexion = conexion_ker_mem();
+    socket_ker_mem = conexion_ker_mem();
 
-    if (ker_mem_conexion == -1) {
+    if (socket_ker_mem == -1) {
         return -1;
     }
 
@@ -30,11 +30,12 @@ int main(int argc, char* argv[]) {
     inicializar_colas_conexiones();
 
     int* socket_km_new_ready = malloc(sizeof(int));
-    *socket_km_new_ready = ker_mem_conexion;
+    *socket_km_new_ready = socket_ker_mem;
 
     pthread_t thread_new_to_ready;
     pthread_create(&thread_new_to_ready, NULL, new_to_ready, socket_km_new_ready);    
     pthread_detach(thread_new_to_ready);
+    free(socket_km_new_ready);
 
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);

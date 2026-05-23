@@ -74,6 +74,26 @@ void* hilo_cpu(void* arg) {
             }
 
             case OP_IO_STDOUT: {
+                int size;
+                void* buffer = recibir_buffer(&size, socket);
+
+                if (buffer == NULL) return;
+
+                uint32_t pid;
+                int total_size;
+                uint32_t direccion;
+                int desplazamiento = 0;
+
+                memccpy(pid, buffer + desplazamiento, sizeof(uint32_t));
+                desplazamiento += sizeof(uint32_t);
+
+                memccpy(total_size, buffer + desplazamiento, sizeof(int));
+                desplazamiento += sizeof(int);
+
+                memccpy(direccion, buffer + desplazamiento, sizeof(uint32_t));
+                
+                pasar_de_exec_a_bloq(pid);
+                agregar_io_stdout(pid, direccion, total_size);
                 break;
             }
 

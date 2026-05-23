@@ -30,6 +30,21 @@ void* hilo_ker_mem(void* arg) {
                 sem_post(&sem_resp_memoria);
                 break;
             }
+
+            case OP_LEER_DIRECCION: {
+                int size;
+                void* buffer = recibir_buffer(&size, socket);
+
+                if (buffer == NULL) return;
+
+                char* msg;
+                memcpy(msg, buffer, size);
+                
+                recibir_mensaje_out(msg);
+                free(msg);
+                break;
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
