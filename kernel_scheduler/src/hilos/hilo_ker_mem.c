@@ -33,12 +33,12 @@ void* hilo_ker_mem(void* arg) {
 
             case OP_LEER_DIRECCION: {
                 int size;
-                void* buffer = recibir_buffer(&size, socket);
+                void* buffer = recibir_buffer(&size, socket_ker_mem);
 
-                if (buffer == NULL) return;
+                if (buffer == NULL) break;;
 
-                char* msg;
-                memcpy(msg, buffer, size);
+                char* msg = malloc(size);
+                memcpy(&msg, buffer, size);
                 
                 recibir_mensaje_out(msg);
                 free(msg);

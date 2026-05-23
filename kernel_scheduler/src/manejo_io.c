@@ -6,6 +6,7 @@ t_queue* cola_enviar_a_io;
 pthread_mutex_t mutex_enviar_a_io;
 bool cola_iniciada = false;
 char* mensaje_out;
+sem_t sem_mensaje_out;
 
 void agregar_io_sleep(uint32_t pid, int sleep_time) {
     io_obj_t* obj = malloc(sizeof(io_obj_t));

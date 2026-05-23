@@ -55,5 +55,6 @@ void* new_to_ready(void* arg);
 void pasar_a_ready(t_pcb* pcb);
 void pasar_a_exec();
 int obtener_quantum();
+void pasar_de_exec_a_bloq(uint32_t pid);
 
 #endif

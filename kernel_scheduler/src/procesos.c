@@ -111,7 +111,7 @@ void pasar_a_exec() {
     if (queue_size(cpus_disponibles) == 0) { return; }
 
     char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
-    t_pcb* pcb;
+    t_pcb* pcb = malloc(sizeof(t_pcb));
     logear_info("El algoritomo es %s", algoritmo);
     
     pcb = fifo_proximo_proceso(cola_ready);
@@ -131,11 +131,11 @@ void pasar_a_exec() {
     }
     
     if (quantum == 0)
-        return NULL;
+        return;
 
     t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
-    agregar_a_paquete(paquete, pcb->pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, quantum, sizeof(int));
+    agregar_a_paquete(paquete, &(pcb->pid), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &quantum, sizeof(int));
     enviar_paquete(paquete, conexion_cpu);
 
     logear_info("Se envio a ejecutar el proceso con pid %d en la CPU con conexion %d", pcb->pid, conexion_cpu);
@@ -162,7 +162,7 @@ void pasar_de_exec_a_bloq(uint32_t pid) {
 
     if (!pcb) {
         logear_error("No se encontro el pid %d en EXEC", pid);
-        return NULL;
+        return;
     }
 
     sem_wait(&sem_procesos_en_exec);
