@@ -113,3 +113,35 @@ void recibir_mensaje_out(char* msg) {
     mensaje_out = msg;
     sem_post(&sem_mensaje_out);
 }
+
+void procesar_fin_io(uint32_t pid) {
+    t_pcb* pcb = borrar_pcb_en_block(pid);
+    
+    if (pcb == NULL) {
+        logear_error("No se encontró el PID %d en ninguna cola de bloqueados.", pid);
+        return;
+    }
+
+    char* estado_anterior = pcb->estado == BLOCK ? "BLOCK" : "SUSP. BLOCK";
+    char* estado_nuevo;
+
+    if (pcb->estado == BLOCK) {
+        pasar_a_ready(pcb);
+        estado_nuevo = "READY";
+    } 
+    // Para mediano plazo:
+    // else if (pcb->estado == SUSP_BLOCK) {
+    //     pcb->estado = SUSP_READY;
+    //     estado_nuevo = "SUSP. READY";
+    //     
+    //     // Lo mandamos a la cola de SUSP_READY
+    //     pthread_mutex_lock(&mutex_susp_ready);
+    //     queue_push(cola_susp_ready, pcb);
+    //     pthread_mutex_unlock(&mutex_susp_ready);
+    //     
+    //     sem_post(&sem_procesos_en_susp_ready);
+    // }
+
+    logear_info("## (%d) Pasa del estado %s al estado %s", pid, estado_anterior, estado_nuevo);
+    logear_info("## (%d) finalizó IO y pasa a %s", pid, estado_nuevo);
+}

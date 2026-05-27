@@ -11,6 +11,8 @@ t_queue* cola_exit;
 
 pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_exit = PTHREAD_MUTEX_INITIALIZER;
 
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
@@ -173,4 +175,23 @@ void pasar_de_exec_a_bloq(uint32_t pid) {
     sem_post(&sem_procesos_en_block);
 
     logear_info("Se paso el proceso con PID %d de EXEC a BLOQ");
+}
+
+t_pcb* borrar_pcb_en_block(uint32_t pid) {
+    t_pcb* pcb_encontrado = NULL; 
+    
+    pthread_mutex_lock(&mutex_block);
+    
+    int size_bloq = queue_size(cola_block);
+    for (int i = 0; i < size_bloq; i++) {
+        t_pcb* pcb_actual = list_get(cola_block->elements, i);
+        if (pcb_actual->pid == pid) {
+            pcb_encontrado = list_remove(cola_block->elements, i);
+            break;
+        }
+    }
+    
+    pthread_mutex_unlock(&mutex_block);
+
+    return pcb_encontrado; 
 }

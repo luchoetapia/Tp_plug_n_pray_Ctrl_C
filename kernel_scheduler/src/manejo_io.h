@@ -12,6 +12,7 @@
 #include "./utils/serializacion.h"
 #include "./conexiones/conexiones.h"
 #include "./utils/protocolo.h"
+#include "./procesos.h"
 
 typedef struct io_obj_t {
     char* type;
@@ -28,5 +29,6 @@ void agregar_io_stdout(uint32_t pid, uint32_t direccion, uint32_t total_size);
 void agregar_a_cola(io_obj_t* obj);
 void enviar_a_io();
 void recibir_mensaje_out(char* msg);
+void procesar_fin_io(uint32_t pid);
 
 #endif
