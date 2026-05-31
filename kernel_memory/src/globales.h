@@ -4,9 +4,10 @@
 #include <commons/log.h>
 #include <commons/collections/list.h>
 #include <pthread.h>
+#include <stdint.h>
 
 typedef struct {
-    int pid;
+    uint32_t pid;
     t_list* instrucciones;
     int tamanio_estimado;
 } t_programa;

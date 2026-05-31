@@ -322,18 +322,18 @@ void recibir_info_memory_stick(int socket, char **ip, char **puerto)
     free(buffer);
 }
 
-void enviar_pedido_instruccion(int socket, int pid, int pc)
+void enviar_pedido_instruccion(int socket, uint32_t pid, int pc)
 {
     t_paquete *paquete = crear_paquete(OP_PEDIR_INSTRUCCION);
 
-    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &pc, sizeof(int));
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
-void recibir_pedido_instruccion(int socket, int *pid, int *pc)
+void recibir_pedido_instruccion(int socket, uint32_t *pid, int *pc)
 {
     int size;
     void *buffer = recibir_buffer(&size, socket);
@@ -342,11 +342,18 @@ void recibir_pedido_instruccion(int socket, int *pid, int *pc)
         return;
 
     int desplazamiento = 0;
+    int tamanio;
 
-    memcpy(pid, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(pc, buffer + desplazamiento, sizeof(int));
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pc, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 }
@@ -372,13 +379,15 @@ char *recibir_instruccion(int socket)
     int desplazamiento = 0;
     int tamanio;
 
-    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     char *instruccion = malloc(tamanio);
-    memcpy(instruccion, buffer + desplazamiento, tamanio);
+
+    memcpy(instruccion, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
+
     return instruccion;
 }
 
@@ -392,33 +401,36 @@ void recibir_buffer_dummy(int socket)
 void enviar_ok(int socket)
 {
     t_paquete* paquete = crear_paquete(OP_OK);
+
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
 void enviar_error(int socket)
 {
     t_paquete* paquete = crear_paquete(OP_ERROR);
+
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
-void enviar_crear_proceso(int socket, int pid, char* path)
+void enviar_crear_proceso(int socket, uint32_t pid, char* path)
 {
     t_paquete* paquete = crear_paquete(OP_CREAR_PROCESO);
 
-    // PID
-    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
 
-    // PATH (incluye '\0')
     int tamanio_path = strlen(path) + 1;
     agregar_a_paquete(paquete, path, tamanio_path);
 
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
-void recibir_crear_proceso(int socket, int* pid, char** path)
+void recibir_crear_proceso(int socket, uint32_t *pid, char** path)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket);
@@ -430,42 +442,47 @@ void recibir_crear_proceso(int socket, int* pid, char** path)
     }
 
     int desplazamiento = 0;
+    int tamanio;
 
-
-    int tamanio_pid;
-    memcpy(&tamanio_pid, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(pid, buffer + desplazamiento, tamanio_pid);
-    desplazamiento += tamanio_pid;
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
 
-
-    int tamanio_path;
-    memcpy(&tamanio_path, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    *path = malloc(tamanio_path);
-    memcpy(*path, buffer + desplazamiento, tamanio_path);
+    *path = malloc(tamanio);
+
+    memcpy(*path, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 }
 
-void enviar_check_memoria(int socket, int pid)
+void enviar_check_memoria(int socket, uint32_t pid)
 {
     t_paquete* paquete = crear_paquete(OP_MEM_CHECK);
 
-    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
 
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
-void recibir_check_memoria(int socket, int* pid)
+void recibir_check_memoria(int socket, uint32_t *pid)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket);
 
-    memcpy(pid, buffer, sizeof(int));
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 }
@@ -475,9 +492,11 @@ void enviar_respuesta_memoria(int socket, bool ok)
     t_paquete* paquete = crear_paquete(OP_MEM_RESPUESTA);
 
     int valor = ok ? 1 : 0;
+
     agregar_a_paquete(paquete, &valor, sizeof(int));
 
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
@@ -486,44 +505,44 @@ int recibir_respuesta_memoria(int socket)
     int size;
     void* buffer = recibir_buffer(&size, socket);
 
-    int valor = 0;
     int desplazamiento = 0;
+    int tamanio;
+    int valor;
 
-    int tamanio_dato;
-    memcpy(&tamanio_dato, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int); // Avanzamos el "puntero" 4 bytes
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
 
-    memcpy(&valor, buffer + desplazamiento, sizeof(int));
+    memcpy(&valor, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 
-    return valor; // Ahora sí: 1 = OK, 0 = NO
+    return valor;
 }
 
-void enviar_pedido_contexto(int socket, int pid)
+void enviar_pedido_contexto(int socket, uint32_t pid)
 {
     t_paquete* paquete = crear_paquete(OP_CONTEXTO_EJECUCION);
 
-    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
 
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
-int recibir_pedido_contexto(int socket)
+uint32_t recibir_pedido_contexto(int socket)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket);
 
     int desplazamiento = 0;
-    int pid;
+    int tamanio;
+    uint32_t pid;
 
-    int tamanio_dato;
-    memcpy(&tamanio_dato, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(&pid, buffer + desplazamiento, tamanio_dato);
-    desplazamiento += tamanio_dato;
+    memcpy(&pid, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 
@@ -534,10 +553,11 @@ void enviar_contexto(int socket, t_contexto_ejecucion* contexto)
 {
     t_paquete* paquete = crear_paquete(OP_ACTUALIZAR_CONTEXTO);
 
-    agregar_a_paquete(paquete, &(contexto->pid), sizeof(int));
+    agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
     agregar_a_paquete(paquete, &(contexto->registros), sizeof(t_registros_cpu));
 
     enviar_paquete(paquete, socket);
+
     eliminar_paquete(paquete);
 }
 
@@ -547,15 +567,82 @@ t_contexto_ejecucion* recibir_contexto(int socket)
     void* buffer = recibir_buffer(&size, socket);
 
     int desplazamiento = 0;
+    int tamanio;
 
     t_contexto_ejecucion* contexto = malloc(sizeof(t_contexto_ejecucion));
 
-    memcpy(&(contexto->pid), buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(&(contexto->registros), buffer + desplazamiento, sizeof(t_registros_cpu));
+    memcpy(&(contexto->pid), (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&(contexto->registros), (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
 
     return contexto;
+}
+
+void enviar_pid(int socket, uint32_t pid)
+{
+    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+uint32_t recibir_pid(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+    uint32_t pid;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&pid, (char*)buffer + desplazamiento, tamanio);
+
+    free(buffer);
+
+    return pid;
+}
+void enviar_syscall(int socket, uint32_t pid, char* syscall_completa) {
+    t_paquete* paquete = crear_paquete(OP_SYSCALL);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, syscall_completa, strlen(syscall_completa) + 1);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa) {
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *syscall_completa = malloc(tamanio);
+    memcpy(*syscall_completa, (char*)buffer + desplazamiento, tamanio);
+
+    free(buffer);
 }

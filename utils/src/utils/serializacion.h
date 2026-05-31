@@ -27,8 +27,8 @@ t_modulo recibir_modulo(int socket);
 void enviar_info_memory_stick(int socket,char* ip, char* puerto); 
 void recibir_info_memory_stick(int socket, char** ip, char** puerto);
 
-void enviar_pedido_instruccion(int socket, int pid, int pc);
-void recibir_pedido_instruccion(int socket, int* pid, int* pc);
+void enviar_pedido_instruccion(int socket, uint32_t pid, int pc);
+void recibir_pedido_instruccion(int socket, uint32_t *pid, int* pc);
 
 void enviar_instruccion(int socket, char* instruccion);
 char* recibir_instruccion(int socket);
@@ -37,18 +37,24 @@ void recibir_buffer_dummy(int socket);
 void enviar_ok(int socket);
 void enviar_error(int socket);
 
-void enviar_crear_proceso(int socket, int pid, char* path);
-void recibir_crear_proceso(int socket, int* pid, char** path);
+void enviar_crear_proceso(int socket, uint32_t pid, char* path);
+void recibir_crear_proceso(int socket, uint32_t *pid, char** path);
 
-void enviar_check_memoria(int socket, int pid);
-void recibir_check_memoria(int socket, int* pid);
+void enviar_check_memoria(int socket, uint32_t pid);
+void recibir_check_memoria(int socket, uint32_t *pid);
 
 void enviar_respuesta_memoria(int socket, bool ok);
 int recibir_respuesta_memoria(int socket);
 
-void enviar_pedido_contexto(int socket, int pid);
-int recibir_pedido_contexto(int socket);
+void enviar_pedido_contexto(int socket, uint32_t pid);
+uint32_t recibir_pedido_contexto(int socket);
 
 void enviar_contexto(int socket, t_contexto_ejecucion* contexto);
 t_contexto_ejecucion* recibir_contexto(int socket);
+
+void enviar_pid(int socket, uint32_t pid);
+uint32_t recibir_pid(int socket);
+
+void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
+void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
 #endif

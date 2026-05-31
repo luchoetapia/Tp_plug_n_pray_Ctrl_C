@@ -1,10 +1,14 @@
 #include "instrucciones.h"
+#include "conexiones.h"
+#include "main.h"
 
 
 t_registros_cpu registros_cpu;
 
 t_dictionary* dic_instrucciones;
 t_dictionary* dic_registros;
+
+
 
 void inicializar_diccionarios(void) {
     //  Creamos los diccionarios
@@ -13,27 +17,25 @@ void inicializar_diccionarios(void) {
 
     // Cargamos las instrucciones y syscalls al diccionario de instucciones
     dictionary_put(dic_instrucciones,"NOOP",instruccion_NOOP);
-    dictionary_put(dic_instrucciones, "SET", instruccion_SET);
+    dictionary_put(dic_instrucciones,"SET",instruccion_SET);
     dictionary_put(dic_instrucciones,"SUM",instruccion_SUM);
     dictionary_put(dic_instrucciones,"SUB",instruccion_SUB);
     dictionary_put(dic_instrucciones,"JNZ",instruccion_JNZ);
     dictionary_put(dic_instrucciones,"COPY_MEM",intruccion_COPY_MEM);
     dictionary_put(dic_instrucciones,"MOV_OUT",instruccion_MOV_OUT);
     dictionary_put(dic_instrucciones,"MOV_IN",instruccion_MOV_IN);
-    /*
-    Esta todo comentado porque no tengo ni idea como hacerlo ya que las syscalls requieren de varios modulos
 
-    dictionary_put(dic_instrucciones,"MUTEX_CREATE",syscall_MUTEX_CREATE);
-    dictionary_put(dic_instrucciones,"MUTEX_LOCK",syscall_MUTEX_LOCK);
-    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",syscall_MUTEX_UNLOCK);
-    dictionary_put(dic_instrucciones,"MEM_ALLOC",syscall_MEM_ALLOC);
-    dictionary_put(dic_instrucciones,"MEM_FREE",syscall_MEM_FREE);
-    dictionary_put(dic_instrucciones,"STDOUT",syscall_STDOUT);
-    dictionary_put(dic_instrucciones,"STDIN",syscall_STDIN);
-    dictionary_put(dic_instrucciones,"INIT_PROC",syscall_INIT_PROC);
-    dictionary_put(dic_instrucciones,"EXIT",syscall_EXIT);
-    dictionary_put(dic_instrucciones,"SLEEP", syscall_SLEEP);
-*/
+   //SYSCALL
+    dictionary_put(dic_instrucciones,"MUTEX_CREATE",instruccion_MUTEX_CREATE);
+    dictionary_put(dic_instrucciones,"MUTEX_LOCK",instruccion_MUTEX_LOCK);
+    dictionary_put(dic_instrucciones,"MUTEX_UNLOCK",instruccion_MUTEX_UNLOCK);
+    dictionary_put(dic_instrucciones,"MEM_ALLOC",instruccion_MEM_ALLOC);
+    dictionary_put(dic_instrucciones,"MEM_FREE",instruccion_MEM_FREE);
+    dictionary_put(dic_instrucciones,"STDOUT",instruccion_STDOUT);
+    dictionary_put(dic_instrucciones,"STDIN",instruccion_STDIN);
+    dictionary_put(dic_instrucciones,"INIT_PROC",instruccion_INIT_PROC);
+    dictionary_put(dic_instrucciones,"EXIT",instruccion_EXIT);
+    dictionary_put(dic_instrucciones,"SLEEP", instruccion_SLEEP);
 
     // Cargamos los  diccionario de registros
 
@@ -89,6 +91,7 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
             // *((uint32_t*) valor_PC hace que lo que se le iguale ,se meta directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
         }
@@ -98,6 +101,8 @@ void instruccion_JNZ(char** parametros){
         if (valor_registro !=0){
             void* dir_PC=dictionary_get(dic_registros,"PC");
             uint32_t valor_PC= *((uint32_t*) dir_registro);
+            valor_PC-=1;
+
             // *((uint32_t*) valor_PC hace que lo que se le iguale se meta, directamente en el registro es decir que pisa su valor
             *((uint32_t*) valor_PC)=instruccion;
 
@@ -118,6 +123,7 @@ void ejecutar_instruccion(char* nombre, char** parametros) {
     
     if(func != NULL) {
         func(parametros);
+        registros_cpu.PC+=1;
         printf(nombre);
     } else {
         printf("Instrucción %s no reconocida\n", nombre);
@@ -195,6 +201,7 @@ void intruccion_COPY_MEM(char** paramertos){
     } else {
         bytes_a_copiar = (uint32_t) *((uint8_t*) dir_registro_tamanio);
     }
+
     
 
 // hasta aca hice de esta funcion porque no entiendo muy bien x donde seguir exactamente 
@@ -213,5 +220,73 @@ void instruccion_MOV_IN(char** paramertos){
 void instruccion_MOV_OUT(char** paramertos){
 
 //MOV_OUT (Registro Datos): Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+}
+
+//funciones para las syscall
+void instruccion_SLEEP(char** parametros) {
+    char* syscall_completa = string_from_format("SLEEP %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_MUTEX_CREATE(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_CREATE %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_MUTEX_LOCK(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_LOCK %s", parametros[0]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_MEM_ALLOC(char** parametros) {
+    char* syscall_completa = string_from_format("MEM_ALLOC %s", parametros[0], parametros[1]);
+    enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_EXIT(char** parametros) {
+    enviar_syscall(conexion_kernel_scheduler, pid, "EXIT");
+}
+
+void instruccion_MUTEX_UNLOCK(char** parametros) {
+    char* syscall_completa = string_from_format("MUTEX_UNLOCK %s",parametros[0]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid, syscall_completa);
+    free(syscall_completa);
+}
+
+void instruccion_MEM_FREE(char** parametros) {
+    char* syscall_completa = string_from_format("MEM_FREE %s",parametros[0]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_STDOUT(char** parametros) {
+    char* syscall_completa = string_from_format("STDOUT %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_STDIN(char** parametros) {
+    char* syscall_completa = string_from_format("STDIN %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid,syscall_completa);
+
+    free(syscall_completa);
+}
+
+void instruccion_INIT_PROC(char** parametros) {
+    char* syscall_completa = string_from_format("INIT_PROC %s",parametros[0],parametros[1]);
+
+    enviar_syscall(conexion_kernel_scheduler,pid, syscall_completa);
+
+    free(syscall_completa);
 }
 
