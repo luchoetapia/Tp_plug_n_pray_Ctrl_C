@@ -1,0 +1,84 @@
+#include "planificador/planificador.h"
+
+// Colas y semaforos
+// Largo plazo
+t_queue* cola_new;
+sem_t sem_new;
+pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
+
+// Corto plazo
+t_queue* cola_ready;
+t_queue* cola_exec;
+t_queue* cola_block;
+sem_t sem_ready;
+sem_t sem_exec;
+sem_t sem_block;
+pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
+
+// Mediano plazo
+t_queue* cola_block_susp;
+t_queue* cola_block_ready;
+sem_t sem_block_susp;
+sem_t sem_block_ready;
+pthread_mutex_t mutex_block_susp = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_block_ready = PTHREAD_MUTEX_INITIALIZER;
+
+void iniciar_colas_planificador() {
+    cola_new = queue_create();
+    cola_ready = queue_create();
+    cola_exec = queue_create();
+    cola_block = queue_create();
+    cola_block_susp = queue_create();
+    cola_block_ready = queue_create();
+
+    sem_init(&sem_new, 0, 0);
+    sem_init(&sem_ready, 0, 0);
+    sem_init(&sem_exec, 0, 0);
+    sem_init(&sem_block, 0, 0);
+    sem_init(&sem_block_susp, 0, 0);
+    sem_init(&sem_block_ready, 0, 0);
+
+    logear_info("Se inicializaron las colas de estados en el planificador");
+}
+
+
+void nuevo_proceso(char* path, uint32_t priodidad) {
+    t_pcb* pcb = malloc(sizeof(t_pcb));
+    pcb = crear_pcb(path, prioridad);
+
+    // agregar a new
+    pthread_mutex_lock(&mutex_new);
+    queue_push(cola_new, pcb);
+    pthread_mutex_unlock(&mutex_new);
+
+    free(pcb);
+    logear_info("Se agrego a la cola NEW el proceso %d", pcb -> pid);
+}
+
+// PLANIFICADOR - LARGO PLAZO
+void new_a_ready() {
+    pthread_mutex_lock(&mutex_new);
+    t_pcb* pcb = queue_pop(cola_new);
+    pthread_mutex_unlock(&mutex_new);
+
+    bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
+
+    if (se_puede_crear) {
+        cambiar_estado_pcb(pcb, READY);
+
+        pthread_mutex_lock(&mutex_ready);
+        queue_push(cola_ready, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+    }
+
+    else {
+        logear_info("No se pudo pasar el proceso %d a READY")
+
+        // Se vuelve a guardar en new al principio de la cola   
+        pthread_mutex_lock(&mutex_new);
+        list_add_in_index(cola_new->elements, 0, pcb);
+        pthread_mutex_unlock(&mutex_new);
+    };
+}

@@ -1,0 +1,33 @@
+#include "conexiones/conexion_ker_mem.h"
+
+int* socket_ker_mem = malloc(sizeof(int));
+
+int* respuesta_creacion;
+pthread_mutex_t mutex_crear_proceso = PTHREAD_MUTEX_INITIALIZER;
+sem_t sem_res_creacion;
+
+
+void guardar_socket_ker_mem(int socket) {
+    socket_ker_mem = socket;
+
+    sem_init(&sem_res_creacion, 0, 0);
+}
+
+void guardar_respuesta_creacion(int* res) {
+    respuesta_creacion = malloc(sizeof(int));
+    sem_post(&sem_res_creacion)
+}
+
+bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
+    pthread_mutex_lock(&mutex_crear_proceso);
+
+    enviar_crear_proceso(socket_ker_mem, pid, path);
+    logear_info("Se envio a KM la solicitud de creacion del proceso %d", pid);
+
+    sem_wait(&sem_res_creacion);
+    int res = *respuesta_creacion;
+    free(respuesta_creacion);
+
+    if (res == 1) return true;
+    else return false;
+}
