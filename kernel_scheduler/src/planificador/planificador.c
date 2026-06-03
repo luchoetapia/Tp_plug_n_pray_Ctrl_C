@@ -74,7 +74,7 @@ void new_a_ready() {
     }
 
     else {
-        logear_info("No se pudo pasar el proceso %d a READY")
+        logear_info("No se pudo pasar el proceso %d a READY", pcb -> pid);
 
         // Se vuelve a guardar en new al principio de la cola   
         pthread_mutex_lock(&mutex_new);
