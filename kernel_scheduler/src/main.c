@@ -54,8 +54,7 @@ int* conexion_ker_mem() {
     char* ip = get_config("IP_KER_MEM");
     char* puerto = get_config("PORT_KER_MEM");
 
-    int* conexion = malloc(sizeof(int));
-    *conexion = crear_conexion(ip, puerto);
+    int* conexion = crear_conexion(ip, puerto);
 
     if (*conexion < 0) {
         logear_error("No se pudo conecctar a kernel memory");
@@ -63,7 +62,7 @@ int* conexion_ker_mem() {
         return -1;
     }
 
-    logear_info("Conecctado a kernel memory");
+    logear_info("## Conectado a kernel memory");
     enviar_identificacion_modulo(*conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
