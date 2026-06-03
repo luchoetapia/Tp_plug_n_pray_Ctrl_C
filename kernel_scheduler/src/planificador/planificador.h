@@ -37,6 +37,7 @@ extern pthread_mutex_t mutex_block_ready;
 void iniciar_colas_planificador();
 
 // Largo plazo
-void nuevo_proceso(char* path, uint32_t priodidad)
+uint32_t nuevo_proceso(char* path, uint32_t priodidad);
+void new_a_ready();
 
 #endif

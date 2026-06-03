@@ -14,7 +14,9 @@
 #include "utils.h"
 #include "./manejo_cliente.h"
 #include "./hilos/hilo_ker_mem.h"
-#include "./conexiones/conexiones.h"
+#include "conexiones/conexion_ker_mem.h"
+#include "planificador/planificador.h"
+//#include "./conexiones/conexiones.h"
 
 char* get_config(char* clave);
 int conexion_ker_mem();

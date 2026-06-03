@@ -1,15 +1,7 @@
 #include <main.h>
 
-t_queue* cola_respuestas_memoria;
-pthread_mutex_t mutex_resp_memoria;
-sem_t sem_resp_memoria;
-
 int main(int argc, char* argv[]) {
     iniciar_logger();
-
-    cola_respuestas_memoria = queue_create();
-    pthread_mutex_init(&mutex_resp_memoria, NULL);
-    sem_init(&sem_resp_memoria, 0, 0);
     
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
@@ -20,22 +12,14 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    socket_ker_mem = conexion_ker_mem();
-
+    int* socket_ker_mem = conexion_ker_mem();
     if (socket_ker_mem == -1) {
         return -1;
     }
 
-    inicializar_colas();
+    guardar_socket_ker_mem(socket_ker_mem);
+    iniciar_colas_planificador();
     inicializar_colas_conexiones();
-
-    int* socket_km_new_ready = malloc(sizeof(int));
-    *socket_km_new_ready = socket_ker_mem;
-
-    pthread_t thread_new_to_ready;
-    pthread_create(&thread_new_to_ready, NULL, new_to_ready, socket_km_new_ready);    
-    pthread_detach(thread_new_to_ready);
-    free(socket_km_new_ready);
 
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
@@ -66,7 +50,7 @@ int main(int argc, char* argv[]) {
 }
 
 
-int conexion_ker_mem() {
+int* conexion_ker_mem() {
     char* ip = get_config("IP_KER_MEM");
     char* puerto = get_config("PORT_KER_MEM");
 
@@ -74,19 +58,19 @@ int conexion_ker_mem() {
     *conexion = crear_conexion(ip, puerto);
 
     if (*conexion < 0) {
-        logear_error("No se pudo establecer conexion con el kernel memory");
+        logear_error("No se pudo conecctar a kernel memory");
         free(conexion);
         return -1;
     }
 
-    logear_info("Conexion establecida con el kernel memory");
+    logear_info("Conecctado a kernel memory");
     enviar_identificacion_modulo(*conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
     pthread_create(&thread, NULL, hilo_ker_mem, conexion);
     pthread_detach(thread);
     
-    return *conexion;
+    return conexion;
 }
 
 
@@ -98,15 +82,5 @@ void* iniciar_proceso_0() {
         return NULL;
     }
 
-    t_pcb* pcb = crear_pcb(proceso_0, 0);
-    
-    // Encolar en new
-    pthread_mutex_lock(&mutex_new);
-    queue_push(cola_new, pcb);
-    pthread_mutex_unlock(&mutex_new);
-
-    sem_post(&sem_procesos_en_new);
-
-    logear_info("Se encolo en new el proceso 0");
-    return NULL;
+    nuevo_proceso(proceso_0, 0);
 }

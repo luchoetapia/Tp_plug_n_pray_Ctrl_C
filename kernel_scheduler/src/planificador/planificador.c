@@ -44,17 +44,16 @@ void iniciar_colas_planificador() {
 }
 
 
-void nuevo_proceso(char* path, uint32_t priodidad) {
-    t_pcb* pcb = malloc(sizeof(t_pcb));
-    pcb = crear_pcb(path, prioridad);
-
+uint32_t nuevo_proceso(char* path, uint32_t priodidad) {
+    t_pcb* pcb = crear_pcb(path, prioridad);
+    uint32_t pid = pcb -> pid;
     // agregar a new
     pthread_mutex_lock(&mutex_new);
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_new);
 
-    free(pcb);
     logear_info("Se agrego a la cola NEW el proceso %d", pcb -> pid);
+    return pid
 }
 
 // PLANIFICADOR - LARGO PLAZO
@@ -82,3 +81,4 @@ void new_a_ready() {
         pthread_mutex_unlock(&mutex_new);
     };
 }
+
