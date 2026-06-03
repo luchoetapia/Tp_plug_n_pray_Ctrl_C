@@ -4,9 +4,11 @@
 #include <commons/collections/queue.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <string.h>
 
 #include "planificador/pcb.h"
 #include "conexiones/conexion_ker_mem.h"
+#include "conexiones/conexiones_cpu.h"
 #include "utils.h"
 
 // Colas y semaforos
@@ -39,5 +41,7 @@ void iniciar_colas_planificador();
 // Largo plazo
 uint32_t nuevo_proceso(char* path, uint32_t priodidad);
 void new_a_ready();
+int obtener_quantum();
+void ready_a_exec();
 
 #endif

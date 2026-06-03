@@ -1,12 +1,15 @@
 #include <hilos/hilo_cpu.h>
 
 void* hilo_cpu(void* arg) {
-    int conexion_cpu = *(int*) arg;
+    int* conexion_cpu = (int*) arg;
     free(arg);
 
-    logear_info("Entro al hilo de CPU");
+    logear_info("CPU %d Conectada", *conexion_cpu);
+    agregar_cpu_nuevo(conexion_cpu);
+    ready_a_exec();
+
     while (1) {
-        int codigo_operacion = recibir_operacion(conexion_cpu);
+        int codigo_operacion = recibir_operacion(*conexion_cpu);
 
         if (codigo_operacion == -1) {
             logear_error("Error al recibir la operacion del kernel memory");
@@ -15,7 +18,7 @@ void* hilo_cpu(void* arg) {
 
         switch (codigo_operacion) {
             case OP_CREAR_PROCESO: {
-                char* path = recibir_string(conexion_cpu);
+                char* path = recibir_string(*conexion_cpu);
                 logear_info("Recibido pedido para crear proceso: %s", path);
 
                 if (path == NULL) {
@@ -23,11 +26,12 @@ void* hilo_cpu(void* arg) {
                     break;
                 }
 
-                guardar_nuevo_en_new(path);
+                nuevo_proceso(path, 1);
                 free(path);
 
                 break;
             }
+            
             //manejo de syscall que manda cpu
             case OP_SYSCALL: {
                 logear_info("SCHEDULER RECIBIO OP_SYSCALL\n");
@@ -35,7 +39,7 @@ void* hilo_cpu(void* arg) {
                 uint32_t pid;
                 char* syscall_completa;
 
-                recibir_syscall(conexion_cpu, &pid, &syscall_completa);
+                recibir_syscall(*conexion_cpu, &pid, &syscall_completa);
 
 
                 if (syscall_completa == NULL) {
@@ -54,7 +58,7 @@ void* hilo_cpu(void* arg) {
             }
             case OP_IO_SLEEP: {
                 int size;
-                void* buffer = recibir_buffer(&size, conexion_cpu);
+                void* buffer = recibir_buffer(&size, *conexion_cpu);
 
                 if (buffer == NULL) break;
 
@@ -78,7 +82,7 @@ void* hilo_cpu(void* arg) {
 
             case OP_IO_STDIN: {
                 int size;
-                void* buffer = recibir_buffer(&size, conexion_cpu);
+                void* buffer = recibir_buffer(&size, *conexion_cpu);
 
                 if (buffer == NULL) break;
 
@@ -107,7 +111,7 @@ void* hilo_cpu(void* arg) {
 
             case OP_IO_STDOUT: {
                 int size;
-                void* buffer = recibir_buffer(&size, conexion_cpu);
+                void* buffer = recibir_buffer(&size, *conexion_cpu);
 
                 if (buffer == NULL) break;
 
@@ -141,23 +145,6 @@ void* hilo_cpu(void* arg) {
         }
     }
 
+    free(conexion_cpu);
     return NULL;
-}
-
-
-void guardar_nuevo_en_new(char* path) {
-    t_pcb* nuevo_proceso = crear_pcb(path, 1);
-
-    if (nuevo_proceso == NULL) {
-        logear_error("Error al crear el PCB del nuevo proceso");
-        return;
-    }
-
-    pthread_mutex_lock(&mutex_new);
-    queue_push(cola_new, nuevo_proceso);
-    pthread_mutex_unlock(&mutex_new);
-
-    sem_post(&sem_procesos_en_new);
-
-    logear_info("Nuevo proceso agregado a la cola de NEW: %s", path);
 }

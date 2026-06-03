@@ -82,3 +82,47 @@ void new_a_ready() {
     };
 }
 
+
+// PLANIFICADOR - CORTO PLAZO
+int obtener_quantum() {
+    char* config_quantum = get_config("RR_QUANTUM");
+
+    if (!config_quantum) {
+        logear_error("No se encontro el quantum en config");
+        return 0;
+    }
+
+    int quantum = atoi(config_quantum);
+    return quantum;
+}
+
+void ready_a_exec() {
+    if (hay_cpu_disponible()) {
+        char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
+        int quantum;
+
+        if (strcmp(algoritmo, "FIFO") == 0)
+            quantum = -1;
+        else if (strcmp(algoritmo, "RR") == 0) {
+            quantum = obtener_quantum()
+        }
+        else {
+            logear_error("No se conoce el algoritmo %s", algoritmo);
+            return;
+        }
+
+        pthread_mutex_lock(&mutex_ready);
+        t_pcb* pcb = queue_pop(cola_ready);
+        pthread_mutex_unlock(&mutex_ready);
+
+        enviar_proceso_a_cpu(pcb -> pid, quantum);
+
+        pthread_mutex_lock(&mutex_exec);
+        queue_push(cola_exec, pcb);
+        pthread_mutex_unlock(&mutex_exec);
+    }
+
+    else {
+        logear_info("No hay CPU disponible actualmente");
+    }
+}

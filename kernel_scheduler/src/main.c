@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
 
     guardar_socket_ker_mem(socket_ker_mem);
     iniciar_colas_planificador();
-    inicializar_colas_conexiones();
+    iniciar_conexiones_cpu();
 
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
@@ -83,4 +83,5 @@ void* iniciar_proceso_0() {
     }
 
     nuevo_proceso(proceso_0, 0);
+    new_a_ready();
 }
