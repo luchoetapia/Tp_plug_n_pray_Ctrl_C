@@ -1,9 +1,6 @@
 #include <hilos/hilo_cpu.h>
 
-void* hilo_cpu(void* arg) {
-    int* conexion_cpu = (int*) arg;
-    free(arg);
-
+void hilo_cpu(int* conexion_cpu) {
     logear_info("CPU %d Conectada", *conexion_cpu);
     agregar_cpu_nuevo(conexion_cpu);
     ready_a_exec();
@@ -149,7 +146,7 @@ void* hilo_cpu(void* arg) {
     }
 
     free(conexion_cpu);
-    return NULL;
+    return;
 }
 
 void* solicitud_proceso_nuevo(void* arg) {

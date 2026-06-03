@@ -10,7 +10,7 @@
 #include "conexiones/conexiones_cpu.h"
 #include "planificador/planificador.h"
 
-void* hilo_cpu(void* arg);
+void hilo_cpu(int* conexion_cpu);
 void* solicitud_proceso_nuevo(void* arg);
 void solicitud_fin_proceso(void* arg);
 

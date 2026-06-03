@@ -24,21 +24,12 @@ void validar_modulo(int* conexion) {
 
     switch (modulo) {
         case MODULO_IO:
-            pthread_create(&thread, NULL, (void*) hilo_io, conexion);
-            pthread_detach(thread);
-
-            agregar_io_nuevo(*conexion);
+            hilo_io(conexion);
             break;
-
         
         case MODULO_CPU:
-            pthread_create(&thread, NULL, (void*) hilo_cpu, conexion);
-            pthread_detach(thread);
-
-            agregar_cpu_nuevo(*conexion);
-            pasar_a_exec();
+            hilo_cpu(conexion);
             break;
-        
         
         default:
             break;
