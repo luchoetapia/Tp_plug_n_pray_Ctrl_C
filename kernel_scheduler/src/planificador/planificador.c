@@ -65,7 +65,7 @@ void new_a_ready() {
     bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
 
     if (se_puede_crear) {
-        cambiar_estado_pcb(pcb, READY);
+        pcb = cambiar_estado_pcb(pcb, READY);
 
         pthread_mutex_lock(&mutex_ready);
         queue_push(cola_ready, pcb);
@@ -116,6 +116,7 @@ void ready_a_exec() {
         pthread_mutex_unlock(&mutex_ready);
 
         enviar_proceso_a_cpu(pcb -> pid, quantum);
+        pcb = cambiar_estado_pcb(pcb, EXEC)
 
         pthread_mutex_lock(&mutex_exec);
         queue_push(cola_exec, pcb);
