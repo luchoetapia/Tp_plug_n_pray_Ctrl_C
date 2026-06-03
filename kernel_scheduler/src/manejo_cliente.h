@@ -7,8 +7,6 @@
 #include "utils/serializacion.h"
 #include "utils/protocolo.h"
 #include "utils.h"
-#include "./conexiones/conexiones.h"
-#include "./procesos.h"
 
 // Hilos
 #include "./hilos/hilo_io.h"
