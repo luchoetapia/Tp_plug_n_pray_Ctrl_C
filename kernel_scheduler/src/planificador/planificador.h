@@ -43,8 +43,9 @@ uint32_t nuevo_proceso(char* path, uint32_t priodidad);
 void new_a_ready();
 void exec_a_exit(uint32_t pid);
 
-// Corto plazo
+// Corto plazo (Grado de multiprogramacion)
 int obtener_quantum();
 void ready_a_exec();
+void exec_a_block();
 
 #endif

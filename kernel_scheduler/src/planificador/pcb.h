@@ -10,7 +10,7 @@ typedef enum {
 
 static const char* nombre_estado[] = {
     "NEW", "READY", "EXEC", "BLOCK", "BLOCK_SUSP", "BLOCK_READY", "EXIT"
-} 
+};
 
 typedef struct t_pcb {
     uint32_t pid;

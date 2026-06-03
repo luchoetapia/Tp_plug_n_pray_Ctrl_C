@@ -16,7 +16,7 @@ extern sem_t sem_cpus_ocup;
 extern pthread_mutex_t mutex_cpus_disp;
 extern pthread_mutex_t mutex_cpus_ocup;
 
-void iniciar_conexiones_cpu()
+void iniciar_conexiones_cpu();
 void agregar_cpu_nuevo(int* socket);
 bool hay_cpu_disponible();
 void enviar_proceso_a_cpu(uint32_t pid, int quantum);
