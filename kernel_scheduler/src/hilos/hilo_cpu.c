@@ -26,9 +26,11 @@ void* hilo_cpu(void* arg) {
                     break;
                 }
 
-                nuevo_proceso(path, 1);
+                pthread_t thread;
+                pthread_create(&thread, NULL, (void*) solicitud_proceso_nuevo, path);
+                pthread_detach(&thread);
+                
                 free(path);
-
                 break;
             }
             
@@ -56,6 +58,7 @@ void* hilo_cpu(void* arg) {
 
                 break;
             }
+
             case OP_IO_SLEEP: {
                 int size;
                 void* buffer = recibir_buffer(&size, *conexion_cpu);
@@ -147,4 +150,16 @@ void* hilo_cpu(void* arg) {
 
     free(conexion_cpu);
     return NULL;
+}
+
+void* solicitud_proceso_nuevo(void* arg) {
+    char* path = (char*) arg;
+    uint32_t pid = nuevo_proceso(path, 1);
+    solicitar_creacion_a_ker_mem();
+}
+
+void solicitud_fin_proceso(void* arg) {
+    uint32_t pid = *(uint32_t*) arg;
+    exec_a_exit(pid);
+    finalizar_proceso(pid);
 }

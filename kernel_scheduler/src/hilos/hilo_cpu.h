@@ -11,5 +11,7 @@
 #include "planificador/planificador.h"
 
 void* hilo_cpu(void* arg);
+void* solicitud_proceso_nuevo(void* arg);
+void solicitud_fin_proceso(void* arg);
 
 #endif
