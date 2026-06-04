@@ -9,6 +9,7 @@
 #include "./manejo_io.h"
 #include "conexiones/conexiones_cpu.h"
 #include "planificador/planificador.h"
+#include "manejo_syscalls/syscall.h"
 
 void hilo_cpu(int* conexion_cpu);
 void* solicitud_proceso_nuevo(void* arg);

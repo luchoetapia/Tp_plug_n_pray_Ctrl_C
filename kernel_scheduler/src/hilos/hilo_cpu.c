@@ -51,6 +51,14 @@ void hilo_cpu(int* conexion_cpu) {
 
                 logear_info("## (%u) - Solicitó syscall: %s",pid, syscall_completa);
 
+                params_manejo_syscall* params = malloc(sizeof(params_manejo_syscall));
+                params -> pid = pid;
+                params -> syscall_string;
+
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, (void*) recibir_syscall, params);
+                pthread_detach(&pthread);
+
                 free(syscall_completa);
 
                 break;

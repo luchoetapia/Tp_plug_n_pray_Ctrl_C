@@ -142,7 +142,7 @@ void ready_a_exec() {
     }
 }
 
-void exec_a_block() {
+void exec_a_block(uint32_t pid) {
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
     }

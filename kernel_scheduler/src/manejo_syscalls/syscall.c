@@ -1,0 +1,39 @@
+#include "syscall.h"
+
+t_dictionary diccionario_syscalls;
+
+void iniciar_dic_syscalls() {
+    diccionario_syscalls = dictionary_create();
+
+    dictionary_put(diccionario_syscalls, "EXIT", exit_func);
+    dictionary_put(diccionario_syscalls, "SLEEP", sleep_func);
+}
+
+void* recibir_syscall(void* arg) {
+    params_manejo_syscall* params = (params_manejo_syscall*) arg;
+    uint32_t pid = params->pid;
+    char* syscall_string = params->syscall_string;
+    free(params);
+
+    parsed_syscall_t* syscall = crear_syscall(syscall_string);
+    syscall_func func = dictionary_get(diccionario_syscalls, syscall -> name);
+
+    func(pid, syscall);
+}
+
+void exit_func(uint32_t pid, parsed_syscall_t* syscall) {
+    exec_a_exit(pid);
+    ready_a_exec();
+}
+
+void sleep_func(uint32_t pid, parsed_syscall_t* syscall) {
+    // Llamadas al planificador
+    exec_a_block(pid);
+    ready_a_exec();
+    
+    char* time_param = syscall->params[0];
+    int time = atoi(time_param);
+    llamar_io_sleep(pid, time);
+
+    break;
+}

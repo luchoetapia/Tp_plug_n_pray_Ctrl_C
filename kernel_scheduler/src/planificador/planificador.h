@@ -46,6 +46,6 @@ void exec_a_exit(uint32_t pid);
 // Corto plazo (Grado de multiprogramacion)
 int obtener_quantum();
 void ready_a_exec();
-void exec_a_block();
+void exec_a_block(uint32_t pid);
 
 #endif

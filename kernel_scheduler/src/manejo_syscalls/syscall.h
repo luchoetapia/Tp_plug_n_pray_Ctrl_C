@@ -1,0 +1,23 @@
+#ifndef SYSCALL_H
+#define SYSCALL_H
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <commons/collections/dictionary.h>
+
+#include "manejo_syscalls/parsed.h"
+#include "planificador/planificador.h"
+#include "manejo_syscalls/manejo_io/sleep.h"
+
+typedef struct {
+    uint32_t pid;
+    char* syscall_string;
+} params_manejo_syscall;
+
+typedef void (*syscall_func)(uint32_t pid, parsed_syscall_t* syscall);
+extern t_dictionary* dic_syscalls;
+
+void* recibir_syscall(void* arg);
+
+#endif
