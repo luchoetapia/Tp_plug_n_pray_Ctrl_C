@@ -44,7 +44,7 @@ void iniciar_colas_planificador() {
 }
 
 
-uint32_t nuevo_proceso(char* path, uint32_t priodidad) {
+uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
     t_pcb* pcb = crear_pcb(path, prioridad);
     uint32_t pid = pcb -> pid;
     // agregar a new
@@ -53,7 +53,7 @@ uint32_t nuevo_proceso(char* path, uint32_t priodidad) {
     pthread_mutex_unlock(&mutex_new);
 
     logear_info("Se agrego a la cola NEW el proceso %d", pcb -> pid);
-    return pid
+    return pid;
 }
 
 // PLANIFICADOR - LARGO PLAZO
@@ -116,7 +116,7 @@ void ready_a_exec() {
         if (strcmp(algoritmo, "FIFO") == 0)
             quantum = -1;
         else if (strcmp(algoritmo, "RR") == 0) {
-            quantum = obtener_quantum()
+            quantum = obtener_quantum();
         }
         else {
             logear_error("No se conoce el algoritmo %s", algoritmo);
@@ -128,7 +128,7 @@ void ready_a_exec() {
         pthread_mutex_unlock(&mutex_ready);
 
         enviar_proceso_a_cpu(pcb -> pid, quantum);
-        pcb = cambiar_estado_pcb(pcb, EXEC)
+        pcb = cambiar_estado_pcb(pcb, EXEC);
 
         pthread_mutex_lock(&mutex_exec);
         queue_push(cola_exec, pcb);

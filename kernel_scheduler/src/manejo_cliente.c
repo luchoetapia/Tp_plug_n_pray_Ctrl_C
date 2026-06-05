@@ -20,7 +20,6 @@ void* reconocer_cliente(void* arg) {
 void validar_modulo(int* conexion) {
 
     t_modulo modulo = recibir_modulo(*conexion);
-    pthread_t thread;
 
     switch (modulo) {
         case MODULO_IO:

@@ -1,16 +1,18 @@
 #ifndef PCB_H
 #define PCB_H
 
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
 #include <string.h>
+
 #include "utils.h"
 
 typedef enum {
     NEW, READY, EXEC, BLOCK, BLOCK_SUSP, BLOCK_READY, EXIT
 } t_estado;
 
-static const char* nombre_estado[] = {
-    "NEW", "READY", "EXEC", "BLOCK", "BLOCK_SUSP", "BLOCK_READY", "EXIT"
-};
+extern const char* nombre_estado[];
 
 typedef struct t_pcb {
     uint32_t pid;

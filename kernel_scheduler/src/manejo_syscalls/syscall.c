@@ -1,6 +1,6 @@
 #include "syscall.h"
 
-t_dictionary diccionario_syscalls;
+t_dictionary* diccionario_syscalls;
 
 void iniciar_dic_syscalls() {
     diccionario_syscalls = dictionary_create();
@@ -9,7 +9,7 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "SLEEP", sleep_func);
 }
 
-void* recibir_syscall(void* arg) {
+void* manejo_syscall(void* arg) {
     params_manejo_syscall* params = (params_manejo_syscall*) arg;
     uint32_t pid = params->pid;
     char* syscall_string = params->syscall_string;
@@ -19,6 +19,7 @@ void* recibir_syscall(void* arg) {
     syscall_func func = dictionary_get(diccionario_syscalls, syscall -> name);
 
     func(pid, syscall);
+    return NULL;
 }
 
 void exit_func(uint32_t pid, parsed_syscall_t* syscall) {
@@ -34,6 +35,4 @@ void sleep_func(uint32_t pid, parsed_syscall_t* syscall) {
     char* time_param = syscall->params[0];
     int time = atoi(time_param);
     llamar_io_sleep(pid, time);
-
-    break;
 }

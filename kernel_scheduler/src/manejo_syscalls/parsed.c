@@ -2,7 +2,7 @@
 
 parsed_syscall_t* crear_syscall(char* syscall_string) {
     parsed_syscall_t* syscall = malloc(sizeof(parsed_syscall_t));
-    syscall->NAME = NULL;
+    syscall->name = NULL;
     
     for (int i = 0; i < MAX_PARAMS; i++) {
         syscall->params[i] = NULL;
@@ -10,10 +10,8 @@ parsed_syscall_t* crear_syscall(char* syscall_string) {
 
     char* token = strtok(syscall_string, " ");
 
-    if (token == NULL) {
-        syscall->"Indefinido";
+    if (token == NULL) 
         return syscall;
-    }
 
     syscall->name = token;
 
@@ -21,7 +19,7 @@ parsed_syscall_t* crear_syscall(char* syscall_string) {
         token = strtok(syscall_string, " ");
         if (token == NULL) break;
 
-        syscall->param[i] = token;
+        syscall->params[i] = token;
     }
 
     return syscall;

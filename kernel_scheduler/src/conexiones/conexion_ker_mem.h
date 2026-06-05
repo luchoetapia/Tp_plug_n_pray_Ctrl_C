@@ -4,11 +4,12 @@
 #include <commons/collections/queue.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <stdlib.h>
 
 #include "utils.h"
 #include "utils/serializacion.h"
 
-extern int* socket_ker_mem;
+extern int socket_ker_mem;
 
 // Creacion proceso
 extern pthread_mutex_t mutex_crear_proceso;

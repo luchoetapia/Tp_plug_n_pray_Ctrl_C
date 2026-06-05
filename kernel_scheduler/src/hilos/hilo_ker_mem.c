@@ -21,27 +21,7 @@ void* hilo_ker_mem(void* arg) {
                 int* p_respuesta = malloc(sizeof(int));
                 *p_respuesta = respuesta;
                         
-                // Lo metemos en la "conexión" (la cola)
-                pthread_mutex_lock(&mutex_resp_memoria);
-                queue_push(cola_respuestas_memoria, p_respuesta);
-                pthread_mutex_unlock(&mutex_resp_memoria);
-                        
-                // Le avisamos al planificador que tiene un mensaje
-                sem_post(&sem_resp_memoria);
-                break;
-            }
-
-            case OP_LEER_DIRECCION: {
-                int size;
-                void* buffer = recibir_buffer(&size, socket_ker_mem);
-
-                if (buffer == NULL) break;;
-
-                char* msg = malloc(size);
-                memcpy(&msg, buffer, size);
-                
-                recibir_mensaje_out(msg);
-                free(msg);
+                guardar_respuesta_creacion(p_respuesta);
                 break;
             }
 

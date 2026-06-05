@@ -3,14 +3,15 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdlib.h>
 #include <commons/collections/queue.h>
 #include <pthread.h>
 
 #include "../utils.h"
-#include "../procesos.h"
 #include "./utils/serializacion.h"
 #include "./utils/protocolo.h"
 #include "../manejo_io.h"
+#include "conexiones/conexion_ker_mem.h"
 
 #include <semaphore.h>
 

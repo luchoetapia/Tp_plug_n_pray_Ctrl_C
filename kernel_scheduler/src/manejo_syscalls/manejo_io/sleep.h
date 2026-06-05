@@ -12,7 +12,7 @@
 extern t_queue* socket_disp;
 extern sem_t sem_socket_disp;
 extern pthread_mutex_t mutex_socket_disp;
-extern t_queue* socket_ocup;
+extern t_list* socket_ocup;
 extern pthread_mutex_t mutex_socket_ocup;
 
 void iniciar_colas_io_sleep();

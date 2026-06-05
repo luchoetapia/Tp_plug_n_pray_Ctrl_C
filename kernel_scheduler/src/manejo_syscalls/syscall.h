@@ -18,6 +18,9 @@ typedef struct {
 typedef void (*syscall_func)(uint32_t pid, parsed_syscall_t* syscall);
 extern t_dictionary* dic_syscalls;
 
-void* recibir_syscall(void* arg);
+void iniciar_dic_syscalls();
+void* manejo_syscall(void* arg);
+void exit_func(uint32_t pid, parsed_syscall_t* syscall);
+void sleep_func(uint32_t pid, parsed_syscall_t* syscall);
 
 #endif

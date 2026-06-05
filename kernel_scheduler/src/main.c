@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    int* socket_ker_mem = conexion_ker_mem();
+    int socket_ker_mem = conexion_ker_mem();
     if (socket_ker_mem == -1) {
         return -1;
     }
@@ -50,23 +50,22 @@ int main(int argc, char* argv[]) {
 }
 
 
-int* conexion_ker_mem() {
+int conexion_ker_mem() {
     char* ip = get_config("IP_KER_MEM");
     char* puerto = get_config("PORT_KER_MEM");
 
-    int* conexion = crear_conexion(ip, puerto);
+    int conexion = crear_conexion(ip, puerto);
 
-    if (*conexion < 0) {
+    if (conexion < 0) {
         logear_error("No se pudo conecctar a kernel memory");
-        free(conexion);
         return -1;
     }
 
     logear_info("## Conectado a kernel memory");
-    enviar_identificacion_modulo(*conexion, MODULO_KERNEL_SCHEDULER);
+    enviar_identificacion_modulo(conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
-    pthread_create(&thread, NULL, hilo_ker_mem, conexion);
+    pthread_create(&thread, NULL, hilo_ker_mem, &conexion);
     pthread_detach(thread);
     
     return conexion;
@@ -83,4 +82,5 @@ void* iniciar_proceso_0() {
 
     nuevo_proceso(proceso_0, 0);
     new_a_ready();
+    return NULL;
 }

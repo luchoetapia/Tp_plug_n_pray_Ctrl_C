@@ -25,7 +25,7 @@ void hilo_cpu(int* conexion_cpu) {
 
                 pthread_t thread;
                 pthread_create(&thread, NULL, (void*) solicitud_proceso_nuevo, path);
-                pthread_detach(&thread);
+                pthread_detach(thread);
                 
                 free(path);
                 break;
@@ -53,98 +53,98 @@ void hilo_cpu(int* conexion_cpu) {
 
                 params_manejo_syscall* params = malloc(sizeof(params_manejo_syscall));
                 params -> pid = pid;
-                params -> syscall_string;
+                params -> syscall_string = syscall_completa;
 
                 pthread_t pthread;
-                pthread_create(&pthread, NULL, (void*) recibir_syscall, params);
-                pthread_detach(&pthread);
+                pthread_create(&pthread, NULL, (void*) manejo_syscall, params);
+                pthread_detach(pthread);
 
                 free(syscall_completa);
 
                 break;
             }
 
-            case OP_IO_SLEEP: {
-                int size;
-                void* buffer = recibir_buffer(&size, *conexion_cpu);
+            // case OP_IO_SLEEP: {
+            //     int size;
+            //     void* buffer = recibir_buffer(&size, *conexion_cpu);
 
-                if (buffer == NULL) break;
+            //     if (buffer == NULL) break;
 
-                uint32_t* pid = malloc(sizeof(uint32_t));
-                int* sleep_time = malloc(sizeof(int));
-                int desplazamiento = 0;
+            //     uint32_t* pid = malloc(sizeof(uint32_t));
+            //     int* sleep_time = malloc(sizeof(int));
+            //     int desplazamiento = 0;
 
-                memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
-                desplazamiento += sizeof(uint32_t);
+            //     memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
+            //     desplazamiento += sizeof(uint32_t);
 
-                memcpy(&sleep_time, buffer + desplazamiento, sizeof(int));
+            //     memcpy(&sleep_time, buffer + desplazamiento, sizeof(int));
                 
-                pasar_de_exec_a_bloq(*pid);
-                agregar_io_sleep(*pid, *sleep_time);
+            //     pasar_de_exec_a_bloq(*pid);
+            //     agregar_io_sleep(*pid, *sleep_time);
 
-                free(pid);
-                free(sleep_time);
+            //     free(pid);
+            //     free(sleep_time);
 
-                break;
-            }
+            //     break;
+            // }
 
-            case OP_IO_STDIN: {
-                int size;
-                void* buffer = recibir_buffer(&size, *conexion_cpu);
+            // case OP_IO_STDIN: {
+            //     int size;
+            //     void* buffer = recibir_buffer(&size, *conexion_cpu);
 
-                if (buffer == NULL) break;
+            //     if (buffer == NULL) break;
 
-                uint32_t* pid = malloc(sizeof(uint32_t));
-                int* total_size = malloc(sizeof(int));
-                uint32_t* direccion = malloc(sizeof(uint32_t));
-                int desplazamiento = 0;
+            //     uint32_t* pid = malloc(sizeof(uint32_t));
+            //     int* total_size = malloc(sizeof(int));
+            //     uint32_t* direccion = malloc(sizeof(uint32_t));
+            //     int desplazamiento = 0;
 
-                memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
-                desplazamiento += sizeof(uint32_t);
+            //     memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
+            //     desplazamiento += sizeof(uint32_t);
 
-                memcpy(&total_size, buffer + desplazamiento, sizeof(int));
-                desplazamiento += sizeof(int);
+            //     memcpy(&total_size, buffer + desplazamiento, sizeof(int));
+            //     desplazamiento += sizeof(int);
 
-                memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t));
+            //     memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t));
                 
-                pasar_de_exec_a_bloq(*pid);
-                agregar_io_stdin(*pid, *direccion, *total_size);
+            //     pasar_de_exec_a_bloq(*pid);
+            //     agregar_io_stdin(*pid, *direccion, *total_size);
 
-                free(pid);
-                free(total_size);
-                free(direccion);
+            //     free(pid);
+            //     free(total_size);
+            //     free(direccion);
 
-                break;
-            }
+            //     break;
+            // }
 
-            case OP_IO_STDOUT: {
-                int size;
-                void* buffer = recibir_buffer(&size, *conexion_cpu);
+            // case OP_IO_STDOUT: {
+            //     int size;
+            //     void* buffer = recibir_buffer(&size, *conexion_cpu);
 
-                if (buffer == NULL) break;
+            //     if (buffer == NULL) break;
 
-                uint32_t* pid = malloc(sizeof(uint32_t));
-                int* total_size = malloc(sizeof(int));
-                uint32_t* direccion = malloc(sizeof(uint32_t));
-                int desplazamiento = 0;
+            //     uint32_t* pid = malloc(sizeof(uint32_t));
+            //     int* total_size = malloc(sizeof(int));
+            //     uint32_t* direccion = malloc(sizeof(uint32_t));
+            //     int desplazamiento = 0;
 
-                memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
-                desplazamiento += sizeof(uint32_t);
+            //     memcpy(&pid, buffer + desplazamiento, sizeof(uint32_t));
+            //     desplazamiento += sizeof(uint32_t);
 
-                memcpy(&total_size, buffer + desplazamiento, sizeof(int));
-                desplazamiento += sizeof(int);
+            //     memcpy(&total_size, buffer + desplazamiento, sizeof(int));
+            //     desplazamiento += sizeof(int);
 
-                memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t));
+            //     memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t));
                 
-                pasar_de_exec_a_bloq(*pid);
-                agregar_io_stdout(*pid, *direccion, *total_size);
+            //     pasar_de_exec_a_bloq(*pid);
+            //     agregar_io_stdout(*pid, *direccion, *total_size);
 
-                free(pid);
-                free(total_size);
-                free(direccion);
+            //     free(pid);
+            //     free(total_size);
+            //     free(direccion);
 
-                break;
-            }
+            //     break;
+            // }
 
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
@@ -160,7 +160,9 @@ void hilo_cpu(int* conexion_cpu) {
 void* solicitud_proceso_nuevo(void* arg) {
     char* path = (char*) arg;
     uint32_t pid = nuevo_proceso(path, 1);
-    solicitar_creacion_a_ker_mem();
+    solicitar_creacion_a_ker_mem(pid, path);
+    
+    return NULL;
 }
 
 void solicitud_fin_proceso(void* arg) {

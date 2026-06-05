@@ -12,6 +12,6 @@ typedef struct {
     char* params[MAX_PARAMS];
 } parsed_syscall_t;
 
-void crear_syscall(char* syscall_string);
+parsed_syscall_t* crear_syscall(char* syscall_string);
 
 #endif

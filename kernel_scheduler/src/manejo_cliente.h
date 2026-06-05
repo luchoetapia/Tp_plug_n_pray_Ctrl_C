@@ -3,7 +3,6 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <pthread.h>
 #include "utils/serializacion.h"
 #include "utils/protocolo.h"
 #include "utils.h"

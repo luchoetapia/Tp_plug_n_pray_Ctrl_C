@@ -5,6 +5,7 @@
 
 #include "./utils.h"
 #include "./utils/protocolo.h"
+#include "utils/serializacion.h"
 
-void* hilo_io(void* arg);
+void hilo_io(int* socket_io);
 #endif

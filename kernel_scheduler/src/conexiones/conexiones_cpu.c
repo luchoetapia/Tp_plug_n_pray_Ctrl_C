@@ -10,8 +10,8 @@ pthread_mutex_t mutex_cpus_ocup = PTHREAD_MUTEX_INITIALIZER;
 void iniciar_conexiones_cpu() {
     cpus_disponibles = queue_create();
     cpus_ocupados = queue_create();
-    sem_init(&sem_cpus_disp);
-    sem_init(&sem_cpus_ocup);
+    sem_init(&sem_cpus_disp, 0, 0);
+    sem_init(&sem_cpus_ocup, 0, 0);
 
     logear_info("Se iniciaron las colas de conexiones de cpu");
 }
@@ -37,10 +37,10 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
 
     t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
 
-    agregar_a_paquete(paquete, pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, quantum, sizeof(int));
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &quantum, sizeof(int));
 
-    enviar_paquete(paquete, socket);
+    enviar_paquete(paquete, *socket);
     eliminar_paquete(paquete);
 
     pthread_mutex_lock(&mutex_cpus_ocup);

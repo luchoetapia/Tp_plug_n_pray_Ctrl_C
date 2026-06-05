@@ -1,9 +1,12 @@
 #include "planificador/pcb.h"
 
 uint32_t contador_pid = 0;
+const char* nombre_estado[] = {
+    "NEW", "READY", "EXEC", "BLOCK", "BLOCK_SUSP", "BLOCK_READY", "EXIT"
+};
 
 t_pcb* crear_pcb(char* path, uint32_t prioridad) {
-    _pcb* pcb = malloc(sizeof(t_pcb));
+    t_pcb* pcb = malloc(sizeof(t_pcb));
 
     pcb->pid = contador_pid;
     pcb->estado = NEW;

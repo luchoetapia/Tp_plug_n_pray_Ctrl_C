@@ -1,6 +1,6 @@
 #include "conexiones/conexion_ker_mem.h"
 
-int* socket_ker_mem = malloc(sizeof(int));
+int socket_ker_mem;
 
 int* respuesta_creacion;
 pthread_mutex_t mutex_crear_proceso = PTHREAD_MUTEX_INITIALIZER;
@@ -9,19 +9,18 @@ sem_t sem_res_creacion;
 
 void guardar_socket_ker_mem(int socket) {
     socket_ker_mem = socket;
-
     sem_init(&sem_res_creacion, 0, 0);
 }
 
 void guardar_respuesta_creacion(int* res) {
     respuesta_creacion = malloc(sizeof(int));
-    sem_post(&sem_res_creacion)
+    sem_post(&sem_res_creacion);
 }
 
 bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
     pthread_mutex_lock(&mutex_crear_proceso);
 
-    enviar_crear_proceso(*socket_ker_mem, pid, path);
+    enviar_crear_proceso(socket_ker_mem, pid, path);
     logear_info("Se envio a KM la solicitud de creacion del proceso %d", pid);
 
     sem_wait(&sem_res_creacion);
@@ -34,7 +33,7 @@ bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
 
 void finalizar_proceso(uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_FINALIZAR_PROCESO);
-    agregar_a_paquete(paquete, pid, sizeof(uint32_t));
-    enviar_paquete(paquete, *socket_ker_mem);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    enviar_paquete(paquete, socket_ker_mem);
     eliminar_paquete(paquete);
 }
