@@ -8,15 +8,14 @@ parsed_syscall_t* crear_syscall(char* syscall_string) {
         syscall->params[i] = NULL;
     }
 
-    char* token = strtok(syscall_string, " ");
-
+    char* token = strtok(syscall_string, " \n\r");
     if (token == NULL) 
         return syscall;
 
     syscall->name = token;
 
     for (int i = 0; i < MAX_PARAMS; i++) {
-        token = strtok(syscall_string, " ");
+        token = strtok(NULL, " \n\r");
         if (token == NULL) break;
 
         syscall->params[i] = token;

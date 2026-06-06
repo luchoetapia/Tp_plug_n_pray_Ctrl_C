@@ -19,9 +19,10 @@ void iniciar_conexiones_cpu() {
 void agregar_cpu_nuevo(int* socket) {
     pthread_mutex_lock(&mutex_cpus_disp);
     queue_push(cpus_disponibles, socket);
-    pthread_mutex_unlock(&mutex_cpus_ocup);
-
-    logear_info("Se guardo la nueva cpu %d en cpus disponibles", *socket);
+    pthread_mutex_unlock(&mutex_cpus_disp);
+    sem_post(&sem_cpus_disp);
+    
+    logear_info("Se guardo la nueva cpu %d en cpus disponibles", socket);
 }
 
 bool hay_cpu_disponible() {
@@ -40,7 +41,7 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &quantum, sizeof(int));
 
-    enviar_paquete(paquete, *socket);
+    enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 
     pthread_mutex_lock(&mutex_cpus_ocup);
@@ -48,5 +49,4 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     pthread_mutex_unlock(&mutex_cpus_ocup);
 
     logear_info("Se ocupo la CPU %d", socket);
-    free(socket);
 }

@@ -43,7 +43,6 @@ void iniciar_colas_planificador() {
     logear_info("Se inicializaron las colas de estados en el planificador");
 }
 
-
 uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
     t_pcb* pcb = crear_pcb(path, prioridad);
     uint32_t pid = pcb -> pid;
@@ -133,8 +132,6 @@ void ready_a_exec() {
         pthread_mutex_lock(&mutex_exec);
         queue_push(cola_exec, pcb);
         pthread_mutex_unlock(&mutex_exec);
-
-        free(pcb);
     }
 
     else {

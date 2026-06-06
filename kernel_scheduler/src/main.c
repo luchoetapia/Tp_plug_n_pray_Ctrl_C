@@ -20,6 +20,7 @@ int main(int argc, char* argv[]) {
     guardar_socket_ker_mem(socket_ker_mem);
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
+    iniciar_dic_syscalls();
 
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
@@ -65,7 +66,10 @@ int conexion_ker_mem() {
     enviar_identificacion_modulo(conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;
-    pthread_create(&thread, NULL, hilo_ker_mem, &conexion);
+    int* socket = malloc(sizeof(int));
+    *socket = conexion;
+
+    pthread_create(&thread, NULL, hilo_ker_mem, socket);
     pthread_detach(thread);
     
     return conexion;

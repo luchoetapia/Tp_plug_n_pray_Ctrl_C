@@ -2,11 +2,15 @@
 
 void* reconocer_cliente(void* arg) {
     int* conexion = (int*) arg;
-    int cod_op = recibir_operacion(*conexion);
+    int socket = *conexion;
+    
+    free(conexion);
+
+    int cod_op = recibir_operacion(socket);
 
     switch (cod_op) {
         case OP_IDENTIFICACION_MODULO :
-            validar_modulo(conexion);
+            validar_modulo(socket);
             break;
         
         default:
@@ -17,17 +21,17 @@ void* reconocer_cliente(void* arg) {
 }
 
 
-void validar_modulo(int* conexion) {
+void validar_modulo(int socket) {
 
-    t_modulo modulo = recibir_modulo(*conexion);
+    t_modulo modulo = recibir_modulo(socket);
 
     switch (modulo) {
         case MODULO_IO:
-            hilo_io(conexion);
+            hilo_io(socket);
             break;
         
         case MODULO_CPU:
-            hilo_cpu(conexion);
+            hilo_cpu(socket);
             break;
         
         default:

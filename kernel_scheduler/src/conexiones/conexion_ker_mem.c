@@ -13,7 +13,7 @@ void guardar_socket_ker_mem(int socket) {
 }
 
 void guardar_respuesta_creacion(int* res) {
-    respuesta_creacion = malloc(sizeof(int));
+    respuesta_creacion = res;
     sem_post(&sem_res_creacion);
 }
 

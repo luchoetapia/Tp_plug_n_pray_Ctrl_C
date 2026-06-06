@@ -1,21 +1,21 @@
 #include <hilos/hilo_cpu.h>
 
-void hilo_cpu(int* conexion_cpu) {
-    logear_info("CPU %d Conectada", *conexion_cpu);
+void hilo_cpu(int conexion_cpu) {
+    logear_info("CPU %d Conectada", conexion_cpu);
     agregar_cpu_nuevo(conexion_cpu);
     ready_a_exec();
 
     while (1) {
-        int codigo_operacion = recibir_operacion(*conexion_cpu);
+        int codigo_operacion = recibir_operacion(conexion_cpu);
 
         if (codigo_operacion == -1) {
-            logear_error("Error al recibir la operacion del kernel memory");
+            logear_error("Error al recibir la operacion del CPU");
             break;
         }
 
         switch (codigo_operacion) {
             case OP_CREAR_PROCESO: {
-                char* path = recibir_string(*conexion_cpu);
+                char* path = recibir_string(conexion_cpu);
                 logear_info("Recibido pedido para crear proceso: %s", path);
 
                 if (path == NULL) {
@@ -38,7 +38,7 @@ void hilo_cpu(int* conexion_cpu) {
                 uint32_t pid;
                 char* syscall_completa;
 
-                recibir_syscall(*conexion_cpu, &pid, &syscall_completa);
+                recibir_syscall(conexion_cpu, &pid, &syscall_completa);
 
 
                 if (syscall_completa == NULL) {
@@ -58,8 +58,6 @@ void hilo_cpu(int* conexion_cpu) {
                 pthread_t pthread;
                 pthread_create(&pthread, NULL, (void*) manejo_syscall, params);
                 pthread_detach(pthread);
-
-                free(syscall_completa);
 
                 break;
             }
@@ -153,7 +151,6 @@ void hilo_cpu(int* conexion_cpu) {
         }
     }
 
-    free(conexion_cpu);
     return;
 }
 

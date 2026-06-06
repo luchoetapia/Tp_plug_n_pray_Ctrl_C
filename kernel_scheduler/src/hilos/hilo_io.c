@@ -1,14 +1,14 @@
 #include <hilos/hilo_io.h>
 
-void hilo_io(int* socket_io) {
+void hilo_io(int socket_io) {
     logear_info("Entro al hilo de io");
     
     while (1) {
         // Nos quedamos esperando la respuesta del módulo IO
-        int cod_op = recibir_operacion(*socket_io);
+        int cod_op = recibir_operacion(socket_io);
         
         if (cod_op == -1) {
-            logear_error("Se desconectó el módulo IO del socket %d", *socket_io);
+            logear_error("Se desconectó el módulo IO del socket %d", socket_io);
             break;
         }
 
@@ -29,5 +29,6 @@ void hilo_io(int* socket_io) {
                 break;
         }
     }
+    
     return;
 }

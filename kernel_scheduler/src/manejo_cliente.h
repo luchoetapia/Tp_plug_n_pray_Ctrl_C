@@ -13,6 +13,6 @@
 
 
 void* reconocer_cliente(void* arg);
-void validar_modulo(int* conexion);
+void validar_modulo(int socket);
 
 #endif

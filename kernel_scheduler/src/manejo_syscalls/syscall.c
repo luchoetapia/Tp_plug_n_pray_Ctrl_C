@@ -17,8 +17,15 @@ void* manejo_syscall(void* arg) {
 
     parsed_syscall_t* syscall = crear_syscall(syscall_string);
     syscall_func func = dictionary_get(diccionario_syscalls, syscall -> name);
+    
+    if (func != NULL) {
+        func(pid, syscall);
+    } else {
+        logear_error("No se encontró la función para la syscall: %s", syscall->name);
+    }
 
-    func(pid, syscall);
+    free(syscall_string);
+
     return NULL;
 }
 
