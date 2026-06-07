@@ -35,7 +35,7 @@ void inicializar_colas_conexiones() {
 
 void agregar_cpu_nuevo(int conexion_cpu) {
     pthread_mutex_lock(&mutex_cpus_disponibles);
-    queue_push(cpus_disponibles, conexion_cpu);
+    queue_push(cpus_disponibles, &conexion_cpu);
     pthread_mutex_unlock(&mutex_cpus_disponibles);
 
     logear_info("Se agrego la conexoion %d de cpu a la cola de CPU", conexion_cpu);
@@ -44,7 +44,7 @@ void agregar_cpu_nuevo(int conexion_cpu) {
 
 void agregar_io_nuevo(int conexion_io) {
     pthread_mutex_lock(&mutex_ios_disponibles);
-    queue_push(ios_disponibles, conexion_io);
+    queue_push(ios_disponibles, &conexion_io);
     pthread_mutex_unlock(&mutex_ios_disponibles);
 
     logear_info("Se agrego la conexoion %d de io a la cola de IO", conexion_io);
@@ -95,4 +95,25 @@ void liberar_cpu(int conexion_cpu) {
     // Actualizar semaforo
     sem_wait(&sem_cpus_ocupados);
     sem_post(&sem_cpus_disponibles);
+}
+
+bool hay_io_libre() {
+    return queue_size(ios_disponibles) > 0;
+}
+
+int obtener_io_libre() {
+    sem_wait(&sem_ios_disponibles);
+
+    pthread_mutex_lock(&mutex_ios_disponibles);
+    int conexion_io = (int)(intptr_t) queue_pop(ios_disponibles);
+    pthread_mutex_unlock(&mutex_ios_disponibles);
+
+    pthread_mutex_lock(&mutex_ios_ocupados);
+    queue_push(ios_ocupados, &conexion_io);
+    pthread_mutex_unlock(&mutex_ios_ocupados);
+
+    sem_post(&sem_ios_disponibles);
+
+    logear_info("El IO en la conexion %d paso a estar ocupado", conexion_io);
+    return conexion_io;
 }

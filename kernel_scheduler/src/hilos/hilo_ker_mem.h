@@ -10,6 +10,7 @@
 #include "../procesos.h"
 #include "./utils/serializacion.h"
 #include "./utils/protocolo.h"
+#include "../manejo_io.h"
 
 #include <semaphore.h>
 

@@ -11,9 +11,13 @@ t_queue* cola_exit;
 
 pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_exit = PTHREAD_MUTEX_INITIALIZER;
 
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
+sem_t sem_procesos_en_exec;
+sem_t sem_procesos_en_block;
 
 t_pcb* crear_pcb(char* path, uint32_t prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
@@ -48,7 +52,9 @@ void inicializar_colas() {
 
     sem_init(&sem_procesos_en_new, 0, 0);
     sem_init(&sem_procesos_en_ready, 0, 0);
-
+    sem_init(&sem_procesos_en_exec, 0, 0);
+    sem_init(&sem_procesos_en_block, 0, 0);
+    
     logear_info("Colas de procesos inicializadas");
 }
 
@@ -107,22 +113,85 @@ void pasar_a_exec() {
     if (queue_size(cpus_disponibles) == 0) { return; }
 
     char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
-    t_pcb* pcb;
+    t_pcb* pcb = malloc(sizeof(t_pcb));
     logear_info("El algoritomo es %s", algoritmo);
     
-    if (strcmp(algoritmo, "FIFO" ) == 0) {
-        pcb = fifo_proximo_proceso(cola_ready);
-    }
-
-    else {
-        logear_info("Este algoritmo no existe");
-        return;
-    }
+    pcb = fifo_proximo_proceso(cola_ready);
 
     pcb->estado = EXEC;
     int conexion_cpu = obtener_cpu_libre();
 
-    enviar_pid(conexion_cpu, pcb->pid);
+    int quantum;
+
+    if (strcmp(algoritmo, "FIFO") == 0)
+        quantum = -1;
+    else if (strcmp(algoritmo, "RR") == 0)
+        quantum = obtener_quantum();
+    else {
+        logear_info("Este algoritmo no existe");
+        return;
+    }
+    
+    if (quantum == 0)
+        return;
+
+    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
+    agregar_a_paquete(paquete, &(pcb->pid), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &quantum, sizeof(int));
+    enviar_paquete(paquete, conexion_cpu);
 
     logear_info("Se envio a ejecutar el proceso con pid %d en la CPU con conexion %d", pcb->pid, conexion_cpu);
+}
+
+int obtener_quantum() {
+    char* config_quantum = get_config("RR_QUANTUM");
+
+    if (!config_quantum) {
+        logear_error("No se encontro el quantum en config");
+        return 0;
+    }
+
+    int quantum = atoi(config_quantum);
+    return quantum;
+}
+
+void pasar_de_exec_a_bloq(uint32_t pid) {
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
+
+    if (!pcb) {
+        logear_error("No se encontro el pid %d en EXEC", pid);
+        return;
+    }
+
+    sem_wait(&sem_procesos_en_exec);
+
+    pcb -> estado = BLOCK;
+
+    queue_push(cola_block, pcb);
+    sem_post(&sem_procesos_en_block);
+
+    logear_info("Se paso el proceso con PID %d de EXEC a BLOQ");
+}
+
+t_pcb* borrar_pcb_en_block(uint32_t pid) {
+    t_pcb* pcb_encontrado = NULL; 
+    
+    pthread_mutex_lock(&mutex_block);
+    
+    int size_bloq = queue_size(cola_block);
+    for (int i = 0; i < size_bloq; i++) {
+        t_pcb* pcb_actual = list_get(cola_block->elements, i);
+        if (pcb_actual->pid == pid) {
+            pcb_encontrado = list_remove(cola_block->elements, i);
+            break;
+        }
+    }
+    
+    pthread_mutex_unlock(&mutex_block);
+
+    return pcb_encontrado; 
 }
