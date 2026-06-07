@@ -1,11 +1,8 @@
 #include <hilos/hilo_io.h>
 
-// Este archivos y estas funciones son para probar los hilos
-void* hilo_io(void* arg) {
-    int socket_io = *(int*) arg;
-    free(arg);
-
+void hilo_io(int socket_io) {
     logear_info("Entro al hilo de io");
+    
     while (1) {
         // Nos quedamos esperando la respuesta del módulo IO
         int cod_op = recibir_operacion(socket_io);
@@ -24,13 +21,18 @@ void* hilo_io(void* arg) {
                 memcpy(&pid, buffer, sizeof(uint32_t));
                 free(buffer);
 
-                procesar_fin_io(pid);
+                int* socket = socket_io;
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, (void*) finalizar_io_sleep, socket);
+
                 break;
             }
+
             default:
                 logear_error("Operación desconocida del módulo IO: %d", cod_op);
                 break;
         }
     }
-    return NULL;
+    
+    return;
 }

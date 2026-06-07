@@ -3,12 +3,9 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <pthread.h>
 #include "utils/serializacion.h"
 #include "utils/protocolo.h"
 #include "utils.h"
-#include "./conexiones/conexiones.h"
-#include "./procesos.h"
 
 // Hilos
 #include "./hilos/hilo_io.h"
@@ -16,6 +13,6 @@
 
 
 void* reconocer_cliente(void* arg);
-void validar_modulo(int* conexion);
+void validar_modulo(int socket);
 
 #endif
