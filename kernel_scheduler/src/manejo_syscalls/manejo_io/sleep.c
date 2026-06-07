@@ -42,22 +42,19 @@ void llamar_io_sleep(uint32_t pid, int time) {
     pthread_mutex_unlock(&mutex_socket_ocup);
 }
 
-void* finalizar_io_sleep(void* args) {
-    int* socket = (int*) args;
-
+void finalizar_io_sleep(int socket_io) {
     bool es_socket_buscado(void* elemento) {
-        return (int*)elemento == socket;
+        int* puntero_elem = (int*) elemento;
+        return *puntero_elem == socket;
     }
 
     pthread_mutex_lock(&mutex_socket_ocup);
     int* socket_liberado = list_remove_by_condition(socket_ocup, es_socket_buscado);
-    free(socket_liberado);
     pthread_mutex_unlock(&mutex_socket_ocup);
 
     pthread_mutex_lock(&mutex_socket_disp);
-    queue_push(socket_disp, socket);
+    queue_push(socket_disp, socket_liberado);
     pthread_mutex_unlock(&mutex_socket_disp);
 
     sem_post(&sem_socket_disp);
-    return NULL;
 }

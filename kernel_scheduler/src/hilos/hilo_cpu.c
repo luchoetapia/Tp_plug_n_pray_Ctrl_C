@@ -2,7 +2,7 @@
 
 void hilo_cpu(int conexion_cpu) {
     logear_info("CPU %d Conectada", conexion_cpu);
-    agregar_cpu_nuevo(conexion_cpu);
+    agregar_cpu_nuevo(&conexion_cpu);
     ready_a_exec();
 
     while (1) {
@@ -73,8 +73,8 @@ void hilo_cpu(int conexion_cpu) {
 
 void* solicitud_proceso_nuevo(void* arg) {
     char* path = (char*) arg;
-    uint32_t pid = nuevo_proceso(path, 1);
-    solicitar_creacion_a_ker_mem(pid, path);
+    // uint32_t pid = nuevo_proceso(path, 1);
+    // solicitar_creacion_a_ker_mem(pid, path);
     
     return NULL;
 }

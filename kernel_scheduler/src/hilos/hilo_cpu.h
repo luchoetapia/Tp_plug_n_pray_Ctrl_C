@@ -6,7 +6,6 @@
 #include "utils.h"
 #include "./utils/serializacion.h"
 #include <semaphore.h>
-#include "./manejo_io.h"
 #include "conexiones/conexiones_cpu.h"
 #include "planificador/planificador.h"
 #include "manejo_syscalls/syscall.h"

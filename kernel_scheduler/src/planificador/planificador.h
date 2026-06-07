@@ -47,5 +47,6 @@ void exec_a_exit(uint32_t pid);
 int obtener_quantum();
 void ready_a_exec();
 void exec_a_block(uint32_t pid);
+void block_a_ready(uint32_t pid);
 
 #endif

@@ -144,12 +144,28 @@ void exec_a_block(uint32_t pid) {
     }
 
     pthread_mutex_lock(&mutex_exec);
-    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
+    t_pcb* pcb = 
     pthread_mutex_unlock(&mutex_exec);
 
     pcb = cambiar_estado_pcb(pcb, BLOCK);
 
     pthread_mutex_lock(&mutex_block);
     queue_push(cola_block, pcb);
+    pthread_mutex_unlock(&mutex_block);
+}
+
+void block_a_ready(uint32_t pid) {
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_block);
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
+
+    pcb = cambiar_estado_pcb(pcb, READY);
+
+    pthread_mutex_lock(&mutex_ready);
+    queue_push(cola_ready, pcb);
+    pthread_mutex_unlock(&mutex_ready);
 }

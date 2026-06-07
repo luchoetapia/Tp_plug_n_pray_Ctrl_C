@@ -2,6 +2,9 @@
 
 void hilo_io(int socket_io) {
     logear_info("Entro al hilo de io");
+
+    info_io* info = malloc(sizeof(info_io));
+    info -> socket = socket_io;
     
     while (1) {
         // Nos quedamos esperando la respuesta del módulo IO
@@ -13,17 +16,26 @@ void hilo_io(int socket_io) {
         }
 
         switch (cod_op) {
-            case OP_IO_FIN: {
+            case OP_TIPO_IO: {
+                // No va con un hilo porque hasta que no se reconozca y guarde el IO
+                // no va a llegar otra operacion de ese IO
                 int size;
                 void* buffer = recibir_buffer(&size, socket_io);
-                
-                uint32_t pid;
-                memcpy(&pid, buffer, sizeof(uint32_t));
+
+                tipo_io tipo;
+                memcpy(&tipo, buffer, sizeof(tipo_io));
                 free(buffer);
 
-                int* socket = socket_io;
+                info -> tipo = tipo;
+
+                if (tipo == IO_SLEEP) agregar_io_sleep(&socket_io);
+                
+                break;
+            }
+
+            case OP_IO_FIN: {
                 pthread_t pthread;
-                pthread_create(&pthread, NULL, (void*) finalizar_io_sleep, socket);
+                pthread_create(&pthread, NULL, (void*) fin_io, info);
 
                 break;
             }
@@ -35,4 +47,21 @@ void hilo_io(int socket_io) {
     }
     
     return;
+}
+
+void* fin_io(void* arg) {
+    info_io* info = (info_io*)arg;
+    int socket = info -> socket;
+
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    
+    uint32_t pid;
+    memcpy(&pid, buffer, sizeof(uint32_t));
+    free(buffer);
+
+    finalizar_io_sleep(socket);
+    block_a_ready(pid);
+
+    return NULL;
 }

@@ -10,7 +10,6 @@
 #include "../utils.h"
 #include "./utils/serializacion.h"
 #include "./utils/protocolo.h"
-#include "../manejo_io.h"
 #include "conexiones/conexion_ker_mem.h"
 
 #include <semaphore.h>
