@@ -185,3 +185,11 @@ void ejecutar_sleep(int conexion_kernel, t_log* logger) {
     enviar_paquete(paquete, conexion_kernel);
     eliminar_paquete(paquete);
 }
+void enviar_tipo_io(int conexion_kernel, tipo_io tipo){
+    t_paquete* paquete = crear_paquete(OP_TIPO_IO);
+
+    agregar_a_paquete(paquete, &tipo, sizeof(tipo_io));
+
+    enviar_paquete(paquete, conexion_kernel);
+    eliminar_paquete(paquete);
+}
