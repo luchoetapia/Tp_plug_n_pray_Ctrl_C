@@ -18,6 +18,6 @@ extern pthread_mutex_t mutex_socket_ocup;
 void iniciar_colas_io_sleep();
 void agregar_io_sleep(int* socket);
 void llamar_io_sleep(uint32_t pid, int time);
-void finalizar_io_sleep(int* socket);
+void* finalizar_io_sleep(int* socket);
 
 #endif

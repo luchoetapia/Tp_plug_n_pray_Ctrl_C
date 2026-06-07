@@ -13,17 +13,21 @@ void hilo_io(int socket_io) {
         }
 
         switch (cod_op) {
-            // case OP_IO_FIN: {
-            //     int size;
-            //     void* buffer = recibir_buffer(&size, socket_io);
+            case OP_IO_FIN: {
+                int size;
+                void* buffer = recibir_buffer(&size, socket_io);
                 
-            //     uint32_t pid;
-            //     memcpy(&pid, buffer, sizeof(uint32_t));
-            //     free(buffer);
+                uint32_t pid;
+                memcpy(&pid, buffer, sizeof(uint32_t));
+                free(buffer);
 
-            //     procesar_fin_io(pid);
-            //     break;
-            // }
+                int* socket = socket_io;
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, (void*) finalizar_io_sleep, socket);
+
+                break;
+            }
+
             default:
                 logear_error("Operación desconocida del módulo IO: %d", cod_op);
                 break;

@@ -43,7 +43,7 @@ void iniciar_colas_planificador() {
     logear_info("Se inicializaron las colas de estados en el planificador");
 }
 
-uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
+void nuevo_proceso(char* path, uint32_t prioridad) {
     t_pcb* pcb = crear_pcb(path, prioridad);
     uint32_t pid = pcb -> pid;
     // agregar a new
@@ -52,7 +52,6 @@ uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
     pthread_mutex_unlock(&mutex_new);
 
     logear_info("Se agrego a la cola NEW el proceso %d", pcb -> pid);
-    return pid;
 }
 
 // PLANIFICADOR - LARGO PLAZO
