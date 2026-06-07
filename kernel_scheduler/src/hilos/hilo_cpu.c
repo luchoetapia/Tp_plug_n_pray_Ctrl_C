@@ -27,7 +27,6 @@ void hilo_cpu(int conexion_cpu) {
                 pthread_create(&thread, NULL, (void*) solicitud_proceso_nuevo, path);
                 pthread_detach(thread);
                 
-                free(path);
                 break;
             }
             
