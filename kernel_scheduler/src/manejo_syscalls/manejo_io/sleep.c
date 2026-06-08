@@ -11,7 +11,7 @@ void iniciar_colas_io_sleep() {
     socket_ocup = list_create();
     sem_init(&sem_socket_disp, 0, 0);
 
-    logear_info("Se iniciaron las colas de sockets de cpu");
+    logear_info("Se iniciaron las colas de sockets de io sleep");
 }
 
 void agregar_io_sleep(int* socket) {
