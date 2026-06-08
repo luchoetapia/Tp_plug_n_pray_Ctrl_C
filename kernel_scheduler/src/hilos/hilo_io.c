@@ -29,6 +29,9 @@ void hilo_io(int socket_io) {
                 info -> tipo = tipo;
 
                 if (tipo == IO_SLEEP) agregar_io_sleep(&socket_io);
+                else if (tipo == IO_STDIN) agregar_io_stdin(&socket_io);
+
+                else logear_error("No se conoce el tipo de io que se conecto");
                 
                 break;
             }
@@ -54,13 +57,24 @@ void* fin_io(void* arg) {
     int socket = info -> socket;
 
     int size;
+    int desplazamiento = 0;
     void* buffer = recibir_buffer(&size, socket);
     
     uint32_t pid;
     memcpy(&pid, buffer, sizeof(uint32_t));
-    free(buffer);
 
-    finalizar_io_sleep(socket);
+    if (info -> tipo == IO_SLEEP)
+        finalizar_io_sleep(socket);
+    
+    else if (info -> tipo == IO_STDIN){
+        desplazamiento += sizeof(uint32_t);
+        char* msg = malloc(size - desplazamiento);
+        memcpy(msg, buffer + desplazamiento, size - desplazamiento);
+
+        finalizar_io_stdin(socket, msg);
+    }
+
+    free(buffer);
     block_a_ready(pid);
 
     return NULL;

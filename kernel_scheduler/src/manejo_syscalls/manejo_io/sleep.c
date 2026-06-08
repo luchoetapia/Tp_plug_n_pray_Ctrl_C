@@ -51,7 +51,7 @@ void finalizar_io_sleep(int socket_io) {
     pthread_mutex_lock(&mutex_socket_ocup);
     int* socket_liberado = list_remove_by_condition(socket_ocup, es_socket_buscado);
     pthread_mutex_unlock(&mutex_socket_ocup);
-
+    
     pthread_mutex_lock(&mutex_socket_disp);
     queue_push(socket_disp, socket_liberado);
     pthread_mutex_unlock(&mutex_socket_disp);

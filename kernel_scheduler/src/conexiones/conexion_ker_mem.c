@@ -37,3 +37,13 @@ void finalizar_proceso(uint32_t pid) {
     enviar_paquete(paquete, socket_ker_mem);
     eliminar_paquete(paquete);
 }
+
+void enviar_input_io(int size, uint32_t direccion_logica, char* msg) {
+    t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
+    agregar_a_paquete(paquete, &size, sizeof(int));
+    agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, msg, strlen(msg) + 1);
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+}
