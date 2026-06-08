@@ -144,7 +144,7 @@ void exec_a_block(uint32_t pid) {
     }
 
     pthread_mutex_lock(&mutex_exec);
-    t_pcb* pcb = 
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
 
     pcb = cambiar_estado_pcb(pcb, BLOCK);

@@ -45,7 +45,7 @@ void llamar_io_sleep(uint32_t pid, int time) {
 void finalizar_io_sleep(int socket_io) {
     bool es_socket_buscado(void* elemento) {
         int* puntero_elem = (int*) elemento;
-        return *puntero_elem == socket;
+        return *puntero_elem == socket_io;
     }
 
     pthread_mutex_lock(&mutex_socket_ocup);
