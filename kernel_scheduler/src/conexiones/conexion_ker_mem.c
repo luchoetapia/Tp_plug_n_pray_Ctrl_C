@@ -17,7 +17,7 @@ void guardar_respuesta_creacion(int* res) {
     sem_post(&sem_res_creacion);
 }
 
-bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
+bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path) {
     pthread_mutex_lock(&mutex_crear_proceso);
 
     enviar_crear_proceso(socket_ker_mem, pid, path);
