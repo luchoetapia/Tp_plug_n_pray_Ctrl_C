@@ -25,6 +25,12 @@ void* hilo_ker_mem(void* arg) {
                 break;
             }
 
+            case OP_IO_STDOUT: {
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, recibir_mensaje_stdout, &socket_ker_mem);
+                pthread_detach(pthread);
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
@@ -32,5 +38,13 @@ void* hilo_ker_mem(void* arg) {
         }
     }
 
+    return NULL;
+}
+
+void* recibir_mensaje_stdout(void* arg) {
+    int* socket = (int*) arg;
+    char* msg = recibir_string(*socket);
+
+    recibir_msg_a_imprimir(msg);
     return NULL;
 }

@@ -20,5 +20,6 @@ void guardar_respuesta_creacion(int* res);
 bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path);
 void finalizar_proceso(uint32_t pid);
 void enviar_input_io(int size, uint32_t direccion_logica, char* msg);
+void pedir_output_io(int size, uint32_t direccion_logica);
 
 #endif

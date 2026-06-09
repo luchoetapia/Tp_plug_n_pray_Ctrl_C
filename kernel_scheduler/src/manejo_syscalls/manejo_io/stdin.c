@@ -35,7 +35,7 @@ void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica) {
     info_io -> size = size;
     info_io -> direccion_logica = direccion_logica;
 
-    t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
 

@@ -8,6 +8,7 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "EXIT", exit_func);
     dictionary_put(diccionario_syscalls, "SLEEP", sleep_func);
     dictionary_put(diccionario_syscalls, "STDIN", stdin_func);
+    dictionary_put(diccionario_syscalls, "STDOUT", stdout_func);
 }
 
 void* manejo_syscall(void* arg) {
@@ -56,4 +57,17 @@ void stdin_func(uint32_t pid, parsed_syscall_t* syscall) {
     uint32_t direccion_logica = (uint32_t)strtoul(direccion_logica_param, NULL, 10);
 
     llamar_io_stdin(pid, size, direccion_logica);
+}
+
+void stdout_func(uint32_t pid, parsed_syscall_t* syscall) {
+    exec_a_block(pid);
+    ready_a_exec();
+
+    char* size_param = syscall -> params[0];
+    char* direccion_logica_param = syscall -> params[1];
+
+    int size = atoi(size_param);
+    uint32_t direccion_logica = (uint32_t)strtoul(direccion_logica_param, NULL, 10);
+
+    llamar_io_stdout(pid, size, direccion_logica);
 }
