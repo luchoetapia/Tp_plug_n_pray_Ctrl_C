@@ -25,6 +25,17 @@ sem_t sem_block_ready;
 pthread_mutex_t mutex_block_susp = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block_ready = PTHREAD_MUTEX_INITIALIZER;
 
+// Colas Multinivel
+t_list* colas_multinivel;
+t_list* algoritmos_colas;
+pthread_mutex_t mutex_multinivel = PTHREAD_MUTEX_INITIALIZER;
+
+// Funciones internas de las colas multinivel
+static void iniciar_colas_multinivel();
+static t_pcb* seleccionar_pcb_ready(int* quantum);
+static t_pcb* sacar_de_colas_multinivel(int* quantum);
+static int quantum_de_cola(int prioridad);
+
 void iniciar_colas_planificador() {
     cola_new = queue_create();
     cola_ready = queue_create();
@@ -39,6 +50,10 @@ void iniciar_colas_planificador() {
     sem_init(&sem_block, 0, 0);
     sem_init(&sem_block_susp, 0, 0);
     sem_init(&sem_block_ready, 0, 0);
+
+    if (es_algoritmo_cmn()) {
+        iniciar_colas_multinivel();
+    }
 
     logear_info("Se inicializaron las colas de estados en el planificador");
 }
@@ -65,10 +80,7 @@ void new_a_ready() {
 
     if (se_puede_crear) {
         pcb = cambiar_estado_pcb(pcb, READY);
-
-        pthread_mutex_lock(&mutex_ready);
-        queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mutex_ready);
+        agregar_a_ready(pcb);
     }
 
     else {
@@ -108,35 +120,25 @@ int obtener_quantum() {
 }
 
 void ready_a_exec() {
-    if (hay_cpu_disponible()) {
-        char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
-        int quantum;
-
-        if (strcmp(algoritmo, "FIFO") == 0)
-            quantum = -1;
-        else if (strcmp(algoritmo, "RR") == 0) {
-            quantum = obtener_quantum();
-        }
-        else {
-            logear_error("No se conoce el algoritmo %s", algoritmo);
-            return;
-        }
-
-        pthread_mutex_lock(&mutex_ready);
-        t_pcb* pcb = queue_pop(cola_ready);
-        pthread_mutex_unlock(&mutex_ready);
-
-        enviar_proceso_a_cpu(pcb -> pid, quantum);
-        pcb = cambiar_estado_pcb(pcb, EXEC);
-
-        pthread_mutex_lock(&mutex_exec);
-        queue_push(cola_exec, pcb);
-        pthread_mutex_unlock(&mutex_exec);
-    }
-
-    else {
+    if (!hay_cpu_disponible()) {
         logear_info("No hay CPU disponible actualmente");
+        return;
     }
+
+    int quantum = -1;
+    t_pcb* pcb = seleccionar_pcb_ready(&quantum);
+
+    if (pcb == NULL) {
+        // No hay procesos en READY para planificar
+        return;
+    }
+
+    enviar_proceso_a_cpu(pcb -> pid, quantum);
+    pcb = cambiar_estado_pcb(pcb, EXEC);
+
+    pthread_mutex_lock(&mutex_exec);
+    queue_push(cola_exec, pcb);
+    pthread_mutex_unlock(&mutex_exec);
 }
 
 void exec_a_block(uint32_t pid) {
@@ -161,12 +163,127 @@ void block_a_ready(uint32_t pid) {
     }
 
     pthread_mutex_lock(&mutex_block);
-    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
-    pthread_mutex_unlock(&mutex_exec);
+    t_pcb* pcb = list_remove_by_condition(cola_block->elements, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_block);
 
     pcb = cambiar_estado_pcb(pcb, READY);
+    agregar_a_ready(pcb);
+}
 
-    pthread_mutex_lock(&mutex_ready);
-    queue_push(cola_ready, pcb);
-    pthread_mutex_unlock(&mutex_ready);
+// PLANIFICADOR - CORTO PLAZO (Colas Multinivel)
+
+bool es_algoritmo_cmn() {
+    char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
+    bool resultado = (algoritmo != NULL && strcmp(algoritmo, "CMN") == 0);
+    free(algoritmo);
+    return resultado;
+}
+
+// Crea una cola por cada algoritmo definido en QUEUES_ALGORITHMS.
+// El indice de cada cola representa el nivel de prioridad (0 = mas prioritaria).
+static void iniciar_colas_multinivel() {
+    colas_multinivel = list_create();
+    algoritmos_colas = list_create();
+
+    char* raw = get_config("QUEUES_ALGORITHMS");
+    if (raw == NULL) {
+        logear_error("No se encontro QUEUES_ALGORITHMS en config");
+        return;
+    }
+
+    char** algoritmos = string_get_string_as_array(raw); // parsea "[FIFO,RR,...]"
+    for (int i = 0; algoritmos[i] != NULL; i++) {
+        list_add(algoritmos_colas, strdup(algoritmos[i]));
+        list_add(colas_multinivel, queue_create());
+    }
+
+    logear_info("Se inicializaron %d colas multinivel", list_size(colas_multinivel));
+
+    string_array_destroy(algoritmos);
+    free(raw);
+}
+
+// Encola el proceso en la cola que corresponde a su prioridad (si es CMN),
+// o en la cola READY unica (FIFO / RR).
+void agregar_a_ready(t_pcb* pcb) {
+    if (!es_algoritmo_cmn()) {
+        pthread_mutex_lock(&mutex_ready);
+        queue_push(cola_ready, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+        return;
+    }
+
+    uint32_t prioridad = pcb -> prioridad;
+    int cantidad_colas = list_size(colas_multinivel);
+
+    // No se planifican prioridades fuera del rango definido por config
+    if (prioridad >= (uint32_t) cantidad_colas) {
+        logear_error("No se planifica el proceso %d: prioridad %d fuera del rango de colas [0, %d)",
+                     pcb -> pid, prioridad, cantidad_colas);
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_multinivel);
+    t_queue* cola = list_get(colas_multinivel, prioridad);
+    queue_push(cola, pcb);
+    pthread_mutex_unlock(&mutex_multinivel);
+}
+
+// Selecciona el proximo proceso a ejecutar y define el quantum a usar.
+static t_pcb* seleccionar_pcb_ready(int* quantum) {
+    char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
+    if (algoritmo == NULL) {
+        logear_error("No se encontro el algoritmo de planificacion en config");
+        return NULL;
+    }
+
+    t_pcb* pcb = NULL;
+
+    if (strcmp(algoritmo, "CMN") == 0) {
+        pcb = sacar_de_colas_multinivel(quantum);
+    }
+    else if (strcmp(algoritmo, "FIFO") == 0 || strcmp(algoritmo, "RR") == 0) {
+        *quantum = (strcmp(algoritmo, "RR") == 0) ? obtener_quantum() : -1;
+
+        pthread_mutex_lock(&mutex_ready);
+        pcb = queue_pop(cola_ready);
+        pthread_mutex_unlock(&mutex_ready);
+    }
+    else {
+        logear_error("No se conoce el algoritmo %s", algoritmo);
+    }
+
+    free(algoritmo);
+    return pcb;
+}
+
+// Recorre las colas de mayor a menor prioridad y devuelve el primer proceso
+// encontrado, junto con el quantum correspondiente al algoritmo de su cola.
+static t_pcb* sacar_de_colas_multinivel(int* quantum) {
+    t_pcb* pcb = NULL;
+
+    pthread_mutex_lock(&mutex_multinivel);
+    for (int prioridad = 0; prioridad < list_size(colas_multinivel); prioridad++) {
+        t_queue* cola = list_get(colas_multinivel, prioridad);
+
+        if (!queue_is_empty(cola)) {
+            pcb = queue_pop(cola);
+            *quantum = quantum_de_cola(prioridad);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_multinivel);
+
+    return pcb;
+}
+
+// Devuelve el quantum segun el algoritmo configurado para la cola:
+// RR usa RR_QUANTUM, FIFO no tiene desalojo por quantum (-1).
+static int quantum_de_cola(int prioridad) {
+    char* algoritmo = list_get(algoritmos_colas, prioridad);
+
+    if (algoritmo != NULL && strcmp(algoritmo, "RR") == 0)
+        return obtener_quantum();
+
+    return -1; // FIFO
 }
