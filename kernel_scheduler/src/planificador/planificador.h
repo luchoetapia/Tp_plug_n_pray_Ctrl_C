@@ -39,7 +39,7 @@ extern pthread_mutex_t mutex_block_ready;
 void iniciar_colas_planificador();
 
 // Largo plazo
-void nuevo_proceso(char* path, uint32_t prioridad);
+uint32_t nuevo_proceso(char* path, uint32_t prioridad);
 void new_a_ready();
 void exec_a_exit(uint32_t pid);
 
@@ -47,5 +47,6 @@ void exec_a_exit(uint32_t pid);
 int obtener_quantum();
 void ready_a_exec();
 void exec_a_block(uint32_t pid);
+void block_a_ready(uint32_t pid);
 
 #endif

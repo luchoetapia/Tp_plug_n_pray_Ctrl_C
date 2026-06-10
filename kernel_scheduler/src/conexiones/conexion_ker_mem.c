@@ -17,7 +17,7 @@ void guardar_respuesta_creacion(int* res) {
     sem_post(&sem_res_creacion);
 }
 
-bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
+bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path) {
     pthread_mutex_lock(&mutex_crear_proceso);
 
     enviar_crear_proceso(socket_ker_mem, pid, path);
@@ -34,6 +34,26 @@ bool solicitar_creacion_a_ker_mem(u_int32_t pid, char* path) {
 void finalizar_proceso(uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_FINALIZAR_PROCESO);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+}
+
+void enviar_input_io(int size, uint32_t direccion_logica, char* msg) {
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    agregar_a_paquete(paquete, &size, sizeof(int));
+    agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, msg, strlen(msg) + 1);
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+}
+
+void pedir_output_io(int size, uint32_t direccion_logica) {
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+
+    agregar_a_paquete(paquete, &size, sizeof(int));
+    agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
+
     enviar_paquete(paquete, socket_ker_mem);
     eliminar_paquete(paquete);
 }

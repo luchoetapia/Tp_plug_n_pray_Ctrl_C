@@ -10,10 +10,11 @@
 #include "../utils.h"
 #include "./utils/serializacion.h"
 #include "./utils/protocolo.h"
-#include "../manejo_io.h"
 #include "conexiones/conexion_ker_mem.h"
+#include "manejo_syscalls/manejo_io/stdout.h"
 
 #include <semaphore.h>
 
 void* hilo_ker_mem(void* arg);
+void* recibir_mensaje_stdout(void* arg);
 #endif

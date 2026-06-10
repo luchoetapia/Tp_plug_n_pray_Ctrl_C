@@ -41,7 +41,7 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &quantum, sizeof(int));
 
-    enviar_paquete(paquete, socket);
+    enviar_paquete(paquete, *socket);
     eliminar_paquete(paquete);
 
     pthread_mutex_lock(&mutex_cpus_ocup);

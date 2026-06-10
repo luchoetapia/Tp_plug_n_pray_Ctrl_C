@@ -4,11 +4,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <commons/collections/dictionary.h>
 
 #include "manejo_syscalls/parsed.h"
 #include "planificador/planificador.h"
 #include "manejo_syscalls/manejo_io/sleep.h"
+#include "manejo_syscalls/manejo_io/stdin.h"
+#include "manejo_syscalls/manejo_io/stdout.h"
 
 typedef struct {
     uint32_t pid;
@@ -20,7 +23,12 @@ extern t_dictionary* dic_syscalls;
 
 void iniciar_dic_syscalls();
 void* manejo_syscall(void* arg);
+
 void exit_func(uint32_t pid, parsed_syscall_t* syscall);
+
+// Manejo IO
 void sleep_func(uint32_t pid, parsed_syscall_t* syscall);
+void stdin_func(uint32_t pid, parsed_syscall_t* syscall);
+void stdout_func(uint32_t pid, parsed_syscall_t* syscall);
 
 #endif

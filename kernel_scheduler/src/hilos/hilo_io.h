@@ -9,6 +9,15 @@
 #include "./utils/protocolo.h"
 #include "utils/serializacion.h"
 #include "manejo_syscalls/manejo_io/sleep.h"
+#include "manejo_syscalls/manejo_io/stdin.h"
+#include "planificador/planificador.h"
+
+typedef struct info_io {
+    int socket;
+    tipo_io tipo;
+} info_io;
 
 void hilo_io(int socket_io);
+void* fin_io(void* arg);
+
 #endif

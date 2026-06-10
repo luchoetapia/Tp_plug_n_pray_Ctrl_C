@@ -77,14 +77,16 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0() {
-    char* proceso_0 = get_config("PATH_PROCESO0");
+    char* path = get_config("PATH_PROCESO0");
 
-    if (proceso_0 == NULL) {
+    if (path == NULL) {
         logear_error("No se encontro el PATH_PROCESO0 en la configuracion");
         return NULL;
     }
 
-    nuevo_proceso(proceso_0, 0);
+    uint32_t pid = nuevo_proceso(path, 0);
+    solicitar_creacion_a_ker_mem(pid, path);
     new_a_ready();
+
     return NULL;
 }
