@@ -21,6 +21,9 @@ int main(int argc, char* argv[]) {
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
     iniciar_dic_syscalls();
+    iniciar_colas_io_sleep();
+    iniciar_colas_io_stdin();
+    iniciar_colas_io_stdout();
 
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
