@@ -88,7 +88,6 @@ void* iniciar_proceso_0() {
     }
 
     uint32_t pid = nuevo_proceso(path, 0);
-    solicitar_creacion_a_ker_mem(pid, path);
     new_a_ready();
 
     return NULL;
