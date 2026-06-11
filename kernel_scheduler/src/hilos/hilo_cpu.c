@@ -73,9 +73,17 @@ void hilo_cpu(int conexion_cpu) {
 
 void* solicitud_proceso_nuevo(void* arg) {
     char* path = (char*) arg;
-    uint32_t pid = nuevo_proceso(path, 1);
-    solicitar_creacion_a_ker_mem(pid, path);
-    
+
+    // Crea el PCB y lo encola en NEW
+    nuevo_proceso(path, 1);
+
+    // Largo plazo: NEW -> READY (new_a_ready ya le pide la creacion al Kernel Memory)
+    new_a_ready();
+
+    // Intenta pasar el nuevo proceso a ejecutar si hay alguna CPU libre
+    ready_a_exec();
+
+    free(path);
     return NULL;
 }
 

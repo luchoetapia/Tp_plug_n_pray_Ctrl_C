@@ -2,6 +2,7 @@
 #define PLANIFICADOR_H
 
 #include <commons/collections/queue.h>
+#include <commons/collections/list.h>
 #include <semaphore.h>
 #include <pthread.h>
 #include <string.h>
@@ -36,7 +37,16 @@ extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
 
+// Corto plazo - Colas Multinivel (CMN)
+extern t_list* colas_multinivel;     // lista de t_queue*, el indice es el nivel de prioridad
+extern t_list* algoritmos_colas;     // lista de char*, algoritmo (FIFO/RR) de cada cola
+extern pthread_mutex_t mutex_multinivel;
+
 void iniciar_colas_planificador();
+
+// Colas Multinivel
+bool es_algoritmo_cmn();
+void agregar_a_ready(t_pcb* pcb);
 
 // Largo plazo
 uint32_t nuevo_proceso(char* path, uint32_t prioridad);
