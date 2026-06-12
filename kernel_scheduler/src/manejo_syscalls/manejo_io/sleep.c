@@ -56,5 +56,6 @@ void finalizar_io_sleep(int socket_io) {
     queue_push(socket_disp, socket_liberado);
     pthread_mutex_unlock(&mutex_socket_disp);
 
-    sem_post(&sem_socket_disp);
+    sem_post(&sem_socket_disp);    pthread_mutex_lock(&sem_lista_mutex);
+
 }
