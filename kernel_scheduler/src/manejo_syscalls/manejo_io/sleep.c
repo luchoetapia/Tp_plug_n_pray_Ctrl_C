@@ -17,7 +17,7 @@ void iniciar_colas_io_sleep() {
 void agregar_io_sleep(int* socket) {
     pthread_mutex_lock(&mutex_socket_disp);
     queue_push(socket_disp, socket);
-    pthread_mutex_unlock(&mutex_socket_ocup);
+    pthread_mutex_unlock(&mutex_socket_disp);
 
     sem_post(&sem_socket_disp);
     logear_info("Se agrego un nuevo IO SLEEP con socket %d", *socket);
@@ -28,7 +28,7 @@ void llamar_io_sleep(uint32_t pid, int time) {
 
     pthread_mutex_lock(&mutex_socket_disp);
     int* socket = queue_pop(socket_disp);
-    pthread_mutex_unlock(&mutex_socket_ocup);
+    pthread_mutex_unlock(&mutex_socket_disp);
 
     t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));

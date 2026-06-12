@@ -79,7 +79,7 @@ typedef struct {
 } t_contexto_ejecucion;
 
 //tipos de io
-typedef enum {
+typedef enum tipo_io {
     IO_STDIN,
     IO_STDOUT,
     IO_SLEEP
