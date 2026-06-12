@@ -2,15 +2,10 @@
 
 int main(int argc, char* argv[]) {
     iniciar_logger();
-    
+
+    // Conectarme a KM
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
-
-    int servidor = iniciar_servidor(port);
-
-    if (servidor < 0) {
-        return 0;
-    }
 
     int socket_ker_mem = conexion_ker_mem();
     if (socket_ker_mem == -1) {
@@ -18,6 +13,13 @@ int main(int argc, char* argv[]) {
     }
 
     guardar_socket_ker_mem(socket_ker_mem);
+
+    // Iniciar servidor y colas de KS
+    int servidor = iniciar_servidor(port);
+    if (servidor < 0) {
+        return 0;
+    }
+
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
     iniciar_dic_syscalls();
@@ -25,6 +27,7 @@ int main(int argc, char* argv[]) {
     iniciar_colas_io_stdin();
     iniciar_colas_io_stdout();
 
+    // Iniciar proceso 0
     pthread_t thread_proceso_0;
     pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
     pthread_detach(thread_proceso_0);
