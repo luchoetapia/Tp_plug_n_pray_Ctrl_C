@@ -5,9 +5,6 @@ void hilo_io(int socket_io) {
 
     info_io* info = malloc(sizeof(info_io));
     info -> socket = socket_io;
-
-    t_paquete* paquete = crear_paquete(OP_TIPO_IO);
-    enviar_paquete(paquete, socket_io);
     
     while (1) {
         // Nos quedamos esperando la respuesta del módulo IO
