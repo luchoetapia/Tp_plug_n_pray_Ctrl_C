@@ -30,6 +30,6 @@ void bloquear_mutex(uint32_t pid, char* nombre);
 void liberar_mutex(uint32_t pid, char* nombre);
 
 void agregar_a_espera(uint32_t pid, mutex_t mutex);
-void siguiente(mutex_t mutex);
+void siguiente(mutex_t* mutex);
 
 #endif
