@@ -49,7 +49,8 @@ typedef enum {
     
     OP_ESCRIBIR_DIRECCION,
     OP_LEER_DIRECCION,
-    OP_PASO_MUTEX
+    OP_PASO_MUTEX,
+    OP_DESALOJO
 } op_code;
 
 typedef struct {

@@ -91,6 +91,7 @@ void siguiente(mutex_t* mutex) {
     mutex -> valor = 0;
     mutex -> pid_actual = *pid_siguiente;
 
+    block_a_ready(*pid_siguiente);
     logear_info("## (%d) Toma el Mutex %s", *pid_siguiente, mutex -> nombre);
 }
 
@@ -99,4 +100,9 @@ void paso_mutex(int socket_cpu) {
 
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
+}
+
+void mutex_bloqueado(int socket_cpu, uint32_t pid) {
+    desalojo_por_socket(&socket_cpu);
+    exec_a_block(pid);
 }
