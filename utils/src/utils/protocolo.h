@@ -41,14 +41,18 @@ typedef enum {
     OP_MEM_WRITE,
 
     OP_IO,
+    
     OP_IO_FIN,
     OP_PEDIR_INSTRUCCION,
     OP_MEM_CHECK,
     OP_MEM_RESPUESTA,
     OP_TIPO_IO,
     
+    
     OP_ESCRIBIR_DIRECCION,
-    OP_LEER_DIRECCION
+    OP_LEER_DIRECCION,
+    OP_FIN_QUANTUM,
+    
 } op_code;
 
 typedef struct {
@@ -77,6 +81,16 @@ typedef struct {
     uint32_t pid;
     t_registros_cpu registros;
 } t_contexto_ejecucion;
+
+
+typedef struct 
+{
+    uint32_t pid;
+    int quantum;
+    
+}proceso;
+
+
 
 //tipos de io
 typedef enum {

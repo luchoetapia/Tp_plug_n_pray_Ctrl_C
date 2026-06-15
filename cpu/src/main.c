@@ -3,6 +3,7 @@
 
 
 int finalizar = 1 ;
+int quantum = -2;
 uint32_t pid = 0;
 
 
@@ -12,6 +13,7 @@ t_list* memory_sticks= NULL;
 
 int conexion_kernel_memory=-1;
 
+bool proceso_en_ejecucion = false;
 
 
 int main(int argc, char* argv[]) {

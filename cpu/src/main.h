@@ -23,6 +23,8 @@
 
 extern int finalizar;
 extern uint32_t pid;
+extern int quantum;
+extern bool proceso_en_ejecucion;
 
 extern t_list* memory_sticks;
 

@@ -36,17 +36,11 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     int* socket = queue_pop(cpus_disponibles);
     pthread_mutex_unlock(&mutex_cpus_disp);
 
-    t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
-
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &quantum, sizeof(int));
-
-    enviar_paquete(paquete, *socket);
-    eliminar_paquete(paquete);
+    enviar_proceso_a_ejecutar(socket,pid,quantum);
 
     pthread_mutex_lock(&mutex_cpus_ocup);
     queue_push(cpus_ocupados, socket);
     pthread_mutex_unlock(&mutex_cpus_ocup);
 
-    logear_info("Se ocupo la CPU %d", socket);
+    logear_info("Se ocupo la CPU %d", *socket);
 }
