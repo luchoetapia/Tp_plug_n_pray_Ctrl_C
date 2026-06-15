@@ -16,20 +16,20 @@ char *scripts_basepath;
 int memoria_total = 0;
 int memoria_usada = 0;
 pthread_mutex_t mutex_memoria;
+char* memoria_global = NULL;
 
 t_list* contextos;
 pthread_mutex_t mutex_contextos;
 
+char *puerto;
+char *log_level_str;
+char *segment_max_size;
+char *allocation_strategy;
+char *instruction_delay;
+char *compaction_delay;
+
 int main(int argc, char *argv[])
 {
-    char *puerto;
-    char *log_level_str;
-    char *segment_max_size;
-    char *allocation_strategy;
-    char *instruction_delay;
-    char *compaction_delay;
-    
-
     clientes_conectados = list_create();
     pthread_mutex_init(&mutex_clientes, NULL);
 
@@ -38,6 +38,8 @@ int main(int argc, char *argv[])
 
     programas = list_create();
     pthread_mutex_init(&mutex_programas, NULL);
+
+    memoria_global = malloc(memoria_total);
     pthread_mutex_init(&mutex_memoria, NULL);
 
     contextos = list_create();

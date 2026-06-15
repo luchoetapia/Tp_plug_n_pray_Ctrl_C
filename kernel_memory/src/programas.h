@@ -5,6 +5,7 @@
 #include <commons/collections/list.h>
 #include <utils/protocolo.h>
 #include <commons/log.h>
+#include <string.h>
 
 char *obtener_instruccion(uint32_t pid, int pc);
 t_programa *buscar_programa(uint32_t pid);

@@ -5,6 +5,12 @@
 #include <commons/collections/list.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <utils/protocolo.h>
+
+typedef struct {
+    int socket;
+    t_modulo modulo;
+} t_cliente;
 
 typedef struct {
     uint32_t pid;
@@ -36,16 +42,29 @@ typedef struct {
 
 
 extern t_list* programas;
+extern pthread_mutex_t mutex_programas;
+
 extern t_log *logger;
+
 extern t_list *clientes_conectados;
 extern pthread_mutex_t mutex_clientes;
-extern pthread_mutex_t mutex_programas;
+
 extern char *scripts_basepath;
+extern char *puerto;
+extern char *log_level_str;
+extern char *segment_max_size;
+extern char *allocation_strategy;
+extern char *instruction_delay;
+extern char *compaction_delay;
+
+extern char *memoria_global;
 extern int memoria_total;
 extern int memoria_usada;
 extern pthread_mutex_t mutex_memoria;
+
 extern t_list* contextos;
 extern pthread_mutex_t mutex_contextos;
+
 extern t_list* memory_sticks;
 extern pthread_mutex_t mutex_m_sticks;
 extern uint32_t tope_global_m_sticks;
