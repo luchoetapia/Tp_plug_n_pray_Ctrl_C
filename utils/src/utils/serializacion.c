@@ -274,17 +274,19 @@ t_modulo recibir_modulo(int socket)
     return modulo;
 }
 
-void enviar_info_memory_stick(int socket, char *ip, char *puerto)
+void enviar_info_memory_stick(int socket, char *ip, char *puerto, uint32_t tamanio)
 {
     t_paquete *paquete = crear_paquete(OP_NUEVO_MEMORY_STICK);
 
     agregar_a_paquete(paquete, ip, strlen(ip) + 1);
     agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
-void recibir_info_memory_stick(int socket, char **ip, char **puerto)
+
+void recibir_info_memory_stick(int socket, char **ip, char **puerto, uint32_t *tamanio)
 {
     int size = 0;
     void *buffer = recibir_buffer(&size, socket);
@@ -297,27 +299,28 @@ void recibir_info_memory_stick(int socket, char **ip, char **puerto)
     }
 
     int desplazamiento = 0;
-    int tamanio_ip = 0;
-    int tamanio_puerto = 0;
 
-    memcpy(&tamanio_ip, buffer + desplazamiento, sizeof(int));
+    int tamanio_ip;
+    memcpy(&tamanio_ip, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     *ip = malloc(tamanio_ip);
-    if (*ip != NULL)
-    {
-        memcpy(*ip, buffer + desplazamiento, tamanio_ip);
-    }
+    memcpy(*ip, (char*)buffer + desplazamiento, tamanio_ip);
     desplazamiento += tamanio_ip;
 
-    memcpy(&tamanio_puerto, buffer + desplazamiento, sizeof(int));
+    int tamanio_puerto;
+    memcpy(&tamanio_puerto, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     *puerto = malloc(tamanio_puerto);
-    if (*puerto != NULL)
-    {
-        memcpy(*puerto, buffer + desplazamiento, tamanio_puerto);
-    }
+    memcpy(*puerto, (char*)buffer + desplazamiento, tamanio_puerto);
+    desplazamiento += tamanio_puerto;
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_dato);
 
     free(buffer);
 }
@@ -645,4 +648,12 @@ void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa) {
     memcpy(*syscall_completa, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
+}
+
+void enviar_notificacion_mas_memoria_disponible(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_DISPONIBLE);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
 }

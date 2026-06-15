@@ -15,10 +15,10 @@ t_log *iniciar_logger(t_log_level log_level)
     return logger;
 }
 
-t_config *iniciar_config(void)
+t_config *iniciar_config(char* argumento)
 {
     t_config *nuevo_config;
-    nuevo_config = config_create("./kernel_memory.config");
+    nuevo_config = config_create(argumento); //  ./kernel_memory.config
 
     if (nuevo_config == NULL)
     {

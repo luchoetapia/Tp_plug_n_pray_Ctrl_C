@@ -5,12 +5,15 @@ t_log *logger;
 t_list *clientes_conectados;
 pthread_mutex_t mutex_clientes;
 
+t_list* memory_sticks;
+pthread_mutex_t mutex_m_sticks;
+
 pthread_mutex_t mutex_programas;
 t_list* programas;
 
 char *scripts_basepath;
 
-int memoria_total = 1024 * 1024; // mock
+int memoria_total = 0;
 int memoria_usada = 0;
 pthread_mutex_t mutex_memoria;
 
@@ -30,6 +33,9 @@ int main(int argc, char *argv[])
     clientes_conectados = list_create();
     pthread_mutex_init(&mutex_clientes, NULL);
 
+    memory_sticks = list_create();
+    pthread_mutex_init(&mutex_m_sticks, NULL);
+
     programas = list_create();
     pthread_mutex_init(&mutex_programas, NULL);
     pthread_mutex_init(&mutex_memoria, NULL);
@@ -37,7 +43,7 @@ int main(int argc, char *argv[])
     contextos = list_create();
     pthread_mutex_init(&mutex_contextos, NULL);
 
-    t_config *config = iniciar_config();
+    t_config *config = iniciar_config(argv[1]);
 
     log_level_str = leer_config_basico(config, "LOG_LEVEL");
     t_log_level log_level = obtener_log_level(log_level_str);

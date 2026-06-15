@@ -7,6 +7,7 @@ int main(int argc, char* argv[]){
 
     char* archivo_config = argv[1];
     char* tamanio_string = argv[2];
+    uint32_t tamanio = (uint32_t)strtoul(tamanio_string, NULL, 10);
 
     t_log* logger = log_create("stickLog.log", "STICK", true, LOG_LEVEL_INFO);
     struct_config st_config = leer_configuracion(logger);
@@ -32,7 +33,7 @@ int main(int argc, char* argv[]){
     //cliente envia identificacion
     enviar_identificacion_modulo(conexion_kernel, MODULO_MEMORY_STICK);
     log_info(logger, "Voy a enviar IP=%s PUERTO=%s", st_config.ip_stick, st_config.stick_port);
-    enviar_info_memory_stick(conexion_kernel, st_config.ip_stick, st_config.stick_port); 
+    enviar_info_memory_stick(conexion_kernel, st_config.ip_stick, st_config.stick_port, tamanio); 
     
     while (1) {
         log_info(logger, "a la espera de CPU'S");

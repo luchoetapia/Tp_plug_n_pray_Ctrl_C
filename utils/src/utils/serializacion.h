@@ -24,8 +24,8 @@ void enviar_identificacion_modulo(int socket, t_modulo modulo);
 char* recibir_string(int socket);
 t_modulo recibir_modulo(int socket);
 
-void enviar_info_memory_stick(int socket,char* ip, char* puerto); 
-void recibir_info_memory_stick(int socket, char** ip, char** puerto);
+void enviar_info_memory_stick(int socket,char* ip, char* puerto, uint32_t tamanio); 
+void recibir_info_memory_stick(int socket, char** ip, char** puerto, uint32_t* tamanio);
 
 void enviar_pedido_instruccion(int socket, uint32_t pid, int pc);
 void recibir_pedido_instruccion(int socket, uint32_t *pid, int* pc);

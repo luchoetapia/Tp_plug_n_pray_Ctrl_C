@@ -12,6 +12,28 @@ typedef struct {
     int tamanio_estimado;
 } t_programa;
 
+typedef struct {
+    int id_segmento;
+    uint32_t base;
+    uint32_t limite;
+} t_segmento;
+
+typedef struct {
+    uint32_t pid;
+    t_list* segmentos;
+} t_tabla_segmentos;
+
+typedef struct {
+    uint32_t base;
+    uint32_t tamanio;
+} t_hueco;
+
+typedef struct {
+    int socket;
+    uint32_t tamanio;
+    uint32_t inicio_global;
+} t_memory_stick;
+
 
 extern t_list* programas;
 extern t_log *logger;
@@ -24,6 +46,9 @@ extern int memoria_usada;
 extern pthread_mutex_t mutex_memoria;
 extern t_list* contextos;
 extern pthread_mutex_t mutex_contextos;
+extern t_list* memory_sticks;
+extern pthread_mutex_t mutex_m_sticks;
+extern uint32_t tope_global_m_sticks;
 
 
 #endif //GLOBALES_KERNEL_MEMORY

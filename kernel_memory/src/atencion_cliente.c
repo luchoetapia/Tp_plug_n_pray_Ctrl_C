@@ -46,13 +46,18 @@ void procesar_operacion(int client_df, int op)
     {
         char *ip = NULL;
         char *puerto = NULL;
+        uint32_t tamanio;
 
         // funcion que deserializa primero ip y despues puerto
-        recibir_info_memory_stick(client_df, &ip, &puerto);
+        recibir_info_memory_stick(client_df, &ip, &puerto, &tamanio);
 
         log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
 
-        avisar_cpus_nuevo_memory_stick(ip, puerto);
+        guardar_memory_stick(ip, puerto, tamanio);
+
+        avisar_cpus_nuevo_memory_stick(ip, puerto, tamanio);
+
+        notificar_kernel_scheduler_mem_disp();
 
         free(ip);
         free(puerto);
@@ -205,7 +210,7 @@ t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
     return encontrado;
 }
 
-void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto)
+void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto, uint32_t tamanio)
 {
     pthread_mutex_lock(&mutex_clientes);
 
@@ -228,10 +233,41 @@ void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto)
     for (int i = 0; i < list_size(sockets_cpu); i++)
     {
         int socket = (int)(long)list_get(sockets_cpu, i);
-        enviar_info_memory_stick(socket, ip, puerto);
+        enviar_info_memory_stick(socket, ip, puerto, tamanio);
     }
 
     list_destroy(sockets_cpu);
+}
+
+void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
+{
+    t_memory_stick* stick = malloc(sizeof(t_memory_stick));
+    stick->socket = crear_conexion(ip, puerto);
+    stick->tamanio = tamanio;
+
+    pthread_mutex_lock(&mutex_memoria);
+    uint32_t inicio = memoria_total;
+    memoria_total += tamanio;
+    pthread_mutex_unlock(&mutex_memoria);
+
+    pthread_mutex_lock(&mutex_m_sticks);
+    list_add(memory_sticks, stick);
+    pthread_mutex_unlock(&mutex_m_sticks);
+}
+
+void notificar_kernel_scheduler_mem_disp()
+{
+    pthread_mutex_lock(&mutex_clientes);
+    for (int i = 0; i < list_size(clientes_conectados); i++)
+    {
+        t_cliente *cliente = list_get(clientes_conectados, i);
+
+        if (cliente->modulo == MODULO_KERNEL_SCHEDULER)
+        {
+            enviar_notificacion_mas_memoria_disponible(cliente->socket);
+        }
+    }
+    pthread_mutex_unlock(&mutex_clientes);
 }
 
 t_cliente *identificar_cliente(int client_df)
