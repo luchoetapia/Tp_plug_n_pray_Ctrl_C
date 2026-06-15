@@ -38,6 +38,15 @@ void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     ready_a_exec();
 }
 
+void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* path = syscall->params[0];
+    char* prioridad_string = syscall->params[1];
+    uint32_t prioridad = atoi(prioridad_string);
+
+    nuevo_proceso(path, prioridad);
+    ready_a_exec();
+}
+
 void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
     ready_a_exec();

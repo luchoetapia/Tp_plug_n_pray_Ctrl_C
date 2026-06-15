@@ -14,26 +14,8 @@ void hilo_cpu(int conexion_cpu) {
         }
 
         switch (codigo_operacion) {
-            case OP_CREAR_PROCESO: {
-                char* path = recibir_string(conexion_cpu);
-                logear_info("Recibido pedido para crear proceso: %s", path);
-
-                if (path == NULL) {
-                    logear_error("Error al recibir el path del proceso a crear");
-                    break;
-                }
-
-                pthread_t thread;
-                pthread_create(&thread, NULL, (void*) solicitud_proceso_nuevo, path);
-                pthread_detach(thread);
-                
-                break;
-            }
-            
             //manejo de syscall que manda cpu
             case OP_SYSCALL: {
-                logear_info("SCHEDULER RECIBIO OP_SYSCALL\n");
-
                 uint32_t pid;
                 char* syscall_completa;
 
@@ -44,9 +26,6 @@ void hilo_cpu(int conexion_cpu) {
                     logear_error("No se pudo recibir syscall");
                     break;
                 }
-
-                logear_info("PID recibido: %u", pid);
-                logear_info("Syscall recibida: %s", syscall_completa);
 
                 logear_info("## (%u) - Solicitó syscall: %s",pid, syscall_completa);
 
@@ -63,7 +42,7 @@ void hilo_cpu(int conexion_cpu) {
             }
 
             default: {
-                logear_error("Operacion desconocida recibida del kernel memory");
+                logear_error("Operacion desconocida recibida de CPU");
                 break;
             }
         }
