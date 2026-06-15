@@ -559,8 +559,19 @@ void enviar_contexto(int socket, t_contexto_ejecucion* contexto)
     agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
     agregar_a_paquete(paquete, &(contexto->registros), sizeof(t_registros_cpu));
 
-    enviar_paquete(paquete, socket);
+    int cantidad_segmentos = list_size(contexto->tabla_segmentos);
+    agregar_a_paquete(paquete, &cantidad_segmentos, sizeof(int));
 
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        t_segmento* segmento = list_get(contexto->tabla_segmentos, i);
+
+        agregar_a_paquete(paquete, &(segmento->id_segmento), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(segmento->base), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(segmento->limite), sizeof(uint32_t));
+    }
+
+    enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
@@ -574,16 +585,55 @@ t_contexto_ejecucion* recibir_contexto(int socket)
 
     t_contexto_ejecucion* contexto = malloc(sizeof(t_contexto_ejecucion));
 
+    contexto->tabla_segmentos = list_create();
+
+    // PID
     memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(&(contexto->pid), (char*)buffer + desplazamiento, tamanio);
+    memcpy(&(contexto->pid), (char*)buffer + desplazamiento,tamanio);
     desplazamiento += tamanio;
 
+    // REGISTROS
     memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     memcpy(&(contexto->registros), (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    // CANTIDAD SEGMENTOS
+    int cantidad_segmentos;
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&cantidad_segmentos, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    // SEGMENTOS
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        t_segmento* segmento = malloc(sizeof(t_segmento));
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->id_segmento), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->base), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->limite), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        list_add(contexto->tabla_segmentos, segmento);
+    }
 
     free(buffer);
 

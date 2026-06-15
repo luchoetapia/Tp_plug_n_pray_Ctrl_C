@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <commons/collections/list.h>
 
 t_paquete* crear_paquete(op_code codigo);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);

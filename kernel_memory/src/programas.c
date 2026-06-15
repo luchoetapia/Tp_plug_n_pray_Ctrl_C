@@ -117,9 +117,9 @@ t_contexto_ejecucion *buscar_contexto(uint32_t pid)
 
 void actualizar_contexto(t_contexto_ejecucion *nuevo)
 {
-    pthread_mutex_lock(&mutex_contextos);
-
     t_contexto_ejecucion *viejo = buscar_contexto(nuevo->pid);
+
+    pthread_mutex_lock(&mutex_contextos);
 
     if (viejo != NULL)
     {
@@ -137,8 +137,10 @@ void actualizar_contexto(t_contexto_ejecucion *nuevo)
 t_contexto_ejecucion *crear_contexto_inicial(uint32_t pid)
 {
     t_contexto_ejecucion *contexto = malloc(sizeof(t_contexto_ejecucion));
+
     contexto->pid = pid;
     memset(&contexto->registros, 0, sizeof(t_registros_cpu));
+    contexto->tabla_segmentos = list_create();
 
     return contexto;
 }

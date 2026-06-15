@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <commons/collections/list.h>
 
 // Identifica qué módulo se está conectando.
 typedef enum {
@@ -75,8 +76,15 @@ typedef struct {
 
 
 typedef struct {
+    int id_segmento;
+    uint32_t base;
+    uint32_t limite;
+} t_segmento;
+
+typedef struct {
     uint32_t pid;
     t_registros_cpu registros;
+    t_list* tabla_segmentos;
 } t_contexto_ejecucion;
 
 //tipos de io

@@ -19,17 +19,6 @@ typedef struct {
 } t_programa;
 
 typedef struct {
-    int id_segmento;
-    uint32_t base;
-    uint32_t limite;
-} t_segmento;
-
-typedef struct {
-    uint32_t pid;
-    t_list* segmentos;
-} t_tabla_segmentos;
-
-typedef struct {
     uint32_t base;
     uint32_t tamanio;
 } t_hueco;
