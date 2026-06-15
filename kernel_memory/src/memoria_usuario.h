@@ -1,0 +1,16 @@
+#ifndef MEMORIA_USUARIO_KERNEL_MEMORY
+#define MEMORIA_USUARIO_KERNEL_MEMORY
+
+#include <commons/log.h>
+#include <utils/protocolo.h>
+#include <pthread.h>
+#include <globales.h>
+#include <commons/collections/list.h>
+#include <utils.h>
+
+bool hay_memoria_suficiente(int tamanio);
+void reservar_memoria(int tamanio);
+uint32_t actualizar_memoria(uint32_t tamanio);
+void crear_hueco(uint32_t inicio, uint32_t tamanio);
+
+#endif //MEMORIA_USUARIO_KERNEL_MEMORY

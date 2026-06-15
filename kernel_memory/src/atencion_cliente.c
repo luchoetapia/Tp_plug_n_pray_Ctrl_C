@@ -104,7 +104,7 @@ void procesar_operacion(int client_df, int op)
         recibir_crear_proceso(client_df, &pid, &path);
 
         char path_completo[4096]; // valor arbitrario para no quedarme corto con el path
-        sprintf(path_completo, "%s/%s", scripts_basepath, path);
+        sprintf(path_completo, "%s/%s", config_kmemory->scripts_basepath, path);
 
         t_programa *programa = cargar_programa(pid, path_completo);
 

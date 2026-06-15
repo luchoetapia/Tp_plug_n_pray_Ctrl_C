@@ -58,4 +58,6 @@ uint32_t recibir_pid(int socket);
 
 void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
 void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
+
+void enviar_notificacion_memoria_disponible(int socket);
 #endif

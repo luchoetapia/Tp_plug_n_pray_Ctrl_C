@@ -1,0 +1,57 @@
+#include <memory_sticks.h>
+
+
+void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto, uint32_t tamanio)
+{
+    pthread_mutex_lock(&mutex_clientes);
+
+    // copio los sockets primero
+    t_list *sockets_cpu = list_create();
+
+    for (int i = 0; i < list_size(clientes_conectados); i++)
+    {
+        t_cliente *cliente = list_get(clientes_conectados, i);
+
+        if (cliente->modulo == MODULO_CPU)
+        {
+            list_add(sockets_cpu, (void *)(long)cliente->socket);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_clientes);
+
+    // luego envío fuera del lock
+    for (int i = 0; i < list_size(sockets_cpu); i++)
+    {
+        int socket = (int)(long)list_get(sockets_cpu, i);
+        enviar_info_memory_stick(socket, ip, puerto, tamanio);
+    }
+
+    list_destroy(sockets_cpu);
+}
+
+void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
+{
+    t_memory_stick* stick = malloc(sizeof(t_memory_stick));
+    stick->socket = crear_conexion(ip, puerto);
+    stick->tamanio = tamanio;
+
+    uint32_t inicio = actualizar_memoria(tamanio);
+
+    crear_hueco(inicio, tamanio);
+
+    stick->inicio_global = inicio;
+
+    log_info(logger, "Guardando memory stick de tamaño %d, con inicio en %d", tamanio, inicio);
+
+    pthread_mutex_lock(&mutex_m_sticks);
+    list_add(memory_sticks, stick);
+    pthread_mutex_unlock(&mutex_m_sticks);
+}
+
+void notificar_kernel_scheduler_mem_disp()
+{
+    t_cliente* cliente = buscar_cliente_por_modulo(MODULO_KERNEL_SCHEDULER);
+
+    enviar_notificacion_memoria_disponible(cliente->socket);
+}

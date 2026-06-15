@@ -10,8 +10,14 @@
 #include <commons/collections/list.h>
 #include <programas.h>
 #include <utils.h>
+#include <contextos.h>
+#include <segmentos.h>
+#include <memory_sticks.h>
+#include <memoria_usuario.h>
 
 void* atender_cliente(void* arg);
+void procesar_operacion(int client_df, int op);
 t_cliente *identificar_cliente(int client_df);
+void eliminar_cliente(int client_df);
 
 #endif //ATENCION_CLIENTE_KERNEL_MEMORY

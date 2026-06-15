@@ -700,7 +700,7 @@ void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa) {
     free(buffer);
 }
 
-void enviar_notificacion_mas_memoria_disponible(int socket)
+void enviar_notificacion_memoria_disponible(int socket)
 {
     t_paquete* paquete = crear_paquete(OP_MEM_DISPONIBLE);
 

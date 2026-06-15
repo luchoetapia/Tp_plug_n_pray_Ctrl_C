@@ -11,8 +11,6 @@ pthread_mutex_t mutex_m_sticks;
 pthread_mutex_t mutex_programas;
 t_list* programas;
 
-char *scripts_basepath;
-
 int memoria_total = 0;
 int memoria_usada = 0;
 pthread_mutex_t mutex_memoria;
@@ -21,12 +19,10 @@ char* memoria_global = NULL;
 t_list* contextos;
 pthread_mutex_t mutex_contextos;
 
-char *puerto;
-char *log_level_str;
-char *segment_max_size;
-char *allocation_strategy;
-char *instruction_delay;
-char *compaction_delay;
+t_list* huecos;
+pthread_mutex_t mutex_huecos;
+
+t_config_kernel_memory* config_kmemory;
 
 int main(int argc, char *argv[])
 {
@@ -45,23 +41,27 @@ int main(int argc, char *argv[])
     contextos = list_create();
     pthread_mutex_init(&mutex_contextos, NULL);
 
+    huecos = list_create();
+    pthread_mutex_init(&mutex_huecos, NULL);
+
+    config_kmemory = malloc(sizeof(t_config_kernel_memory));
     t_config *config = iniciar_config(argv[1]);
 
-    log_level_str = leer_config_basico(config, "LOG_LEVEL");
-    t_log_level log_level = obtener_log_level(log_level_str);
+    config_kmemory->log_level = leer_config_basico(config, "LOG_LEVEL");
+    t_log_level log_level = obtener_log_level(config_kmemory->log_level);
     logger = iniciar_logger(log_level);
     log_info(logger, "Logger andando");
 
     leer_config(config, "VALOR_PRUEBA", logger);
 
-    puerto = leer_config(config, "KMEMORY_PORT", logger);
-    segment_max_size = leer_config(config, "SEGMENT_MAX_SIZE", logger);
-    allocation_strategy = leer_config(config, "ALLOCATION_STRATEGY", logger);
-    instruction_delay = leer_config(config, "INSTRUCTION_DELAY", logger);
-    compaction_delay = leer_config(config, "COMPACTION_DELAY", logger);
-    scripts_basepath = leer_config(config, "SCRIPTS_BASEPATH", logger);
+    config_kmemory->puerto = leer_config(config, "KMEMORY_PORT", logger);
+    config_kmemory->segment_max_size = leer_config(config, "SEGMENT_MAX_SIZE", logger);
+    config_kmemory->allocation_strategy = leer_config(config, "ALLOCATION_STRATEGY", logger);
+    config_kmemory->instruction_delay = leer_config(config, "INSTRUCTION_DELAY", logger);
+    config_kmemory->compaction_delay = leer_config(config, "COMPACTION_DELAY", logger);
+    config_kmemory->scripts_basepath = leer_config(config, "SCRIPTS_BASEPATH", logger);
 
-    int server_df = iniciar_servidor(puerto);
+    int server_df = iniciar_servidor(config_kmemory->puerto);
 
     log_info(logger, "Kernel Memory se encuentra levantado esperando clientes");
 

@@ -29,6 +29,15 @@ typedef struct {
     uint32_t inicio_global;
 } t_memory_stick;
 
+typedef struct {
+    char* puerto;
+    char* log_level;
+    char* segment_max_size;
+    char* allocation_strategy;
+    char* instruction_delay;
+    char* compaction_delay;
+    char* scripts_basepath;
+} t_config_kernel_memory;
 
 extern t_list* programas;
 extern pthread_mutex_t mutex_programas;
@@ -38,13 +47,7 @@ extern t_log *logger;
 extern t_list *clientes_conectados;
 extern pthread_mutex_t mutex_clientes;
 
-extern char *scripts_basepath;
-extern char *puerto;
-extern char *log_level_str;
-extern char *segment_max_size;
-extern char *allocation_strategy;
-extern char *instruction_delay;
-extern char *compaction_delay;
+extern t_config_kernel_memory *config_kmemory;
 
 extern char *memoria_global;
 extern int memoria_total;
@@ -57,6 +60,9 @@ extern pthread_mutex_t mutex_contextos;
 extern t_list* memory_sticks;
 extern pthread_mutex_t mutex_m_sticks;
 extern uint32_t tope_global_m_sticks;
+
+extern t_list* huecos;
+extern pthread_mutex_t mutex_huecos;
 
 
 #endif //GLOBALES_KERNEL_MEMORY
