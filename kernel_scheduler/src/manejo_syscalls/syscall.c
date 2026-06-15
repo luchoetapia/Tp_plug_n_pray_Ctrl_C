@@ -14,30 +14,28 @@ void iniciar_dic_syscalls() {
 void* manejo_syscall(void* arg) {
     params_manejo_syscall* params = (params_manejo_syscall*) arg;
     uint32_t pid = params->pid;
+    int socket = params -> socket;
     char* syscall_string = params->syscall_string;
     free(params);
 
     parsed_syscall_t* syscall = crear_syscall(syscall_string);
     syscall_func func = dictionary_get(diccionario_syscalls, syscall -> name);
     
-    if (func != NULL) {
-        func(pid, syscall);
-    } else {
+    if (func != NULL)
+        func(pid, socket, syscall);
+    else
         logear_error("No se encontró la función para la syscall: %s", syscall->name);
-    }
 
     free(syscall_string);
-
     return NULL;
 }
 
-void exit_func(uint32_t pid, parsed_syscall_t* syscall) {
+void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_exit(pid);
     ready_a_exec();
 }
 
-void sleep_func(uint32_t pid, parsed_syscall_t* syscall) {
-    // Llamadas al planificador
+void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
     ready_a_exec();
     
@@ -46,7 +44,7 @@ void sleep_func(uint32_t pid, parsed_syscall_t* syscall) {
     llamar_io_sleep(pid, time);
 }
 
-void stdin_func(uint32_t pid, parsed_syscall_t* syscall) {
+void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
     ready_a_exec();
 
@@ -59,7 +57,7 @@ void stdin_func(uint32_t pid, parsed_syscall_t* syscall) {
     llamar_io_stdin(pid, size, direccion_logica);
 }
 
-void stdout_func(uint32_t pid, parsed_syscall_t* syscall) {
+void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
     ready_a_exec();
 

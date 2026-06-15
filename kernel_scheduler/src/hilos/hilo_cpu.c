@@ -52,6 +52,7 @@ void hilo_cpu(int conexion_cpu) {
 
                 params_manejo_syscall* params = malloc(sizeof(params_manejo_syscall));
                 params -> pid = pid;
+                params -> socket = conexion_cpu;
                 params -> syscall_string = syscall_completa;
 
                 pthread_t pthread;

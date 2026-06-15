@@ -48,7 +48,8 @@ typedef enum {
     OP_TIPO_IO,
     
     OP_ESCRIBIR_DIRECCION,
-    OP_LEER_DIRECCION
+    OP_LEER_DIRECCION,
+    OP_PASO_MUTEX
 } op_code;
 
 typedef struct {

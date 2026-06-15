@@ -22,13 +22,13 @@ void crear_mutex(char* nombre) {
     logear_info("Se creo un nuevo mutex con nombre %s", nombre);
 }
 
-void bloquear_mutex(uint32_t pid, char* nombre) {
+void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
     bool es_mutex_buscado(void* elemento) {
         return strcmp( ((mutex_t*)elemento) -> nombre, nombre ) == 0;
     }
 
     pthread_mutex_lock(&sem_lista_mutex);
-    mutex_t* mutex =list_find(lista_mutex, es_mutex_buscado);
+    mutex_t* mutex = list_find(lista_mutex, es_mutex_buscado);
     pthread_mutex_unlock(&sem_lista_mutex);
 
     if (mutex == NULL) {
@@ -42,11 +42,44 @@ void bloquear_mutex(uint32_t pid, char* nombre) {
         mutex -> valor = 0;
         mutex -> pid_actual = pid;
         logear_info("## (%d) Toma el Mutex %s", pid, nombre);
+
+        paso_mutex(socket_cpu);
     }
 
     else {
-        queue_push(mutex -> cola_espera, &pid);
+        uint32_t* pid_a_guardar = malloc(sizeof(uint32_t));
+        *pid_a_guardar = pid;
+        queue_push(mutex -> cola_espera, pid_a_guardar);
     }
+
+    pthread_mutex_unlock(&(mutex -> sem_mutex));
+}
+
+void liberar_mutex(uint32_t pid, char* nombre) {
+    bool es_mutex_buscado(void* elemento) {
+        return strcmp( ((mutex_t*)elemento) -> nombre, nombre ) == 0;
+    }
+
+    pthread_mutex_lock(&sem_lista_mutex);
+    mutex_t* mutex = list_find(lista_mutex, es_mutex_buscado);
+    pthread_mutex_unlock(&sem_lista_mutex);
+
+    if (mutex == NULL) {
+        logear_error("No se pudo encontrar el mutex %s", nombre);
+        return;
+    }
+
+    pthread_mutex_lock(&(mutex -> sem_mutex));
+
+    if (mutex -> valor == 0 && mutex->pid_actual == pid) {
+        mutex -> valor = 1;
+
+        logear_info("## (%d) Libera el Mutex %s", pid, nombre);
+        siguiente(mutex);
+    }
+
+    else 
+        logear_error("Se intento liberar el mutex %s que no esta bloqueado", nombre);
 
     pthread_mutex_unlock(&(mutex -> sem_mutex));
 }
@@ -57,5 +90,13 @@ void siguiente(mutex_t* mutex) {
 
     mutex -> valor = 0;
     mutex -> pid_actual = *pid_siguiente;
+
+    logear_info("## (%d) Toma el Mutex %s", *pid_siguiente, mutex -> nombre);
 }
 
+void paso_mutex(int socket_cpu) {
+    t_paquete* paquete = crear_paquete(OP_PASO_MUTEX);
+
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+}
