@@ -12,6 +12,7 @@
 #include "manejo_syscalls/manejo_io/sleep.h"
 #include "manejo_syscalls/manejo_io/stdin.h"
 #include "manejo_syscalls/manejo_io/stdout.h"
+#include "manejo_syscalls/mutex/mutex.h"
 
 typedef struct {
     uint32_t pid;
@@ -32,4 +33,8 @@ void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void stdin_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 
+// Mutex
+void crear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
+void bloquear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
+void liberar_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 #endif

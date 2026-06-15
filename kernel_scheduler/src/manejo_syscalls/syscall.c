@@ -9,6 +9,9 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "SLEEP", sleep_func);
     dictionary_put(diccionario_syscalls, "STDIN", stdin_func);
     dictionary_put(diccionario_syscalls, "STDOUT", stdout_func);
+    dictionary_put(diccionario_syscalls, "MUTEX_CREATE", crear_mutex_func);
+    dictionary_put(diccionario_syscalls, "MUTEX_LOCK", bloquear_mutex_func);
+    dictionary_put(diccionario_syscalls, "MUTEX_UNLOCK", liberar_mutex_func);
 }
 
 void* manejo_syscall(void* arg) {
@@ -68,4 +71,19 @@ void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     uint32_t direccion_logica = (uint32_t)strtoul(direccion_logica_param, NULL, 10);
 
     llamar_io_stdout(pid, size, direccion_logica);
+}
+
+void crear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* nombre_mutex = syscall -> params[0];
+    crear_mutex(nombre_mutex);
+}
+
+void bloquear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* nombre_mutex = syscall -> params[0];
+    bloquear_mutex(pid, socket_cpu, nombre_mutex);
+}
+
+void liberar_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* nombre_mutex = syscall -> params[0];
+    liberar_mutex(pid, nombre_mutex);
 }
