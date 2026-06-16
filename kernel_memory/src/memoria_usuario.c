@@ -105,7 +105,14 @@ bool leer_memoria(uint32_t pid, uint32_t direccion_logica, void* destino, uint32
 
         enviar_read_memory_stick(stick->socket, offset_stick, bytes_a_leer);
 
-        void* buffer = recibir_read_memory_stick(stick->socket, bytes_a_leer);
+        int op = recibir_operacion(stick->socket);
+        if(op != OP_MEM_READ_RES)
+        {
+            log_error(logger, "Respuesta inesperada");
+            return false;
+        }
+
+        void* buffer = recibir_respuesta_read_memory_stick(stick->socket, &bytes_a_leer);
 
         memcpy((char*)destino + offset_destino, buffer, bytes_a_leer);
         free(buffer);

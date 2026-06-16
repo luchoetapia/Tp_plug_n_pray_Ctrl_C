@@ -738,27 +738,28 @@ void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_
 void recibir_write_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio, void** datos)
 {
     int size;
-    void* buffer =recibir_buffer(&size, socket);
+    void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return;
     int desplazamiento = 0;
     int tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(offset, buffer + desplazamiento, sizeof(uint32_t));
+    memcpy(offset, (char*)buffer + desplazamiento, tamanio_campo);
     desplazamiento += tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
     desplazamiento += tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     *datos = malloc(*tamanio);
-    memcpy(*datos, buffer + desplazamiento, *tamanio);
+    memcpy(*datos, (char*)buffer + desplazamiento, *tamanio);
 
     free(buffer);
 }
@@ -779,19 +780,20 @@ void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return;
     int desplazamiento = 0;
     int tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(offset, buffer + desplazamiento, sizeof(uint32_t));
+    memcpy(offset, (char*)buffer + desplazamiento, tamanio_campo);
     desplazamiento += tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
 
     free(buffer);
 }
@@ -812,20 +814,21 @@ void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio)
 {
     int size;
     void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return NULL;
     int desplazamiento = 0;
     int tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
     desplazamiento += tamanio_campo;
 
-    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     void* datos = malloc(*tamanio);
-    memcpy(datos, buffer + desplazamiento, *tamanio);
+    memcpy(datos, (char*)buffer + desplazamiento, *tamanio);
 
     free(buffer);
 

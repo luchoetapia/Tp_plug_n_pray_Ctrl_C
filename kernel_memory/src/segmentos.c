@@ -218,7 +218,7 @@ void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
 
 bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamanio, uint32_t* direccion_fisica)
 {
-    uint32_t tam_max_segmento = config_kmemory->segment_max_size;
+    uint32_t tam_max_segmento = (uint32_t)strtoul(config_kmemory->segment_max_size, NULL, 10);
     uint32_t id_segmento = direccion_logica / tam_max_segmento;
     uint32_t desplazamiento = direccion_logica % tam_max_segmento;
 
