@@ -39,6 +39,7 @@ typedef enum {
     OP_IO_STDIN,
     OP_IO_STDOUT,
     OP_MEM_READ,
+    OP_MEM_READ_RES,
     OP_MEM_WRITE,
 
     OP_IO,

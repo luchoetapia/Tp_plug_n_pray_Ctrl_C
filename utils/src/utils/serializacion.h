@@ -36,6 +36,7 @@ char* recibir_instruccion(int socket);
 
 void recibir_buffer_dummy(int socket);
 void enviar_ok(int socket);
+bool recibir_ok(int socket);
 void enviar_error(int socket);
 
 void enviar_crear_proceso(int socket, uint32_t pid, char* path);
@@ -60,4 +61,11 @@ void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
 void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
 
 void enviar_notificacion_memoria_disponible(int socket);
+
+void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_t tamanio);
+void recibir_write_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio, void** datos);
+void enviar_read_memory_stick(int socket, uint32_t offset, uint32_t tamanio);
+void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio);
+void enviar_respuesta_read_memory_stick(int socket, void* datos, uint32_t tamanio);
+void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio);
 #endif

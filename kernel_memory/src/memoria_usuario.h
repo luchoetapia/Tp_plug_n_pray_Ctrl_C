@@ -7,9 +7,12 @@
 #include <globales.h>
 #include <commons/collections/list.h>
 #include <utils.h>
+#include <memory_sticks.h>
 
 bool hay_memoria_suficiente(int tamanio);
 void reservar_memoria(int tamanio);
 uint32_t actualizar_memoria(uint32_t tamanio);
+bool escribir_memoria(uint32_t pid, uint32_t direccion_logica, void* datos, uint32_t tamanio);
+bool leer_memoria(uint32_t pid, uint32_t direccion_logica, void* destino, uint32_t tamanio);
 
 #endif //MEMORIA_USUARIO_KERNEL_MEMORY

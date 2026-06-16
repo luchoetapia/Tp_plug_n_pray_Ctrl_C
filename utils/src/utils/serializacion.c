@@ -410,6 +410,20 @@ void enviar_ok(int socket)
     eliminar_paquete(paquete);
 }
 
+bool recibir_ok(int socket) //para evitar problemas con el malloc y size si éste último es igual a 0
+{
+    int op = recibir_operacion(socket);
+
+    if(op != OP_OK) return false;
+
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    free(buffer);
+
+    return size == 0;
+}
+
 void enviar_error(int socket)
 {
     t_paquete* paquete = crear_paquete(OP_ERROR);
@@ -706,4 +720,114 @@ void enviar_notificacion_memoria_disponible(int socket)
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
+}
+
+void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_WRITE);
+
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
+    agregar_a_paquete(paquete, datos, tamanio);
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void recibir_write_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio, void** datos)
+{
+    int size;
+    void* buffer =recibir_buffer(&size, socket);
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(offset, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *datos = malloc(*tamanio);
+    memcpy(*datos, buffer + desplazamiento, *tamanio);
+
+    free(buffer);
+}
+
+void enviar_read_memory_stick(int socket, uint32_t offset, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_READ);
+
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio,sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(offset, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+
+    free(buffer);
+}
+
+void enviar_respuesta_read_memory_stick(int socket, void* datos, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_READ_RES);
+
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
+    agregar_a_paquete(paquete, datos, tamanio);
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    void* datos = malloc(*tamanio);
+    memcpy(datos, buffer + desplazamiento, *tamanio);
+
+    free(buffer);
+
+    return datos;
 }

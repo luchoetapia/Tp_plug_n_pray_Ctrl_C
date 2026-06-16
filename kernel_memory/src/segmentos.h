@@ -18,5 +18,6 @@ void ordenar_huecos_por_base();
 t_hueco* buscar_hueco_best_fit(uint32_t tamanio);
 t_hueco* buscar_hueco_worst_fit(uint32_t tamanio);
 bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio);
+bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamanio, uint32_t* direccion_fisica);
 
 #endif //SEGMENTOS_KERNEL_MEMORY

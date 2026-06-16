@@ -80,19 +80,21 @@ void procesar_operacion(int client_df, int op)
 
         break;
     }
-    case OP_MEM_WRITE:
+    case OP_ESCRIBIR_DIRECCION:
     {
-        // por ahora no hay lógica
-        recibir_buffer_dummy(client_df);
 
-        enviar_ok(client_df);
+        //recibir pedido de escritura
+
+        //escribir_memoria(pid, direccion_logica, datos, tamanio)
+        
         break;
     }
-    case OP_MEM_READ:
+    case OP_LEER_DIRECCION:
     {
-        recibir_buffer_dummy(client_df);
+        //recibir pedido de lectura 
 
-        enviar_mensaje(client_df, "DUMMY_DATA");
+        //leer_memoria( pid, direccion_logica, destino, tamanio)
+        
         break;
     }
     case OP_CREAR_PROCESO:

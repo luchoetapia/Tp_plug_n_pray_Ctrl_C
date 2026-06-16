@@ -18,5 +18,10 @@
 void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto, uint32_t tamanio);
 void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio);
 void notificar_kernel_scheduler_mem_disp();
+t_memory_stick* buscar_memory_stick(uint32_t direccion_fisica);
+uint32_t obtener_offset_stick(t_memory_stick* stick, uint32_t direccion_fisica);
+uint32_t bytes_hasta_fin_stick(t_memory_stick* stick, uint32_t direccion_fisica);
+t_memory_stick* buscar_siguiente_stick(t_memory_stick* stick_actual);
+
 
 #endif //MEMORY_STICKS_KERNEL_MEMORY

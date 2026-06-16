@@ -215,3 +215,46 @@ void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
 
     log_info(logger, "## PID: %d - Segmento Eliminado %d", pid, id_segmento);
 }
+
+bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamanio, uint32_t* direccion_fisica)
+{
+    uint32_t tam_max_segmento = config_kmemory->segment_max_size;
+    uint32_t id_segmento = direccion_logica / tam_max_segmento;
+    uint32_t desplazamiento = direccion_logica % tam_max_segmento;
+
+    t_contexto_ejecucion* contexto = buscar_contexto(pid);
+
+    if(contexto == NULL)
+    {
+        log_warning(logger, "PID %d sin contexto", pid);
+        return false;
+    }
+
+    bool _mismo_segmento(void* elem)
+    {
+        t_segmento* seg = elem;
+        return seg->id_segmento == id_segmento;
+    }
+
+    pthread_mutex_lock(&mutex_tabla_segmentos);
+
+    t_segmento* segmento = list_find(contexto->tabla_segmentos, _mismo_segmento);
+
+    pthread_mutex_unlock(&mutex_tabla_segmentos);
+
+    if(segmento == NULL)
+    {
+        log_warning(logger, "PID %d - Segmento %d inexistente", pid, id_segmento);
+        return false;
+    }
+
+    if(desplazamiento + tamanio > segmento->limite)
+    {
+        log_warning(logger, "PID %d - SEG_FAULT - Segmento %d", pid, id_segmento);
+        return false;
+    }
+
+    *direccion_fisica = segmento->base + desplazamiento;
+
+    return true;
+}

@@ -55,3 +55,67 @@ void notificar_kernel_scheduler_mem_disp()
 
     enviar_notificacion_memoria_disponible(cliente->socket);
 }
+
+t_memory_stick* buscar_memory_stick(uint32_t direccion_fisica)
+{
+    pthread_mutex_lock(&mutex_m_sticks);
+
+    t_memory_stick* encontrado = NULL;
+
+    for(int i = 0; i < list_size(memory_sticks); i++)
+    {
+        t_memory_stick* stick = list_get(memory_sticks, i);
+
+        uint32_t inicio = stick->inicio_global;
+        uint32_t fin = inicio + stick->tamanio - 1;
+
+        if(direccion_fisica >= inicio &&
+           direccion_fisica <= fin)
+        {
+            encontrado = stick;
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_m_sticks);
+
+    return encontrado;
+}
+
+uint32_t obtener_offset_stick(t_memory_stick* stick, uint32_t direccion_fisica)
+{
+    return direccion_fisica - stick->inicio_global;
+}
+
+uint32_t bytes_hasta_fin_stick(t_memory_stick* stick, uint32_t direccion_fisica)
+{
+    uint32_t offset = direccion_fisica - stick->inicio_global;
+
+    return stick->tamanio - offset;
+}
+
+t_memory_stick* buscar_siguiente_stick(t_memory_stick* stick_actual)
+{
+    pthread_mutex_lock(&mutex_m_sticks);
+
+    t_memory_stick* siguiente = NULL;
+
+    for(int i = 0; i < list_size(memory_sticks); i++)
+    {
+        t_memory_stick* stick = list_get(memory_sticks, i);
+
+        if(stick == stick_actual)
+        {
+            if(i + 1 < list_size(memory_sticks))
+            {
+                siguiente = list_get(memory_sticks, i + 1);
+            }
+
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_m_sticks);
+
+    return siguiente;
+}
