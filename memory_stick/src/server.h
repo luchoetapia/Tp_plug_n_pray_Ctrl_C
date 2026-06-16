@@ -17,11 +17,18 @@ typedef struct
 {
 	char* stick_port;
 	char* ip_stick;
-
+    int memory_delay;
 } struct_config;
+
+extern void* espacio_memoria_real;
+extern t_log* logger;
+extern struct_config st_config;
 
 struct_config leer_configuracion(t_log* logger);
 int init_server(t_log* logger, char* stick_port);
 int establecer_conexion(t_log* logger, int servidor);
+void hilo_cliente_cpu(void* arg);
+void write_fisico(uint32_t offset, void* datos, uint32_t tamanio);
+void* read_fisico(uint32_t offset, uint32_t tamanio);
 
 #endif
