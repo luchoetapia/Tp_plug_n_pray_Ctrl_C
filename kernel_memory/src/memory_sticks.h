@@ -10,6 +10,7 @@
 #include <globales.h>
 #include <commons/collections/list.h>
 #include <memoria_usuario.h>
+#include <segmentos.h>
 #include <utils.h>
 #include <utils/serializacion.h>
 #include <utils/socket.h>

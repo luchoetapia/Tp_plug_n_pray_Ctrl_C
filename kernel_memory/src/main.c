@@ -18,9 +18,13 @@ char* memoria_global = NULL;
 
 t_list* contextos;
 pthread_mutex_t mutex_contextos;
+pthread_mutex_t mutex_tabla_segmentos;
 
 t_list* huecos;
 pthread_mutex_t mutex_huecos;
+
+t_list* segmentos_memoria;
+pthread_mutex_t mutex_segmentos;
 
 t_config_kernel_memory* config_kmemory;
 
@@ -40,9 +44,13 @@ int main(int argc, char *argv[])
 
     contextos = list_create();
     pthread_mutex_init(&mutex_contextos, NULL);
+    pthread_mutex_init(&mutex_tabla_segmentos, NULL);
 
     huecos = list_create();
     pthread_mutex_init(&mutex_huecos, NULL);
+
+    segmentos_memoria = list_create();
+    pthread_mutex_init(&mutex_segmentos, NULL);
 
     config_kmemory = malloc(sizeof(t_config_kernel_memory));
     t_config *config = iniciar_config(argv[1]);

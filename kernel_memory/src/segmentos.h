@@ -9,6 +9,14 @@
 #include <string.h>
 #include <globales.h>
 #include <utils/protocolo.h>
+#include <contextos.h>
 
+void crear_hueco(uint32_t inicio, uint32_t tamanio);
+void eliminar_hueco(t_hueco *hueco);
+void consolidar_huecos();
+void ordenar_huecos_por_base();
+t_hueco* buscar_hueco_best_fit(uint32_t tamanio);
+t_hueco* buscar_hueco_worst_fit(uint32_t tamanio);
+bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio);
 
 #endif //SEGMENTOS_KERNEL_MEMORY

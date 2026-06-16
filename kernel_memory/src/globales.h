@@ -7,6 +7,16 @@
 #include <stdint.h>
 #include <utils/protocolo.h>
 
+
+typedef struct {
+    char* puerto;
+    char* log_level;
+    char* segment_max_size;
+    char* allocation_strategy;
+    char* instruction_delay;
+    char* compaction_delay;
+    char* scripts_basepath;
+} t_config_kernel_memory;
 typedef struct {
     int socket;
     t_modulo modulo;
@@ -30,14 +40,11 @@ typedef struct {
 } t_memory_stick;
 
 typedef struct {
-    char* puerto;
-    char* log_level;
-    char* segment_max_size;
-    char* allocation_strategy;
-    char* instruction_delay;
-    char* compaction_delay;
-    char* scripts_basepath;
-} t_config_kernel_memory;
+    uint32_t pid;
+    uint32_t id_segmento;
+    uint32_t base;
+    uint32_t tamanio;
+} t_segmento_memoria;
 
 extern t_list* programas;
 extern pthread_mutex_t mutex_programas;
@@ -56,6 +63,7 @@ extern pthread_mutex_t mutex_memoria;
 
 extern t_list* contextos;
 extern pthread_mutex_t mutex_contextos;
+extern pthread_mutex_t mutex_tabla_segmentos;
 
 extern t_list* memory_sticks;
 extern pthread_mutex_t mutex_m_sticks;
@@ -63,6 +71,9 @@ extern uint32_t tope_global_m_sticks;
 
 extern t_list* huecos;
 extern pthread_mutex_t mutex_huecos;
+
+extern t_list* segmentos_memoria;
+extern pthread_mutex_t mutex_segmentos;
 
 
 #endif //GLOBALES_KERNEL_MEMORY

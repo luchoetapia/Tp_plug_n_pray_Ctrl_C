@@ -40,15 +40,3 @@ uint32_t actualizar_memoria(uint32_t tamanio)
 
     return inicio;
 }
-
-void crear_hueco(uint32_t inicio, uint32_t tamanio)
-{
-    t_hueco* hueco = malloc(sizeof(t_hueco));
-
-    hueco->base = inicio;
-    hueco->tamanio = tamanio;
-
-    pthread_mutex_lock(&mutex_huecos);
-    list_add(huecos, hueco);
-    pthread_mutex_unlock(&mutex_huecos);
-}
