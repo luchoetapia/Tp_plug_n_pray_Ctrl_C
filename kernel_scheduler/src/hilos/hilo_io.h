@@ -10,6 +10,7 @@
 #include "utils/serializacion.h"
 #include "manejo_syscalls/manejo_io/sleep.h"
 #include "manejo_syscalls/manejo_io/stdin.h"
+#include "manejo_syscalls/manejo_io/stdout.h"
 #include "planificador/planificador.h"
 
 typedef struct info_io {

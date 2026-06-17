@@ -48,7 +48,9 @@ typedef enum {
     OP_TIPO_IO,
     
     OP_ESCRIBIR_DIRECCION,
-    OP_LEER_DIRECCION
+    OP_LEER_DIRECCION,
+    OP_PASO_MUTEX,
+    OP_DESALOJO
 } op_code;
 
 typedef struct {
@@ -79,7 +81,7 @@ typedef struct {
 } t_contexto_ejecucion;
 
 //tipos de io
-typedef enum {
+typedef enum tipo_io {
     IO_STDIN,
     IO_STDOUT,
     IO_SLEEP
