@@ -657,45 +657,34 @@ void enviar_proceso_a_ejecutar(int socket, uint32_t pid, int quantum) {
     eliminar_paquete(paquete);
 }
 
-
-proceso* recibir_proceso_a_ejecutar(int socket) 
-{
-    int size;
-    void* buffer = recibir_buffer(&size, socket);
-
-
-    int desplazamiento = 0;
-    
-    proceso* proc = malloc(sizeof(proceso));
-    
-    int tamanio_pid;
-    int tamanio_quantum;
-
-    
-    memcpy(&tamanio_pid, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-
-    memcpy(&(proc->pid), buffer + desplazamiento, tamanio_pid);
-    desplazamiento += tamanio_pid;
-
-    memcpy(&tamanio_quantum, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-
-   
-    memcpy(&(proc->quantum), buffer + desplazamiento, tamanio_quantum);
-    desplazamiento += tamanio_quantum;
-
-    free(buffer);
-
-    return proc;
-}
-
-
-
-
 void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum) {
     t_paquete* paquete = crear_paquete(OP_FIN_QUANTUM);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &quantum, sizeof(int));
     enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+
+proceso* recibir_proceso(int socket) {
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    if (buffer == NULL) return NULL;
+
+    proceso* proc = malloc(sizeof(proceso));
+    int desplazamiento = 0;
+    int tamanio_leido;
+
+    memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&(proc->pid), buffer + desplazamiento, tamanio_leido);
+    desplazamiento += tamanio_leido;
+
+    memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&(proc->quantum), buffer + desplazamiento, tamanio_leido);
+    desplazamiento += tamanio_leido;
+
+    free(buffer);
+    return proc;
 }

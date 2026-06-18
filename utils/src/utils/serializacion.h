@@ -59,7 +59,7 @@ void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
 void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
 
 void enviar_proceso_a_ejecutar(int socket, uint32_t pid, int quantum);
-proceso* recibir_proceso_a_ejecutar(int socket); 
+proceso* recibir_proceso(int socket); 
 
 void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum);
 

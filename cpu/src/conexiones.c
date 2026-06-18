@@ -95,7 +95,7 @@ void* gestionar_kernel_scheduler(void* args) {
         switch (cod_op) {
             case OP_ENVIAR_PID: {
                 printf("envi de piid");
-                proceso *proceso_recibido = recibir_proceso_a_ejecutar(conexion_kernel_scheduler);
+                proceso *proceso_recibido = recibir_proceso(conexion_kernel_scheduler);
                 pid = proceso_recibido->pid;
                 quantum = proceso_recibido->quantum;
                 log_info(logger_k_s, "Recibido PID %u para ejecutar", pid);
@@ -105,13 +105,18 @@ void* gestionar_kernel_scheduler(void* args) {
                 break;
             }
             case OP_INTERRUPCION: {
-                proceso *proceso_a_interrumpir = recibir_proceso_a_ejecutar(conexion_kernel_scheduler);
+                proceso *proceso_a_interrumpir = recibir_proceso(conexion_kernel_scheduler);
                 uint32_t pid_interrupcion = proceso_a_interrumpir->pid;
                 log_info(logger_k_s, "Recibida señal de interrupción para el PID: %u", pid_interrupcion);
                 if (pid_interrupcion == pid) {
                     log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
                     proceso_en_ejecucion = false;
-                    pid = 0;
+                    t_contexto_ejecucion *contexto_proceso;
+                    contexto_proceso->pid=pid;
+                    contexto_proceso->registros=registros_cpu;
+                    enviar_contexto(conexion_kernel_memory,contexto_proceso);
+                    
+
                 }
                 break;
             }
