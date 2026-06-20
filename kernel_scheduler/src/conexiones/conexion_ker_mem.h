@@ -15,11 +15,19 @@ extern int socket_ker_mem;
 extern pthread_mutex_t mutex_crear_proceso;
 extern sem_t sem_proceso_creado;
 
+// Semaforos syscalls memorias
+extern sem_t sem_mem_alloc;
+extern sem_t sem_mem_free;
+
 void guardar_socket_ker_mem(int socket);
 void guardar_respuesta_creacion(int* res);
 bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path);
 void finalizar_proceso(uint32_t pid);
 void enviar_input_io(int size, uint32_t direccion_logica, char* msg);
 void pedir_output_io(int size, uint32_t direccion_logica);
+void solicitar_mem_alloc(uint32_t id_segmento, int size);
+void solicitar_mem_free(uint32_t id_segmento);
+void respuesta_mem_alloc();
+void respuesta_mem_free();
 
 #endif

@@ -19,14 +19,10 @@ typedef enum {
 typedef enum {
     OP_HANDSHAKE = 1,
     OP_MENSAJE,
-
-    // Checkpoint 1 / conexiones
     OP_IDENTIFICACION_MODULO,
     OP_OK,
     OP_ERROR,
     OP_NUEVO_MEMORY_STICK,
-
-    // Después les van a servir muchísimo
     OP_ENVIAR_PID,
     OP_SYSCALL,
     OP_INTERRUPCION,
@@ -41,17 +37,19 @@ typedef enum {
     OP_MEM_READ,
     OP_MEM_READ_RES,
     OP_MEM_WRITE,
-
+    OP_MEM_ALLOC,
+    OP_MEM_FREE,
     OP_IO,
     OP_IO_FIN,
     OP_PEDIR_INSTRUCCION,
     OP_MEM_CHECK,
     OP_MEM_RESPUESTA,
     OP_TIPO_IO,
-    
     OP_ESCRIBIR_DIRECCION,
     OP_LEER_DIRECCION,
-    OP_MEM_DISPONIBLE
+    OP_MEM_DISPONIBLE,
+    OP_PASO_MUTEX,
+    OP_DESALOJO
 } op_code;
 
 typedef struct {
@@ -89,7 +87,7 @@ typedef struct {
 } t_contexto_ejecucion;
 
 //tipos de io
-typedef enum {
+typedef enum tipo_io {
     IO_STDIN,
     IO_STDOUT,
     IO_SLEEP

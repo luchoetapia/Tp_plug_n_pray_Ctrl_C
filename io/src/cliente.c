@@ -65,11 +65,17 @@ void atender_io(int conexion_kernel, t_log* logger, tipo_io tipo) {
         log_info(logger, "cod_op recibido: %d", cod_op);
 
         switch (cod_op) {
-            case OP_IO:
-                log_info(logger, "Recibi una solicitud de IO");
 
-                ejecutar_io(conexion_kernel, logger, tipo);
+            case OP_IO_SLEEP:
+                ejecutar_sleep(conexion_kernel, logger);
+                break;
 
+            case OP_IO_STDIN:
+                ejecutar_stdin(conexion_kernel, logger);
+                break;
+
+            case OP_IO_STDOUT:
+                ejecutar_stdout(conexion_kernel, logger);
                 break;
 
             case -1:
@@ -81,25 +87,7 @@ void atender_io(int conexion_kernel, t_log* logger, tipo_io tipo) {
                 break;
         }
     }
-}
-void ejecutar_io(int conexion_kernel, t_log* logger, tipo_io tipo) {
-    switch (tipo) {
-        case IO_STDIN:
-            ejecutar_stdin(conexion_kernel, logger);
-            break;
 
-        case IO_STDOUT:
-            ejecutar_stdout(conexion_kernel, logger);
-            break;
-
-        case IO_SLEEP:
-            ejecutar_sleep(conexion_kernel, logger);
-            break;
-
-        default:
-            log_error(logger, "Tipo de IO invalido");
-            break;
-    }
 }
 void ejecutar_stdin(int conexion_kernel, t_log* logger) {
     int size = 0;
@@ -167,14 +155,28 @@ void ejecutar_sleep(int conexion_kernel, t_log* logger) {
         return;
     }
 
-    int tamanio_dato;
+    int desplazamiento = 0;
+
+    int tamanio_pid;
+    uint32_t pid;
+
+    memcpy(&tamanio_pid, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&pid, buffer + desplazamiento, tamanio_pid);
+    desplazamiento += tamanio_pid;
+
+    int tamanio_time;
     int tiempo_ms;
 
-    memcpy(&tamanio_dato, buffer, sizeof(int));
-    memcpy(&tiempo_ms, buffer + sizeof(int), sizeof(int));
+    memcpy(&tamanio_time, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&tiempo_ms, buffer + desplazamiento, tamanio_time);
 
     free(buffer);
 
+    log_info(logger, "SLEEP - pid recibido: %u", pid);
     log_info(logger, "SLEEP - tiempo_ms recibido: %d", tiempo_ms);
 
     usleep(tiempo_ms * 1000);
@@ -182,8 +184,6 @@ void ejecutar_sleep(int conexion_kernel, t_log* logger) {
     log_info(logger, "SLEEP - Finalizado");
 
     t_paquete* paquete = crear_paquete(OP_IO_FIN);
-    enviar_paquete(paquete, conexion_kernel);
-    eliminar_paquete(paquete);
 }
 void enviar_tipo_io(int conexion_kernel, tipo_io tipo){
     t_paquete* paquete = crear_paquete(OP_TIPO_IO);
