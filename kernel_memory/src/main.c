@@ -11,11 +11,6 @@ pthread_mutex_t mutex_m_sticks;
 pthread_mutex_t mutex_programas;
 t_list* programas;
 
-int memoria_total = 0;
-int memoria_usada = 0;
-pthread_mutex_t mutex_memoria;
-char* memoria_global = NULL;
-
 t_list* contextos;
 pthread_mutex_t mutex_contextos;
 pthread_mutex_t mutex_tabla_segmentos;
@@ -38,9 +33,6 @@ int main(int argc, char *argv[])
 
     programas = list_create();
     pthread_mutex_init(&mutex_programas, NULL);
-
-    memoria_global = malloc(memoria_total);
-    pthread_mutex_init(&mutex_memoria, NULL);
 
     contextos = list_create();
     pthread_mutex_init(&mutex_contextos, NULL);

@@ -800,7 +800,7 @@ void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio)
 
 void enviar_respuesta_read_memory_stick(int socket, void* datos, uint32_t tamanio)
 {
-    t_paquete* paquete = crear_paquete(OP_MEM_READ_RES);
+    t_paquete* paquete = crear_paquete(OP_MEM_READ);
 
     agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
     agregar_a_paquete(paquete, datos, tamanio);

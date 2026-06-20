@@ -35,7 +35,6 @@ typedef enum {
     OP_IO_STDIN,
     OP_IO_STDOUT,
     OP_MEM_READ,
-    OP_MEM_READ_RES,
     OP_MEM_WRITE,
     OP_MEM_ALLOC,
     OP_MEM_FREE,
@@ -45,8 +44,6 @@ typedef enum {
     OP_MEM_CHECK,
     OP_MEM_RESPUESTA,
     OP_TIPO_IO,
-    OP_ESCRIBIR_DIRECCION,
-    OP_LEER_DIRECCION,
     OP_MEM_DISPONIBLE,
     OP_PASO_MUTEX,
     OP_DESALOJO

@@ -80,22 +80,88 @@ void procesar_operacion(int client_df, int op)
 
         break;
     }
-    case OP_ESCRIBIR_DIRECCION:
+    case OP_IO_STDIN:
     {
+        /*
+        uint32_t pid, direccion_logica, tamanio;
+        void* datos = NULL;
 
-        //recibir pedido de escritura
+        recibir_stdin(client_df, &pid, &direccion_logica, &datos, &tamanio);
 
-        //escribir_memoria(pid, direccion_logica, datos, tamanio)
-        
+        log_info(logger, "Escribiendo en la dirección logica %d del pid %d", direccion_logica, pid);
+        if(!escribir_memoria(pid, direccion_logica, datos, tamanio))
+        {
+            log_error(logger, "Hubo un error en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
+            free(datos);
+            break;
+        }
+        log_info(logger, "Éxito en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
+
+        enviar_ok(client_df);
+
+        free(datos);
+        */
         break;
     }
-    case OP_LEER_DIRECCION:
+    case OP_IO_STDOUT:
     {
-        //recibir pedido de lectura 
+        /*
+        uint32_t pid, direccion_logica, tamanio;
+        void* destino = NULL;
 
-        //leer_memoria( pid, direccion_logica, destino, tamanio)
-        
+        recibir_stdout(client_df, &pid, &direccion_logica, &tamanio);
+
+        log_info(logger, "Leyendo en la dirección logica %d del pid %d", direccion_logica, pid);
+        if(!leer_memoria(pid, direccion_logica, &destino, tamanio))
+        {
+            log_error(logger, "Hubo un error en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
+            free(destino);
+            break;
+        }
+        log_info(logger, "Éxito en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
+
+        enviar_mensaje(client_df, (char*) destino);
+
+        free(destino);
+        */
         break;
+    }
+    case OP_MEM_ALLOC:
+    {
+        /*
+        uint32_t pid, id_segmento, tamanio;
+
+        recibir_mem_alloc(client_df, &pid, &id_segmento, &tamanio);
+
+        log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
+        if(!crear_segmento(pid, id_segmento, tamanio))
+        {
+            log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
+            break;
+        }
+        
+        enviar_ok(client_df);
+
+        */
+       break;
+    }
+    case OP_MEM_FREE:
+    {
+        /*
+        uint32_t pid, id_segmento;
+
+        recibir_mem_alloc(client_df, &pid, &id_segmento);
+
+        log_info(logger, "Eliminando segmento con id %d del pid %d", id_segmento, pid);
+        if(!eliminar_segmento(pid, id_segmento))
+        {
+            log_info(logger, "Error en la eliminación del segmento con id %d del pid %d", id_segmento, pid);
+            break;
+        }
+        
+        enviar_ok(client_df);
+        */
+       break;
     }
     case OP_CREAR_PROCESO:
     {
@@ -120,7 +186,7 @@ void procesar_operacion(int client_df, int op)
             break;
         }
 
-        if (!hay_memoria_suficiente(programa->tamanio_estimado))
+        if (!hay_memoria_suficiente((uint32_t) programa->tamanio_estimado))
         {
             log_info(logger, "No hay memoria suficiente para el proceso %d. Rechazando creación.", pid);
             enviar_respuesta_memoria(client_df, false);
@@ -128,8 +194,6 @@ void procesar_operacion(int client_df, int op)
             free(path);
             break;
         }
-
-        reservar_memoria(programa->tamanio_estimado);
 
         guardar_programa(programa);
 
@@ -156,7 +220,7 @@ void procesar_operacion(int client_df, int op)
             break;
         }
 
-        bool ok = hay_memoria_suficiente(prog->tamanio_estimado);
+        bool ok = hay_memoria_suficiente((uint32_t) prog->tamanio_estimado);
 
         enviar_respuesta_memoria(client_df, ok);
 

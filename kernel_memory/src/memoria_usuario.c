@@ -1,44 +1,30 @@
 #include <memoria_usuario.h>
 
-bool hay_memoria_suficiente(int tamanio)
+bool hay_memoria_suficiente(uint32_t tamanio)
 {
-    pthread_mutex_lock(&mutex_memoria);
-
-    int libre = memoria_total - memoria_usada;
-    bool alcanza = libre >= tamanio;
-
-    pthread_mutex_unlock(&mutex_memoria);
-
-    return alcanza;
-}
-
-void reservar_memoria(int tamanio)
-{
-    pthread_mutex_lock(&mutex_memoria);
-    memoria_usada += tamanio;
-    pthread_mutex_unlock(&mutex_memoria);
-}
-
-uint32_t actualizar_memoria(uint32_t tamanio)
-{
-    pthread_mutex_lock(&mutex_memoria);
-    uint32_t inicio = memoria_total;
-    memoria_total += tamanio;
-
-    void* nueva_memoria = realloc(memoria_global, memoria_total);
-
-    if(nueva_memoria == NULL)
+    if(memoria_libre() > tamanio && !hay_hueco_suficiente(tamanio))
     {
-        pthread_mutex_unlock(&mutex_memoria);
-        log_error(logger, "Error actualizando la memoria");
+        compactar_memoria();
+        return true;
+    }
+    else return hay_hueco_suficiente(tamanio);
+}
 
-        return -1;
+uint32_t memoria_libre()
+{
+    uint32_t libre = 0;
+
+    pthread_mutex_lock(&mutex_huecos);
+
+    for(int i = 0; i < list_size(huecos); i++)
+    {
+        t_hueco* hueco = list_get(huecos, i);
+        libre += hueco->tamanio;
     }
 
-    memoria_global = nueva_memoria;
-    pthread_mutex_unlock(&mutex_memoria);
+    pthread_mutex_unlock(&mutex_huecos);
 
-    return inicio;
+    return libre;
 }
 
 bool escribir_memoria(uint32_t pid, uint32_t direccion_logica, void* datos, uint32_t tamanio)
@@ -106,7 +92,7 @@ bool leer_memoria(uint32_t pid, uint32_t direccion_logica, void* destino, uint32
         enviar_read_memory_stick(stick->socket, offset_stick, bytes_a_leer);
 
         int op = recibir_operacion(stick->socket);
-        if(op != OP_MEM_READ_RES)
+        if(op != OP_MEM_READ)
         {
             log_error(logger, "Respuesta inesperada");
             return false;

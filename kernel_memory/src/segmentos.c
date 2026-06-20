@@ -60,6 +60,24 @@ void ordenar_huecos_por_base()
     list_sort(huecos, ordenar_por_base);
 }
 
+bool hay_hueco_suficiente(uint32_t tamanio)
+{
+    pthread_mutex_lock(&mutex_huecos);
+    
+    for(int i=0; i < list_size(huecos); i++)
+    {
+        t_hueco* hueco = list_get(huecos, i);
+        if (hueco->tamanio >= tamanio)
+        {
+            return true;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_huecos);
+
+    return false;
+}
+
 t_hueco* buscar_hueco_best_fit(uint32_t tamanio)
 {
     // precondicion: mutex_huecos debe estar tomado
@@ -159,7 +177,7 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     return true;
 }
 
-void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
+bool eliminar_segmento(uint32_t pid, uint32_t id_segmento)
 {
     pthread_mutex_lock(&mutex_segmentos);
 
@@ -177,7 +195,7 @@ void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     if(segmento == NULL)
     {
         log_warning(logger, "Segmento con id %d no encontrado", id_segmento);
-        return;
+        return false;
     }
 
     crear_hueco(segmento->base, segmento->tamanio);
@@ -187,7 +205,7 @@ void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     {
         log_warning(logger, "No se encontró el contexto al intentar eliminar el segmento con id %d", id_segmento);
         free(segmento);
-        return;
+        return false;
     }
 
     pthread_mutex_lock(&mutex_tabla_segmentos);
@@ -207,13 +225,15 @@ void eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     {
         log_warning(logger, "Segmento con id %d no encontrado en tabla de segmentos", id_segmento);
         free(segmento);
-        return;
+        return false;
     }
 
     free(segmento);
     free(segmento_tabla);
 
     log_info(logger, "## PID: %d - Segmento Eliminado %d", pid, id_segmento);
+
+    return true;
 }
 
 bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamanio, uint32_t* direccion_fisica)
@@ -257,4 +277,9 @@ bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamani
     *direccion_fisica = segmento->base + desplazamiento;
 
     return true;
+}
+
+void compactar_memoria()
+{
+    
 }

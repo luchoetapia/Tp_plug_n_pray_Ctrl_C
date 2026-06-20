@@ -56,11 +56,6 @@ extern pthread_mutex_t mutex_clientes;
 
 extern t_config_kernel_memory *config_kmemory;
 
-extern char *memoria_global;
-extern int memoria_total;
-extern int memoria_usada;
-extern pthread_mutex_t mutex_memoria;
-
 extern t_list* contextos;
 extern pthread_mutex_t mutex_contextos;
 extern pthread_mutex_t mutex_tabla_segmentos;
