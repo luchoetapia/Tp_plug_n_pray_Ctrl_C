@@ -18,6 +18,7 @@ typedef struct {
 typedef struct {
     char* ip;
     char* puerto;
+    uint32_t tamanio;
     int socket;
     t_log* logger;
 

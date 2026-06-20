@@ -1,5 +1,23 @@
 #include "conexiones.h"
 
+static void liberar_contexto_local(t_contexto_ejecucion* contexto)
+{
+    if (contexto == NULL) {
+        return;
+    }
+
+    if (contexto->tabla_segmentos != NULL) {
+        void destruir_segmento(void* elem)
+        {
+            free(elem);
+        }
+
+        list_destroy_and_destroy_elements(contexto->tabla_segmentos, destruir_segmento);
+    }
+
+    free(contexto);
+}
+
 void identificarse_con_servidor(int socket, t_log* logger) {
     enviar_identificacion_modulo(socket, MODULO_CPU);
     log_info(logger, "Enviada la identificacion al socket %d", socket);
@@ -19,13 +37,15 @@ void parsear_y_ejecutar(char* instruccion_completa) {
 void* gestionar_memory_stick(void* args) {
     t_memory_stick_conexion* args_stick = (t_memory_stick_conexion*)args;
     log_info(args_stick->logger, "Hilo de Memory Stick iniciado %d", args_stick->socket);
-    free(args_stick);
     return NULL;
 }
 
 void* gestionar_kernel_memory(void* args) {
     t_log* logger_k_m = (t_log*)args;
     log_info(logger_k_m, "Hilo de Kernel Memory Iniciado %d", conexion_kernel_memory);
+    pedido_segment_max_size(conexion_kernel_memory);
+    tam_max_segmento = recibir_segment_max_size(conexion_kernel_memory);
+    log_info(logger_k_m, "Tamaño máximo de segmento recibido: %u bytes", tam_max_segmento);
 
     while (1) {
         int cod_op = recibir_operacion(conexion_kernel_memory);
@@ -38,10 +58,13 @@ void* gestionar_kernel_memory(void* args) {
                 pthread_t hilo_memory_stick;
                 t_memory_stick_conexion* args_memory_stick = malloc(sizeof(t_memory_stick_conexion));
                 args_memory_stick->socket = socket_nuevo_stick;
-                args_memory_stick->ip = ip_stick;
-                args_memory_stick->puerto = puerto_stick;
+                args_memory_stick->ip = strdup(ip_stick);
+                args_memory_stick->puerto = strdup(puerto_stick);
+                args_memory_stick->tamanio = tamanio;
                 args_memory_stick->logger = logger_k_m;
+                pthread_mutex_lock(&mutex_memory_sticks);
                 list_add(memory_sticks, args_memory_stick);
+                pthread_mutex_unlock(&mutex_memory_sticks);
                 pthread_create(&hilo_memory_stick, NULL, gestionar_memory_stick, args_memory_stick);
                 if (socket_nuevo_stick != -1) {
                     log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
@@ -58,6 +81,8 @@ void* gestionar_kernel_memory(void* args) {
             case OP_ACTUALIZAR_CONTEXTO: {
                 t_contexto_ejecucion *contexto = recibir_contexto(conexion_kernel_memory);
                 pthread_mutex_lock(&mutex_ejecucion);
+                liberar_contexto_local(contexto_actual);
+                contexto_actual = contexto;
                 actualizar_regitros(&(contexto->registros));
                 registros_cpu.PC += 1;
                 uint32_t pc_actual = registros_cpu.PC;

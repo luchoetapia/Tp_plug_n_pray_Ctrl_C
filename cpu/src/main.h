@@ -24,8 +24,11 @@
 extern int finalizar;
 extern uint32_t pid;
 extern int quantum;
+extern uint32_t tam_max_segmento;
 extern bool proceso_en_ejecucion;
 extern pthread_mutex_t mutex_ejecucion;
+extern pthread_mutex_t mutex_memory_sticks;
+extern t_contexto_ejecucion* contexto_actual;
 
 extern t_list* memory_sticks;
 

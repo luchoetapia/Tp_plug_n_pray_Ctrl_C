@@ -1,6 +1,8 @@
 #include "instrucciones.h"
 #include "conexiones.h"
 #include "main.h"
+#include "mmu.h"
+#include "memoria_cpu.h"
 
 t_registros_cpu registros_cpu;
 
@@ -154,30 +156,75 @@ void instruccion_SUB(char** parametros) {
 void intruccion_COPY_MEM(char** parametros) {
     char* registro_tamanio = parametros[0];
     
-    void* dir_registro_tamanio = dictionary_get(dic_registros, registro_tamanio);
     void* dir_registro_SI = dictionary_get(dic_registros, "SI");
     void* dir_registro_DI = dictionary_get(dic_registros, "DI");
 
     uint32_t dir_logica_origen = *((uint32_t*) dir_registro_SI);
     uint32_t dir_logica_destino = *((uint32_t*) dir_registro_DI);
+    uint32_t dir_fisica_origen = 0;
+    uint32_t dir_fisica_destino = 0;
+    void* datos_a_copiar = NULL;
 
-    uint32_t bytes_a_copiar;
-    if (registro_32(registro_tamanio)) {
-        bytes_a_copiar = *((uint32_t*) dir_registro_tamanio);
+    
+  
+    
+|   traducir_direccion(dir_logica_origen, &dir_fisica_origen);
+    traducir_direccion(dir_logica_destino, &dir_fisica_destino);
+
+    if(registro_32(registro_tamanio)) {
+        
+        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint32_t));
+        cpu_escribir_memoria(dir_fisica_destino, &datos_a_copiar, sizeof(uint32_t));
+
     } else {
-        bytes_a_copiar = (uint32_t) *((uint8_t*) dir_registro_tamanio);
+        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint8_t));
+        cpu_escribir_memoria(dir_fisica_destino, &datos_a_copiar, sizeof(uint8_t));
     }
+  
+
 
     // esto deberia ser un logger
     printf("COPY_MEM: Origen %u, Destino %u, Bytes: %u\n", dir_logica_origen, dir_logica_destino, bytes_a_copiar);
 }
 
 void instruccion_MOV_IN(char** parametros) {
+
+    char* registro = parametros[0];
+    void* registro_valor = dictionary_get(dic_registros, registro);
+    void* dir_registro_SI = dictionary_get(dic_registros, "SI");
+    void* datos_a_copiar = NULL;
+
+
+    if (registro_32(registro)) {
+                cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint32_t));
+                    *((uint32_t*) registro_valor) = (uint32_t)datos_a_copiar;
+
+
+    } else {
+        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint8_t));
+        *((uint8_t*) registro_valor) = (uint8_t)datos_a_copiar;
+    }
+        
+
+
     // MOV_IN (Registro Datos)
     printf("Ejecutando MOV_IN para %s\n", parametros[0]);
 }
 
 void instruccion_MOV_OUT(char** parametros) {
+    char* registro = parametros[0];
+    void* registro_valor = dictionary_get(dic_registros, registro);
+    void* dir_registro_SI = dictionary_get(dic_registros, "SI");
+
+
+    if (registro_32(registro)) {
+                cpu_escribir_memoria(dir_fisica_origen, (uint32_t*)registro_valor, sizeof(uint32_t));
+
+
+    } else {
+        cpu_escribir_memoria(dir_fisica_origen, (uint8_t*)registro_valor, sizeof(uint8_t));
+    }
+        
     // MOV_OUT (Registro Datos)
     printf("Ejecutando MOV_OUT para %s\n", parametros[0]);
 }
