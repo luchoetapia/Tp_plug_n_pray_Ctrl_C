@@ -56,23 +56,38 @@ void* gestionar_kernel_memory(void* args) {
                 return NULL;
             case OP_ACTUALIZAR_CONTEXTO: {
                 t_contexto_ejecucion *contexto = recibir_contexto(conexion_kernel_memory);
+                pthread_mutex_lock(&mutex_ejecucion);
                 actualizar_regitros(&(contexto->registros));
                 registros_cpu.PC += 1;
-                printf("Valor del PC: %u\n", registros_cpu.PC);
-                enviar_pedido_instruccion(conexion_kernel_memory, pid, registros_cpu.PC);
+                uint32_t pc_actual = registros_cpu.PC;
+                uint32_t pid_actual = pid;
+                pthread_mutex_unlock(&mutex_ejecucion);
+                printf("Valor del PC: %u\n", pc_actual);
+                enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, pc_actual);
                 break;
             }
             case OP_INSTRUCCION: {
                 char* instruccion = recibir_instruccion(conexion_kernel_memory);
-                if (proceso_en_ejecucion) {
-                    if (quantum == -1) parsear_y_ejecutar(instruccion);
-                    else if (quantum >= 1) {
+                pthread_mutex_lock(&mutex_ejecucion);
+                bool debe_ejecutar = proceso_en_ejecucion;
+                int quantum_actual = quantum;
+                uint32_t pid_actual = pid;
+                pthread_mutex_unlock(&mutex_ejecucion);
+                
+                if (debe_ejecutar) {
+                    if (quantum_actual == -1) parsear_y_ejecutar(instruccion);
+                    else if (quantum_actual >= 1) {
                         parsear_y_ejecutar(instruccion);
+                        pthread_mutex_lock(&mutex_ejecucion);
                         quantum--;
                         if (quantum == 0) {
                             printf("LLego a terminn quaantum");
                             proceso_en_ejecucion = false;
+                           
+                            pthread_mutex_unlock(&mutex_ejecucion);
                             enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
+                        } else {
+                            pthread_mutex_unlock(&mutex_ejecucion);
                         }
                     }
                 }
@@ -96,11 +111,14 @@ void* gestionar_kernel_scheduler(void* args) {
             case OP_ENVIAR_PID: {
                 printf("envi de piid");
                 proceso *proceso_recibido = recibir_proceso(conexion_kernel_scheduler);
+                pthread_mutex_lock(&mutex_ejecucion);
                 pid = proceso_recibido->pid;
                 quantum = proceso_recibido->quantum;
-                log_info(logger_k_s, "Recibido PID %u para ejecutar", pid);
                 proceso_en_ejecucion = true;
-                enviar_pedido_contexto(conexion_kernel_memory, pid);
+                uint32_t pid_copy = pid;
+                pthread_mutex_unlock(&mutex_ejecucion);
+                log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_copy);
+                enviar_pedido_contexto(conexion_kernel_memory, pid_copy);
                 free(proceso_recibido);
                 break;
             }
@@ -108,16 +126,13 @@ void* gestionar_kernel_scheduler(void* args) {
                 proceso *proceso_a_interrumpir = recibir_proceso(conexion_kernel_scheduler);
                 uint32_t pid_interrupcion = proceso_a_interrumpir->pid;
                 log_info(logger_k_s, "Recibida señal de interrupción para el PID: %u", pid_interrupcion);
+                pthread_mutex_lock(&mutex_ejecucion);
                 if (pid_interrupcion == pid) {
                     log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
                     proceso_en_ejecucion = false;
-                    t_contexto_ejecucion *contexto_proceso;
-                    contexto_proceso->pid=pid;
-                    contexto_proceso->registros=registros_cpu;
-                    enviar_contexto(conexion_kernel_memory,contexto_proceso);
-                    
-
                 }
+                pthread_mutex_unlock(&mutex_ejecucion);
+                free(proceso_a_interrumpir);
                 break;
             }
             case -1:

@@ -36,7 +36,13 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     int* socket = queue_pop(cpus_disponibles);
     pthread_mutex_unlock(&mutex_cpus_disp);
 
-    enviar_proceso_a_ejecutar(socket,pid,quantum);
+    if (socket == NULL) {
+        logear_error("No se pudo obtener una CPU disponible para PID %u", pid);
+        return;
+    }
+
+    logear_info("Enviando PID %u (quantum %d) a CPU fd %d", pid, quantum, *socket);
+    enviar_proceso_a_ejecutar(*socket, pid, quantum);
 
     pthread_mutex_lock(&mutex_cpus_ocup);
     queue_push(cpus_ocupados, socket);

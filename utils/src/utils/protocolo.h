@@ -52,6 +52,7 @@ typedef enum {
     OP_ESCRIBIR_DIRECCION,
     OP_LEER_DIRECCION,
     OP_FIN_QUANTUM,
+    OP_SEG_FAULT,
     
 } op_code;
 
