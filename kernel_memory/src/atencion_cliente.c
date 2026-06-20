@@ -82,80 +82,78 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_IO_STDIN:
     {
-        /*
-        uint32_t pid, direccion_logica, tamanio;
-        void* datos = NULL;
+        uint32_t pid, direccion_logica;
+        char* datos = NULL;
+        int tamanio;
 
-        recibir_stdin(client_df, &pid, &direccion_logica, &datos, &tamanio);
+        recibir_stdin(client_df, &pid, &tamanio, &direccion_logica, &datos);
 
         log_info(logger, "Escribiendo en la dirección logica %d del pid %d", direccion_logica, pid);
-        if(!escribir_memoria(pid, direccion_logica, datos, tamanio))
+        if(!escribir_memoria(pid, direccion_logica, datos, (uint32_t) tamanio))
         {
             log_error(logger, "Hubo un error en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
             free(datos);
             break;
         }
-        log_info(logger, "Éxito en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
-
-        enviar_ok(client_df);
+        uint32_t direccion_fisica;
+        traducir_direccion(pid, direccion_logica, tamanio, &direccion_fisica);
+        log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
 
         free(datos);
-        */
         break;
     }
     case OP_IO_STDOUT:
     {
-        /*
-        uint32_t pid, direccion_logica, tamanio;
-        char* destino = malloc(tamanio);
+        uint32_t pid, direccion_logica;
+        int tamanio;
 
+        recibir_stdout(client_df, &pid, &tamanio, &direccion_logica);
+
+        char* destino = malloc(tamanio);
         if (destino == NULL)
         {
             log_error(logger, "Error al reservar memoria para char* destino en petición de lectura");
-            free(destino);
             break;
         }
 
-        recibir_stdout(client_df, &pid, &direccion_logica, &tamanio);
-
         log_info(logger, "Leyendo en la dirección logica %d del pid %d", direccion_logica, pid);
-        if(!leer_memoria(pid, direccion_logica, (char*) destino, tamanio))
+        if(!leer_memoria(pid, direccion_logica, destino, (uint32_t) tamanio))
         {
             log_error(logger, "Hubo un error en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
             free(destino);
             break;
         }
-        log_info(logger, "Éxito en la lectura de la dirección logica %d del pid %d, valor leido: %s", direccion_logica, pid, (char*) destino);
+        uint32_t direccion_fisica;
+        traducir_direccion(pid, direccion_logica, tamanio, &direccion_fisica);
+        log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
+
+        // faltaría enviar los datos leidos a alguien
 
         free(destino);
-        */
         break;
     }
     case OP_MEM_ALLOC:
     {
-        /*
-        uint32_t pid, id_segmento, tamanio;
+        uint32_t pid, id_segmento;
+        int tamanio;
 
         recibir_mem_alloc(client_df, &pid, &id_segmento, &tamanio);
 
         log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
-        if(!crear_segmento(pid, id_segmento, tamanio))
+        if(!crear_segmento(pid, id_segmento, (uint32_t) tamanio))
         {
             log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
             break;
         }
-        
-        enviar_ok(client_df);
+        //log de exito en función de crear_segmento()
 
-        */
-       break;
+        break;
     }
     case OP_MEM_FREE:
     {
-        /*
         uint32_t pid, id_segmento;
 
-        recibir_mem_alloc(client_df, &pid, &id_segmento);
+        recibir_mem_free(client_df, &pid, &id_segmento);
 
         log_info(logger, "Eliminando segmento con id %d del pid %d", id_segmento, pid);
         if(!eliminar_segmento(pid, id_segmento))
@@ -163,10 +161,9 @@ void procesar_operacion(int client_df, int op)
             log_info(logger, "Error en la eliminación del segmento con id %d del pid %d", id_segmento, pid);
             break;
         }
-        
-        enviar_ok(client_df);
-        */
-       break;
+        //log de exito en función de eliminar_segmento()
+
+        break;
     }
     case OP_CREAR_PROCESO:
     {

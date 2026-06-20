@@ -10,7 +10,7 @@
 #include "utils/serializacion.h"
 #include "utils/protocolo.h"
 
-void ejecutar_mem_alloc(uint32_t id_segmento, int size, int socket_cpu);
-void ejecutar_mem_free(uint32_t id_segmento, int socket_cpu);
+void ejecutar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size, int socket_cpu);
+void ejecutar_mem_free(uint32_t pid, uint32_t id_segmento, int socket_cpu);
 
 #endif

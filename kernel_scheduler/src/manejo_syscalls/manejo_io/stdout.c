@@ -28,11 +28,11 @@ void agregar_io_stdout(int* socket) {
     logear_info("Se agrego un nuevo IO STDOUT con socket %d", *socket);
 }
 
-void solicitar_msg_km(int size, uint32_t direccion_logica) {
+void solicitar_msg_km(uint32_t pid, int size, uint32_t direccion_logica) {
     // Enviar a KM los datos guardados en memoria
     // Verifica si no hay una solicitud de mensaje pendiente para no pisarse
     pthread_mutex_lock(&mutex_pedir_mensaje);
-    pedir_output_io(size, direccion_logica);
+    pedir_output_io(pid, size, direccion_logica);
 }
 
 void recibir_msg_a_imprimir(char* msg) {
@@ -43,7 +43,7 @@ void recibir_msg_a_imprimir(char* msg) {
 }
 
 void llamar_io_stdout(uint32_t pid, int size, uint32_t direccion_logica) {
-    solicitar_msg_km(size, direccion_logica);
+    solicitar_msg_km(pid, size, direccion_logica);
 
     // Espera a que llegue el mensaje de KM y una IO este disponible
     sem_wait(&sem_mensaje);
