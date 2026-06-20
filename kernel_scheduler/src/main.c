@@ -1,8 +1,10 @@
 #include <main.h>
 
 int main(int argc, char* argv[]) {
-    char* path_config = argv[2];
-    iniciar_logger(path_config);
+    char* path_config = argv[1];
+    iniciar_logger();
+    logear_info("path confi %s", path_config);
+    iniciar_config(path_config);
 
     // Conectarme a KM
     char* port;
@@ -86,7 +88,7 @@ int conexion_ker_mem() {
 
 
 void* iniciar_proceso_0(void* arg) {
-    char* path = (char*) arg
+    char* path = (char*) arg;
 
     if (path == NULL) {
         logear_error("No se encontro el PATH_PROCESO0 en la configuracion");
