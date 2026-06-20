@@ -231,6 +231,12 @@ void procesar_operacion(int client_df, int op)
 
         break;
     }
+    case OP_SEG_MAX_SIZE:
+    {
+        uint32_t tam_max_segmento = (uint32_t)strtoul(config_kmemory->segment_max_size, NULL, 10);
+        enviar_segment_max_size(client_df, tam_max_segmento);
+        break;
+    }
     case OP_CONTEXTO_EJECUCION:
     {
         uint32_t pid;

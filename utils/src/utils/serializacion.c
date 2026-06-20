@@ -850,3 +850,41 @@ void fin_compactacion(int socket)
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
+
+void pedido_segment_max_size(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_SEG_MAX_SIZE);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void enviar_segment_max_size(int socket, uint32_t seg_max_size)
+{
+    t_paquete* paquete = crear_paquete(OP_SEG_MAX_SIZE);
+
+    agregar_a_paquete(paquete, &seg_max_size, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+uint32_t recibir_segment_max_size(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    uint32_t seg_max_size;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&seg_max_size, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+
+    return seg_max_size;
+}

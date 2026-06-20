@@ -48,7 +48,8 @@ typedef enum {
     OP_PASO_MUTEX,
     OP_DESALOJO,
     OP_INIT_COMPACT,
-    OP_END_COMPACT
+    OP_END_COMPACT,
+    OP_SEG_MAX_SIZE
 } op_code;
 
 typedef struct {

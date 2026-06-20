@@ -72,4 +72,8 @@ void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio);
 void comienzo_compactacion(int socket);
 void fin_compactacion(int socket);
 
+void pedido_segment_max_size(int socket);
+void enviar_segment_max_size(int socket, uint32_t seg_max_size);
+uint32_t recibir_segment_max_size(int socket);
+
 #endif
