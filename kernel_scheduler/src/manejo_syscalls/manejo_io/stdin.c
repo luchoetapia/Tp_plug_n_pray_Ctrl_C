@@ -35,7 +35,7 @@ void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica) {
     info_io -> size = size;
     info_io -> direccion_logica = direccion_logica;
 
-    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
 
@@ -47,7 +47,7 @@ void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica) {
     pthread_mutex_unlock(&mutex_socket_stdin_ocup);
 }
 
-void finalizar_io_stdin(int socket_io, char* msg) {
+void finalizar_io_stdin(uint32_t pid, int socket_io, char* msg) {
     bool es_socket_buscado(void* elemento) {
         t_io_ocupada* puntero_elem = (t_io_ocupada*) elemento;
         int* socket = puntero_elem -> socket;
@@ -66,6 +66,6 @@ void finalizar_io_stdin(int socket_io, char* msg) {
     int size = info_io -> size;
     uint32_t direccion_logica = info_io -> direccion_logica;
 
-    enviar_input_io(size, direccion_logica, msg);
+    enviar_input_io(pid, size, direccion_logica, msg);
     free(info_io);
 }

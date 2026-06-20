@@ -43,7 +43,7 @@ void recibir_msg_a_imprimir(char* msg) {
 }
 
 void llamar_io_stdout(uint32_t pid, int size, uint32_t direccion_logica) {
-    solicitar_msg_km(size, direccion_logica);
+    solicitar_msg_km(pid, size, direccion_logica);
 
     // Espera a que llegue el mensaje de KM y una IO este disponible
     sem_wait(&sem_mensaje);

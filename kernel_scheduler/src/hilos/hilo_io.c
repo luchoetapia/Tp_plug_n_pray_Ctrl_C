@@ -71,7 +71,7 @@ void* fin_io(void* arg) {
         char* msg = malloc(size - desplazamiento);
         memcpy(msg, buffer + desplazamiento, size - desplazamiento);
 
-        finalizar_io_stdin(socket, msg);
+        finalizar_io_stdin(pid, socket, msg);
     }
 
     free(buffer);
