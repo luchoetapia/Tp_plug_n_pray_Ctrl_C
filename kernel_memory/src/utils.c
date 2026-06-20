@@ -86,3 +86,116 @@ t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
 
     return encontrado;
 }
+
+void recibir_stdin(int socket, uint32_t* pid, int* size, uint32_t* direccion_logica, char** msg)
+{
+    int buffer_size;
+    void* buffer = recibir_buffer(&buffer_size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(size, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(direccion_logica, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *msg = malloc(tamanio);
+    memcpy(*msg, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}
+
+void recibir_stdout(int socket, uint32_t* pid, int* size, uint32_t* direccion_logica)
+{
+    int buffer_size;
+    void* buffer = recibir_buffer(&buffer_size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(size, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(direccion_logica, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}
+
+void recibir_mem_alloc(int socket, uint32_t* pid, uint32_t* id_segmento, int* size)
+{
+    int buffer_size;
+    void* buffer = recibir_buffer(&buffer_size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(id_segmento, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(size, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}
+
+void recibir_mem_free(int socket, uint32_t* pid, uint32_t* id_segmento)
+{
+    int buffer_size;
+    void* buffer = recibir_buffer(&buffer_size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(id_segmento, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}
