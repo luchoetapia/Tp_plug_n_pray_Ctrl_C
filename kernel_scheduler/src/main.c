@@ -1,7 +1,10 @@
 #include <main.h>
 
 int main(int argc, char* argv[]) {
+    char* path_config = argv[1];
     iniciar_logger();
+    logear_info("path confi %s", path_config);
+    iniciar_config(path_config);
 
     // Conectarme a KM
     char* port;
@@ -28,8 +31,10 @@ int main(int argc, char* argv[]) {
     iniciar_colas_io_stdout();
 
     // Iniciar proceso 0
+    char* path = argv[2];
+
     pthread_t thread_proceso_0;
-    pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
+    pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, path);
     pthread_detach(thread_proceso_0);
 
     logear_info("El kernel scheduler se levanto correctamente en el puerto %s", port);
@@ -64,7 +69,7 @@ int conexion_ker_mem() {
     int conexion = crear_conexion(ip, puerto);
 
     if (conexion < 0) {
-        logear_error("No se pudo conecctar a kernel memory");
+        logear_error("No se pudo conectar a kernel memory");
         return -1;
     }
 
@@ -82,8 +87,8 @@ int conexion_ker_mem() {
 }
 
 
-void* iniciar_proceso_0() {
-    char* path = get_config("PATH_PROCESO0");
+void* iniciar_proceso_0(void* arg) {
+    char* path = (char*) arg;
 
     if (path == NULL) {
         logear_error("No se encontro el PATH_PROCESO0 en la configuracion");
