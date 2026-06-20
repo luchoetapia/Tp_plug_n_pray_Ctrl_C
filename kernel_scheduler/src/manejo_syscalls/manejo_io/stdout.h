@@ -18,7 +18,7 @@ extern pthread_mutex_t mutex_socket_stdout_ocup;
 
 void iniciar_colas_io_stdout();
 void agregar_io_stdout(int* socket);
-void solicitar_msg_km(int size, uint32_t direccion_logica);
+void solicitar_msg_km(uint32_t pid, int size, uint32_t direccion_logica);
 void recibir_msg_a_imprimir(char* msg);
 void llamar_io_stdout(uint32_t pid, int size, uint32_t direccion_logica);
 void finalizar_io_stdout(int socket_io);

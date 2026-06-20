@@ -25,6 +25,6 @@ typedef struct t_io_ocupada {
 void iniciar_colas_io_stdin();
 void agregar_io_stdin(int* socket);
 void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica);
-void finalizar_io_stdin(int socket_io, char* msg);
+void finalizar_io_stdin(uint32_t pid, int socket_io, char* msg);
 
 #endif
