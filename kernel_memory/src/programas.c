@@ -76,76 +76,8 @@ int calcular_tamanio_programa(t_list *instrucciones)
     return total;
 }
 
-bool hay_memoria_suficiente(int tamanio)
-{
-    pthread_mutex_lock(&mutex_memoria);
-
-    int libre = memoria_total - memoria_usada;
-    bool alcanza = libre >= tamanio;
-
-    pthread_mutex_unlock(&mutex_memoria);
-
-    return alcanza;
-}
-
-void reservar_memoria(int tamanio)
-{
-    pthread_mutex_lock(&mutex_memoria);
-    memoria_usada += tamanio;
-    pthread_mutex_unlock(&mutex_memoria);
-}
-
 void destruir_programa(t_programa *programa)
 {
     list_destroy_and_destroy_elements(programa->instrucciones, free);
     free(programa);
-}
-
-t_contexto_ejecucion *buscar_contexto(uint32_t pid)
-{
-    bool _mismo_pid(void *elem)
-    {
-        return ((t_contexto_ejecucion *)elem)->pid == pid;
-    }
-
-    pthread_mutex_lock(&mutex_contextos);
-    t_contexto_ejecucion *ctx = list_find(contextos, _mismo_pid);
-    pthread_mutex_unlock(&mutex_contextos);
-
-    return ctx;
-}
-
-void actualizar_contexto(t_contexto_ejecucion *nuevo)
-{
-    pthread_mutex_lock(&mutex_contextos);
-
-    t_contexto_ejecucion *viejo = buscar_contexto(nuevo->pid);
-
-    if (viejo != NULL)
-    {
-        viejo->registros = nuevo->registros;
-        free(nuevo);
-    }
-    else
-    {
-        list_add(contextos, nuevo);
-    }
-
-    pthread_mutex_unlock(&mutex_contextos);
-}
-
-t_contexto_ejecucion *crear_contexto_inicial(uint32_t pid)
-{
-    t_contexto_ejecucion *contexto = malloc(sizeof(t_contexto_ejecucion));
-    contexto->pid = pid;
-    memset(&contexto->registros, 0, sizeof(t_registros_cpu));
-
-    return contexto;
-}
-
-void guardar_contexto(t_contexto_ejecucion *contexto)
-{
-    pthread_mutex_lock(&mutex_contextos);
-    list_add(contextos, contexto);
-    pthread_mutex_unlock(&mutex_contextos);
 }

@@ -50,3 +50,30 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
 
     logear_info("Se ocupo la CPU %d", *socket);
 }
+
+void liberar_cpu(int* socket) {
+    bool es_socket_buscado(void* elemento) {
+        return *((int*)elemento) == *socket;
+    }
+
+    pthread_mutex_lock(&mutex_cpus_ocup);
+    int* socket_encontrado = list_remove_by_condition(cpus_ocupados, es_socket_buscado);
+    pthread_mutex_unlock(&mutex_cpus_ocup);
+
+    if (socket_encontrado != NULL) {
+        pthread_mutex_lock(&mutex_cpus_disp);
+        queue_push(cpus_disponibles, socket_encontrado);
+        pthread_mutex_unlock(&mutex_cpus_disp);
+
+        sem_post(&sem_cpus_disp);
+        logear_info("Se desalojo la CPU %d", socket_encontrado);
+    }
+}
+
+void desalojo_por_socket(int* socket) {
+    liberar_cpu(socket);
+
+    t_paquete* paquete = crear_paquete(OP_DESALOJO);
+    enviar_paquete(paquete, *socket);
+    eliminar_paquete(paquete);
+}

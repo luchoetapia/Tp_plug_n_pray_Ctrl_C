@@ -23,16 +23,16 @@ void hilo_io(int socket_io) {
                 void* buffer = recibir_buffer(&size, socket_io);
 
                 tipo_io tipo;
-                memcpy(&tipo, buffer, sizeof(tipo_io));
+                memcpy(&tipo, buffer + sizeof(int), sizeof(tipo_io));
                 free(buffer);
 
                 info -> tipo = tipo;
 
                 if (tipo == IO_SLEEP) agregar_io_sleep(&socket_io);
                 else if (tipo == IO_STDIN) agregar_io_stdin(&socket_io);
+                else if (tipo == IO_STDOUT) agregar_io_stdout(&socket_io);
+                else logear_error("No se conoce el tipo de io que se conecto. Tipo recibido: %d", tipo);
 
-                else logear_error("No se conoce el tipo de io que se conecto");
-                
                 break;
             }
 

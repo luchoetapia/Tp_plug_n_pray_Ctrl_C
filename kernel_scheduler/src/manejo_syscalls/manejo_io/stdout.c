@@ -22,7 +22,7 @@ void iniciar_colas_io_stdout() {
 void agregar_io_stdout(int* socket) {
     pthread_mutex_lock(&mutex_socket_stdout_disp);
     queue_push(socket_stdout_disp, socket);
-    pthread_mutex_unlock(&mutex_socket_stdout_ocup);
+    pthread_mutex_unlock(&mutex_socket_stdout_disp);
 
     sem_post(&sem_socket_stdout_disp);
     logear_info("Se agrego un nuevo IO STDOUT con socket %d", *socket);
@@ -51,7 +51,7 @@ void llamar_io_stdout(uint32_t pid, int size, uint32_t direccion_logica) {
 
     pthread_mutex_lock(&mutex_socket_stdout_disp);
     int* socket = queue_pop(socket_stdout_disp);
-    pthread_mutex_unlock(&mutex_socket_stdout_ocup);
+    pthread_mutex_unlock(&mutex_socket_stdout_disp);
 
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
 
@@ -80,7 +80,7 @@ void finalizar_io_stdout(int socket_io) {
 
     pthread_mutex_lock(&mutex_socket_stdout_disp);
     queue_push(socket_stdout_disp, socket);
-    pthread_mutex_unlock(&mutex_socket_stdout_ocup);
+    pthread_mutex_unlock(&mutex_socket_stdout_disp);
 
     // Avisa que hay una IO disponible
     sem_post(&sem_socket_stdout_disp);

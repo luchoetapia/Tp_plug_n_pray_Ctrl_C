@@ -20,5 +20,7 @@ void iniciar_conexiones_cpu();
 void agregar_cpu_nuevo(int* socket);
 bool hay_cpu_disponible();
 void enviar_proceso_a_cpu(uint32_t pid, int quantum);
+void liberar_cpu(int* socket);
+void desalojo_por_socket(int* socket);
 
 #endif

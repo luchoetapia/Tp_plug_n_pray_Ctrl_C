@@ -1,5 +1,6 @@
 
 #include "server.h"
+
 struct_config leer_configuracion(t_log* logger) {
     struct_config st_config; 
     t_config* configuration = config_create("./stick.config");
@@ -15,9 +16,13 @@ struct_config leer_configuracion(t_log* logger) {
     st_config.ip_stick = malloc(17);
     memccpy(st_config.ip_stick, dirIp, 0, 16);
     st_config.ip_stick[16] = '\0';
+
+    st_config.memory_delay = config_get_int_value(configuration, "MEMORY_DELAY");
+    log_info(logger, "Delay de Memoria: %d ms", st_config.memory_delay);
     
 
     log_info(logger, "Puerto: %s", st_config.stick_port);
+    config_destroy(configuration);
 
     return st_config;
 }
@@ -43,4 +48,76 @@ int establecer_conexion(t_log* logger,int servidor){
 
     log_info(logger, "Se conecto un cliente");
     return socket_cliente;
+}
+void write_fisico(uint32_t offset, void* datos, uint32_t tamanio) {
+    // Simular la latencia del hardware antes de tocar el malloc 
+    usleep(st_config.memory_delay * 1000); 
+
+    // Copiar los bytes en la posición exacta del almacenamiento 
+    memcpy(espacio_memoria_real + offset, datos, tamanio);
+
+    // Log mínimo y obligatorio de escritura [cite: 380, 526]
+    log_info(logger, "## Escritura de %d bytes", tamanio);
+}
+void* read_fisico(uint32_t offset, uint32_t tamanio) {
+    // Simular la latencia del hardware 
+    usleep(st_config.memory_delay * 1000);
+
+    void* buffer = malloc(tamanio);
+    if (buffer == NULL) return NULL;
+
+    // Extraer los bytes solicitados 
+    memcpy(buffer, espacio_memoria_real + offset, tamanio);
+
+    // Log mínimo y obligatorio de lectura 
+    log_info(logger, "## Lectura de %d bytes", tamanio);
+
+    return buffer;
+}
+void hilo_cliente_cpu(void* arg) {
+    int socket_cpu = (int)(intptr_t)arg;
+    bool mantener_conexion = true;
+
+    while (mantener_conexion) {
+        int cod_op = recibir_operacion(socket_cpu);
+
+        switch (cod_op) {
+            case OP_IDENTIFICACION_MODULO: {
+                t_modulo modulo = recibir_modulo(socket_cpu); 
+                if (modulo == MODULO_CPU) {
+                    log_info(logger, "## CPU Conectada"); // Log obligatorio [cite: 379, 526]
+                }
+                break;
+            }
+            case OP_MEM_WRITE: {
+                uint32_t offset = 0, tamanio = 0;
+                void* datos = NULL;
+                recibir_write_memory_stick(socket_cpu, &offset, &tamanio, &datos);
+
+                if (datos != NULL) {
+                    write_fisico(offset, datos, tamanio); // Llamada generalizada
+                    enviar_ok(socket_cpu);
+                    free(datos);
+                }
+                break;
+            }
+            case OP_MEM_READ: {
+                uint32_t offset = 0, tamanio = 0;
+                recibir_read_memory_stick(socket_cpu, &offset, &tamanio);
+
+                void* datos_leidos = read_fisico(offset, tamanio); // Llamada generalizada
+                if (datos_leidos != NULL) {
+                    enviar_respuesta_read_memory_stick(socket_cpu, datos_leidos, tamanio);
+                    free(datos_leidos);
+                }
+                break;
+            }
+            case -1:
+            default:
+                log_warning(logger, "Una CPU se desconectó del Memory Stick.");
+                close(socket_cpu);
+                mantener_conexion = false;
+                break;
+        }
+    }
 }

@@ -32,7 +32,8 @@ void* gestionar_kernel_memory(void* args) {
         switch (cod_op) {
             case OP_NUEVO_MEMORY_STICK: {
                 char *ip_stick, *puerto_stick = NULL;
-                recibir_info_memory_stick(conexion_kernel_memory, &ip_stick, &puerto_stick);
+                uint32_t tamanio;
+                recibir_info_memory_stick(conexion_kernel_memory, &ip_stick, &puerto_stick, &tamanio);
                 int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
                 pthread_t hilo_memory_stick;
                 t_memory_stick_conexion* args_memory_stick = malloc(sizeof(t_memory_stick_conexion));

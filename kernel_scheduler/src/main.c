@@ -1,16 +1,14 @@
 #include <main.h>
 
 int main(int argc, char* argv[]) {
+    char* path_config = argv[1];
     iniciar_logger();
-    
+    logear_info("path confi %s", path_config);
+    iniciar_config(path_config);
+
+    // Conectarme a KM
     char* port;
     port = get_config("KERNEL_SCHEDULER_PORT");
-
-    int servidor = iniciar_servidor(port);
-
-    if (servidor < 0) {
-        return 0;
-    }
 
     int socket_ker_mem = conexion_ker_mem();
     if (socket_ker_mem == -1) {
@@ -18,6 +16,13 @@ int main(int argc, char* argv[]) {
     }
 
     guardar_socket_ker_mem(socket_ker_mem);
+
+    // Iniciar servidor y colas de KS
+    int servidor = iniciar_servidor(port);
+    if (servidor < 0) {
+        return 0;
+    }
+
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
     iniciar_dic_syscalls();
@@ -25,8 +30,11 @@ int main(int argc, char* argv[]) {
     iniciar_colas_io_stdin();
     iniciar_colas_io_stdout();
 
+    // Iniciar proceso 0
+    char* path = argv[2];
+
     pthread_t thread_proceso_0;
-    pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, NULL);
+    pthread_create(&thread_proceso_0, NULL, (void*) iniciar_proceso_0, path);
     pthread_detach(thread_proceso_0);
 
     logear_info("El kernel scheduler se levanto correctamente en el puerto %s", port);
@@ -61,7 +69,7 @@ int conexion_ker_mem() {
     int conexion = crear_conexion(ip, puerto);
 
     if (conexion < 0) {
-        logear_error("No se pudo conecctar a kernel memory");
+        logear_error("No se pudo conectar a kernel memory");
         return -1;
     }
 
@@ -79,8 +87,8 @@ int conexion_ker_mem() {
 }
 
 
-void* iniciar_proceso_0() {
-    char* path = get_config("PATH_PROCESO0");
+void* iniciar_proceso_0(void* arg) {
+    char* path = (char*) arg;
 
     if (path == NULL) {
         logear_error("No se encontro el PATH_PROCESO0 en la configuracion");

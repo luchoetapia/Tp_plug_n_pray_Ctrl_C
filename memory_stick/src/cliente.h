@@ -21,7 +21,11 @@ typedef struct {
     char* puerto_kernelMemory;
 } t_config_io;
 
+extern void* espacio_memoria_real;
+extern t_log* logger;
+
 t_config_io leer_configuracion_cliente(t_log* logger);
 int init_cliente(t_log* logger, char* ip_kernelMemory , char* puerto_kernelMemory);
+void hilo_kernel_memory(void* arg);
 
 #endif

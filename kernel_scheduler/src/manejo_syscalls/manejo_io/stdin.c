@@ -17,7 +17,7 @@ void iniciar_colas_io_stdin() {
 void agregar_io_stdin(int* socket) {
     pthread_mutex_lock(&mutex_socket_stdin_disp);
     queue_push(socket_stdin_disp, socket);
-    pthread_mutex_unlock(&mutex_socket_stdin_ocup);
+    pthread_mutex_unlock(&mutex_socket_stdin_disp);
 
     sem_post(&sem_socket_stdin_disp);
     logear_info("Se agrego un nuevo IO STDIN con socket %d", *socket);
@@ -28,7 +28,7 @@ void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica) {
 
     pthread_mutex_lock(&mutex_socket_stdin_disp);
     int* socket = queue_pop(socket_stdin_disp);
-    pthread_mutex_unlock(&mutex_socket_stdin_ocup);
+    pthread_mutex_unlock(&mutex_socket_stdin_disp);
 
     t_io_ocupada* info_io = malloc(sizeof(info_io));
     info_io -> socket = socket;
