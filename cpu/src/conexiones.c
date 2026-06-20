@@ -64,7 +64,8 @@ while (1) {
         switch (cod_op) {
             case OP_NUEVO_MEMORY_STICK:
             char *ip_stick, *puerto_stick = NULL;
-            recibir_info_memory_stick(conexion_kernel_memory,&ip_stick,&puerto_stick);
+            uint32_t tamanio;   // no se usa
+            recibir_info_memory_stick(conexion_kernel_memory,&ip_stick,&puerto_stick,&tamanio);
        
             int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
 

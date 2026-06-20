@@ -46,13 +46,18 @@ void procesar_operacion(int client_df, int op)
     {
         char *ip = NULL;
         char *puerto = NULL;
+        uint32_t tamanio;
 
         // funcion que deserializa primero ip y despues puerto
-        recibir_info_memory_stick(client_df, &ip, &puerto);
+        recibir_info_memory_stick(client_df, &ip, &puerto, &tamanio);
 
         log_info(logger, "M. STICK disponible en IP=%s PUERTO=%s", ip, puerto);
 
-        avisar_cpus_nuevo_memory_stick(ip, puerto);
+        guardar_memory_stick(ip, puerto, tamanio);
+
+        avisar_cpus_nuevo_memory_stick(ip, puerto, tamanio);
+
+        notificar_kernel_scheduler_mem_disp();
 
         free(ip);
         free(puerto);
@@ -75,20 +80,93 @@ void procesar_operacion(int client_df, int op)
 
         break;
     }
-    case OP_MEM_WRITE:
+    case OP_IO_STDIN:
     {
-        // por ahora no hay lógica
-        recibir_buffer_dummy(client_df);
+        /*
+        uint32_t pid, direccion_logica, tamanio;
+        void* datos = NULL;
+
+        recibir_stdin(client_df, &pid, &direccion_logica, &datos, &tamanio);
+
+        log_info(logger, "Escribiendo en la dirección logica %d del pid %d", direccion_logica, pid);
+        if(!escribir_memoria(pid, direccion_logica, datos, tamanio))
+        {
+            log_error(logger, "Hubo un error en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
+            free(datos);
+            break;
+        }
+        log_info(logger, "Éxito en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
 
         enviar_ok(client_df);
+
+        free(datos);
+        */
         break;
     }
-    case OP_MEM_READ:
+    case OP_IO_STDOUT:
     {
-        recibir_buffer_dummy(client_df);
+        /*
+        uint32_t pid, direccion_logica, tamanio;
+        char* destino = malloc(tamanio);
 
-        enviar_mensaje(client_df, "DUMMY_DATA");
+        if (destino == NULL)
+        {
+            log_error(logger, "Error al reservar memoria para char* destino en petición de lectura");
+            free(destino);
+            break;
+        }
+
+        recibir_stdout(client_df, &pid, &direccion_logica, &tamanio);
+
+        log_info(logger, "Leyendo en la dirección logica %d del pid %d", direccion_logica, pid);
+        if(!leer_memoria(pid, direccion_logica, (char*) destino, tamanio))
+        {
+            log_error(logger, "Hubo un error en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
+            free(destino);
+            break;
+        }
+        log_info(logger, "Éxito en la lectura de la dirección logica %d del pid %d, valor leido: %s", direccion_logica, pid, (char*) destino);
+
+        free(destino);
+        */
         break;
+    }
+    case OP_MEM_ALLOC:
+    {
+        /*
+        uint32_t pid, id_segmento, tamanio;
+
+        recibir_mem_alloc(client_df, &pid, &id_segmento, &tamanio);
+
+        log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
+        if(!crear_segmento(pid, id_segmento, tamanio))
+        {
+            log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
+            break;
+        }
+        
+        enviar_ok(client_df);
+
+        */
+       break;
+    }
+    case OP_MEM_FREE:
+    {
+        /*
+        uint32_t pid, id_segmento;
+
+        recibir_mem_alloc(client_df, &pid, &id_segmento);
+
+        log_info(logger, "Eliminando segmento con id %d del pid %d", id_segmento, pid);
+        if(!eliminar_segmento(pid, id_segmento))
+        {
+            log_info(logger, "Error en la eliminación del segmento con id %d del pid %d", id_segmento, pid);
+            break;
+        }
+        
+        enviar_ok(client_df);
+        */
+       break;
     }
     case OP_CREAR_PROCESO:
     {
@@ -99,7 +177,7 @@ void procesar_operacion(int client_df, int op)
         recibir_crear_proceso(client_df, &pid, &path);
 
         char path_completo[4096]; // valor arbitrario para no quedarme corto con el path
-        sprintf(path_completo, "%s/%s", scripts_basepath, path);
+        sprintf(path_completo, "%s/%s", config_kmemory->scripts_basepath, path);
 
         t_programa *programa = cargar_programa(pid, path_completo);
 
@@ -113,7 +191,7 @@ void procesar_operacion(int client_df, int op)
             break;
         }
 
-        if (!hay_memoria_suficiente(programa->tamanio_estimado))
+        if (!hay_memoria_suficiente((uint32_t) programa->tamanio_estimado))
         {
             log_info(logger, "No hay memoria suficiente para el proceso %d. Rechazando creación.", pid);
             enviar_respuesta_memoria(client_df, false);
@@ -121,8 +199,6 @@ void procesar_operacion(int client_df, int op)
             free(path);
             break;
         }
-
-        reservar_memoria(programa->tamanio_estimado);
 
         guardar_programa(programa);
 
@@ -149,10 +225,16 @@ void procesar_operacion(int client_df, int op)
             break;
         }
 
-        bool ok = hay_memoria_suficiente(prog->tamanio_estimado);
+        bool ok = hay_memoria_suficiente((uint32_t) prog->tamanio_estimado);
 
         enviar_respuesta_memoria(client_df, ok);
 
+        break;
+    }
+    case OP_SEG_MAX_SIZE:
+    {
+        uint32_t tam_max_segmento = (uint32_t)strtoul(config_kmemory->segment_max_size, NULL, 10);
+        enviar_segment_max_size(client_df, tam_max_segmento);
         break;
     }
     case OP_CONTEXTO_EJECUCION:
@@ -189,49 +271,6 @@ void procesar_operacion(int client_df, int op)
         log_warning(logger, "Operacion desconocida");
         break;
     }
-}
-
-t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
-{
-    bool _es_del_modulo(void *elem)
-    {
-        return ((t_cliente *)elem)->modulo == modulo;
-    }
-
-    pthread_mutex_lock(&mutex_clientes);
-    t_cliente *encontrado = list_find(clientes_conectados, _es_del_modulo);
-    pthread_mutex_unlock(&mutex_clientes);
-
-    return encontrado;
-}
-
-void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto)
-{
-    pthread_mutex_lock(&mutex_clientes);
-
-    // copio los sockets primero
-    t_list *sockets_cpu = list_create();
-
-    for (int i = 0; i < list_size(clientes_conectados); i++)
-    {
-        t_cliente *cliente = list_get(clientes_conectados, i);
-
-        if (cliente->modulo == MODULO_CPU)
-        {
-            list_add(sockets_cpu, (void *)(long)cliente->socket);
-        }
-    }
-
-    pthread_mutex_unlock(&mutex_clientes);
-
-    // luego envío fuera del lock
-    for (int i = 0; i < list_size(sockets_cpu); i++)
-    {
-        int socket = (int)(long)list_get(sockets_cpu, i);
-        enviar_info_memory_stick(socket, ip, puerto);
-    }
-
-    list_destroy(sockets_cpu);
 }
 
 t_cliente *identificar_cliente(int client_df)

@@ -274,17 +274,19 @@ t_modulo recibir_modulo(int socket)
     return modulo;
 }
 
-void enviar_info_memory_stick(int socket, char *ip, char *puerto)
+void enviar_info_memory_stick(int socket, char *ip, char *puerto, uint32_t tamanio)
 {
     t_paquete *paquete = crear_paquete(OP_NUEVO_MEMORY_STICK);
 
     agregar_a_paquete(paquete, ip, strlen(ip) + 1);
     agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
-void recibir_info_memory_stick(int socket, char **ip, char **puerto)
+
+void recibir_info_memory_stick(int socket, char **ip, char **puerto, uint32_t *tamanio)
 {
     int size = 0;
     void *buffer = recibir_buffer(&size, socket);
@@ -297,27 +299,28 @@ void recibir_info_memory_stick(int socket, char **ip, char **puerto)
     }
 
     int desplazamiento = 0;
-    int tamanio_ip = 0;
-    int tamanio_puerto = 0;
 
-    memcpy(&tamanio_ip, buffer + desplazamiento, sizeof(int));
+    int tamanio_ip;
+    memcpy(&tamanio_ip, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     *ip = malloc(tamanio_ip);
-    if (*ip != NULL)
-    {
-        memcpy(*ip, buffer + desplazamiento, tamanio_ip);
-    }
+    memcpy(*ip, (char*)buffer + desplazamiento, tamanio_ip);
     desplazamiento += tamanio_ip;
 
-    memcpy(&tamanio_puerto, buffer + desplazamiento, sizeof(int));
+    int tamanio_puerto;
+    memcpy(&tamanio_puerto, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     *puerto = malloc(tamanio_puerto);
-    if (*puerto != NULL)
-    {
-        memcpy(*puerto, buffer + desplazamiento, tamanio_puerto);
-    }
+    memcpy(*puerto, (char*)buffer + desplazamiento, tamanio_puerto);
+    desplazamiento += tamanio_puerto;
+
+    int tamanio_dato;
+    memcpy(&tamanio_dato, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_dato);
 
     free(buffer);
 }
@@ -405,6 +408,20 @@ void enviar_ok(int socket)
     enviar_paquete(paquete, socket);
 
     eliminar_paquete(paquete);
+}
+
+bool recibir_ok(int socket) //para evitar problemas con el malloc y size si éste último es igual a 0
+{
+    int op = recibir_operacion(socket);
+
+    if(op != OP_OK) return false;
+
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    free(buffer);
+
+    return size == 0;
 }
 
 void enviar_error(int socket)
@@ -556,8 +573,19 @@ void enviar_contexto(int socket, t_contexto_ejecucion* contexto)
     agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
     agregar_a_paquete(paquete, &(contexto->registros), sizeof(t_registros_cpu));
 
-    enviar_paquete(paquete, socket);
+    int cantidad_segmentos = list_size(contexto->tabla_segmentos);
+    agregar_a_paquete(paquete, &cantidad_segmentos, sizeof(int));
 
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        t_segmento* segmento = list_get(contexto->tabla_segmentos, i);
+
+        agregar_a_paquete(paquete, &(segmento->id_segmento), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(segmento->base), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(segmento->limite), sizeof(uint32_t));
+    }
+
+    enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
@@ -571,16 +599,55 @@ t_contexto_ejecucion* recibir_contexto(int socket)
 
     t_contexto_ejecucion* contexto = malloc(sizeof(t_contexto_ejecucion));
 
+    contexto->tabla_segmentos = list_create();
+
+    // PID
     memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    memcpy(&(contexto->pid), (char*)buffer + desplazamiento, tamanio);
+    memcpy(&(contexto->pid), (char*)buffer + desplazamiento,tamanio);
     desplazamiento += tamanio;
 
+    // REGISTROS
     memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
     memcpy(&(contexto->registros), (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    // CANTIDAD SEGMENTOS
+    int cantidad_segmentos;
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&cantidad_segmentos, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    // SEGMENTOS
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        t_segmento* segmento = malloc(sizeof(t_segmento));
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->id_segmento), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->base), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(&(segmento->limite), (char*)buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        list_add(contexto->tabla_segmentos, segmento);
+    }
 
     free(buffer);
 
@@ -645,4 +712,179 @@ void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa) {
     memcpy(*syscall_completa, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);
+}
+
+void enviar_notificacion_memoria_disponible(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_DISPONIBLE);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_WRITE);
+
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
+    agregar_a_paquete(paquete, datos, tamanio);
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void recibir_write_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio, void** datos)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return;
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(offset, (char*)buffer + desplazamiento, tamanio_campo);
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    *datos = malloc(*tamanio);
+    memcpy(*datos, (char*)buffer + desplazamiento, *tamanio);
+
+    free(buffer);
+}
+
+void enviar_read_memory_stick(int socket, uint32_t offset, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_READ);
+
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio,sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return;
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(offset, (char*)buffer + desplazamiento, tamanio_campo);
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
+
+    free(buffer);
+}
+
+void enviar_respuesta_read_memory_stick(int socket, void* datos, uint32_t tamanio)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_READ);
+
+    agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
+    agregar_a_paquete(paquete, datos, tamanio);
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+}
+
+void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+    if(buffer == NULL) return NULL;
+    int desplazamiento = 0;
+    int tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(tamanio, (char*)buffer + desplazamiento, tamanio_campo);
+    desplazamiento += tamanio_campo;
+
+    memcpy(&tamanio_campo, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    void* datos = malloc(*tamanio);
+    memcpy(datos, (char*)buffer + desplazamiento, *tamanio);
+
+    free(buffer);
+
+    return datos;
+}
+
+void comienzo_compactacion(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_INIT_COMPACT);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void fin_compactacion(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_END_COMPACT);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void pedido_segment_max_size(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_SEG_MAX_SIZE);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void enviar_segment_max_size(int socket, uint32_t seg_max_size)
+{
+    t_paquete* paquete = crear_paquete(OP_SEG_MAX_SIZE);
+
+    agregar_a_paquete(paquete, &seg_max_size, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+uint32_t recibir_segment_max_size(int socket)
+{
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    uint32_t seg_max_size;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    memcpy(&seg_max_size, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+
+    return seg_max_size;
 }

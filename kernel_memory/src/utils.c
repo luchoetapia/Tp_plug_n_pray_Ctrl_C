@@ -15,10 +15,10 @@ t_log *iniciar_logger(t_log_level log_level)
     return logger;
 }
 
-t_config *iniciar_config(void)
+t_config *iniciar_config(char* path)
 {
     t_config *nuevo_config;
-    nuevo_config = config_create("./kernel_memory.config");
+    nuevo_config = config_create(path); //  ./kernel_memory.config
 
     if (nuevo_config == NULL)
     {
@@ -71,4 +71,18 @@ t_log_level obtener_log_level(char *level_str)
         return LOG_LEVEL_ERROR;
 
     return LOG_LEVEL_INFO; // default
+}
+
+t_cliente *buscar_cliente_por_modulo(t_modulo modulo)
+{
+    bool _es_del_modulo(void *elem)
+    {
+        return ((t_cliente *)elem)->modulo == modulo;
+    }
+
+    pthread_mutex_lock(&mutex_clientes);
+    t_cliente *encontrado = list_find(clientes_conectados, _es_del_modulo);
+    pthread_mutex_unlock(&mutex_clientes);
+
+    return encontrado;
 }
