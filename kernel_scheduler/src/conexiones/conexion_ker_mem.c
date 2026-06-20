@@ -6,10 +6,16 @@ int* respuesta_creacion;
 pthread_mutex_t mutex_crear_proceso = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_res_creacion;
 
+// Semaforos syscalls memorias
+sem_t sem_mem_alloc;
+sem_t sem_mem_free;
+
 
 void guardar_socket_ker_mem(int socket) {
     socket_ker_mem = socket;
     sem_init(&sem_res_creacion, 0, 0);
+    sem_init(&sem_mem_alloc, 0, 0);
+    sem_init(&sem_mem_free, 0, 0);
 }
 
 void guardar_respuesta_creacion(int* res) {
@@ -40,6 +46,7 @@ void finalizar_proceso(uint32_t pid) {
 
 void enviar_input_io(int size, uint32_t direccion_logica, char* msg) {
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    
     agregar_a_paquete(paquete, &size, sizeof(int));
     agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
     agregar_a_paquete(paquete, msg, strlen(msg) + 1);
@@ -57,3 +64,33 @@ void pedir_output_io(int size, uint32_t direccion_logica) {
     enviar_paquete(paquete, socket_ker_mem);
     eliminar_paquete(paquete);
 }
+
+void solicitar_mem_alloc(uint32_t id_segmento, int size) {
+    t_paquete* paquete = crear_paquete(OP_MEM_ALLOC);
+
+    agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &size, sizeof(int));
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+
+    // Espera que llegue una respuesta para seguir
+    sem_wait(&sem_mem_alloc);
+}
+
+void solicitar_mem_free(uint32_t id_segmento) {
+    t_paquete* paquete = crear_paquete(OP_MEM_FREE);
+
+    agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+
+    // Espera que llegue una respuesta para seguir
+    sem_wait(&sem_mem_free);
+}
+
+// Libera el semaforo cuando la memoria responde
+void respuesta_mem_alloc() { sem_post(&sem_mem_alloc); }
+void respuesta_mem_free() { sem_post(&sem_mem_free); }
+    

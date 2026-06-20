@@ -31,6 +31,14 @@ void* hilo_ker_mem(void* arg) {
                 pthread_detach(pthread);
             }
 
+            case OP_MEM_ALLOC: {
+                respuesta_mem_alloc();
+            }
+
+            case OP_MEM_FREE: {
+                respuesta_mem_free();
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;

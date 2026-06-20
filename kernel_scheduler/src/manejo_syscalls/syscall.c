@@ -96,3 +96,7 @@ void liberar_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall)
     char* nombre_mutex = syscall -> params[0];
     liberar_mutex(pid, nombre_mutex);
 }
+
+void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t syscall) {
+    
+}
