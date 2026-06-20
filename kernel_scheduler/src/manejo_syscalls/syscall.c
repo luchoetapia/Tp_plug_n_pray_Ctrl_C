@@ -106,12 +106,12 @@ void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
     int size = atoi(size_param);
 
-    ejecutar_mem_alloc(id_segmento, size, socket_cpu);
+    ejecutar_mem_alloc(pid, id_segmento, size, socket_cpu);
 }
 
 void mem_free_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     char* id_segmento_param = syscall -> params[0];
     uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
 
-    ejecutar_mem_free(id_segmento, socket_cpu);
+    ejecutar_mem_free(pid, id_segmento, socket_cpu);
 }

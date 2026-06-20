@@ -67,9 +67,10 @@ void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica) {
     eliminar_paquete(paquete);
 }
 
-void solicitar_mem_alloc(uint32_t id_segmento, int size) {
+void solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
     t_paquete* paquete = crear_paquete(OP_MEM_ALLOC);
 
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
 
@@ -80,9 +81,10 @@ void solicitar_mem_alloc(uint32_t id_segmento, int size) {
     sem_wait(&sem_mem_alloc);
 }
 
-void solicitar_mem_free(uint32_t id_segmento) {
+void solicitar_mem_free(uint32_t pid, uint32_t id_segmento) {
     t_paquete* paquete = crear_paquete(OP_MEM_FREE);
 
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
 
     enviar_paquete(paquete, socket_ker_mem);
