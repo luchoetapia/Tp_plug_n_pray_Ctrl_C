@@ -12,6 +12,8 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "MUTEX_CREATE", crear_mutex_func);
     dictionary_put(diccionario_syscalls, "MUTEX_LOCK", bloquear_mutex_func);
     dictionary_put(diccionario_syscalls, "MUTEX_UNLOCK", liberar_mutex_func);
+    dictionary_put(diccionario_syscalls, "MEM_ALLOC", mem_alloc_func);
+    dictionary_put(diccionario_syscalls, "MEM_FREE", mem_free_func);
 }
 
 void* manejo_syscall(void* arg) {
@@ -97,6 +99,19 @@ void liberar_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall)
     liberar_mutex(pid, nombre_mutex);
 }
 
-void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t syscall) {
-    
+void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* id_segmento_param = syscall -> params[0];
+    char* size_param = syscall -> params[1];
+
+    uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
+    int size = atoi(size_param);
+
+    ejecutar_mem_alloc(id_segmento, size, socket_cpu);
+}
+
+void mem_free_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    char* id_segmento_param = syscall -> params[0];
+    uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
+
+    ejecutar_mem_free(id_segmento, socket_cpu);
 }

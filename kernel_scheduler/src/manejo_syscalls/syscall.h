@@ -13,6 +13,7 @@
 #include "manejo_syscalls/manejo_io/stdin.h"
 #include "manejo_syscalls/manejo_io/stdout.h"
 #include "manejo_syscalls/mutex/mutex.h"
+#include "manejo_syscalls/mem_syscalls/mem_syscalls.h"
 
 typedef struct {
     uint32_t pid;
@@ -38,4 +39,8 @@ void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void crear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void bloquear_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void liberar_mutex_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
+
+// Memoria
+void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
+void mem_free_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 #endif
