@@ -834,3 +834,19 @@ void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio)
 
     return datos;
 }
+
+void comienzo_compactacion(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_INIT_COMPACT);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+void fin_compactacion(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_END_COMPACT);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}

@@ -70,5 +70,7 @@ extern pthread_mutex_t mutex_huecos;
 extern t_list* segmentos_memoria;
 extern pthread_mutex_t mutex_segmentos;
 
+extern pthread_mutex_t mutex_memoria;
+
 
 #endif //GLOBALES_KERNEL_MEMORY

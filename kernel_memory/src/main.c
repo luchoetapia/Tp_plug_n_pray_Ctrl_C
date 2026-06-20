@@ -7,6 +7,7 @@ pthread_mutex_t mutex_clientes;
 
 t_list* memory_sticks;
 pthread_mutex_t mutex_m_sticks;
+uint32_t tope_global_m_sticks;
 
 pthread_mutex_t mutex_programas;
 t_list* programas;
@@ -21,6 +22,8 @@ pthread_mutex_t mutex_huecos;
 t_list* segmentos_memoria;
 pthread_mutex_t mutex_segmentos;
 
+pthread_mutex_t mutex_memoria;
+
 t_config_kernel_memory* config_kmemory;
 
 int main(int argc, char *argv[])
@@ -30,6 +33,7 @@ int main(int argc, char *argv[])
 
     memory_sticks = list_create();
     pthread_mutex_init(&mutex_m_sticks, NULL);
+    tope_global_m_sticks = 0;
 
     programas = list_create();
     pthread_mutex_init(&mutex_programas, NULL);
@@ -43,6 +47,9 @@ int main(int argc, char *argv[])
 
     segmentos_memoria = list_create();
     pthread_mutex_init(&mutex_segmentos, NULL);
+
+    pthread_mutex_init(&mutex_memoria, NULL);
+
 
     config_kmemory = malloc(sizeof(t_config_kernel_memory));
     t_config *config = iniciar_config(argv[1]);
@@ -80,27 +87,5 @@ int main(int argc, char *argv[])
         pthread_detach(hilo);
     }
 
-    terminar_servidor(server_df, logger, config);
-
     return EXIT_SUCCESS;
-}
-
-void terminar_servidor(int server_df, t_log *logger, t_config *config)
-{
-    pthread_mutex_lock(&mutex_clientes);
-
-    void _destroy_cliente(void *elem)
-    {
-        free(elem);
-    }
-
-    list_destroy_and_destroy_elements(clientes_conectados, _destroy_cliente);
-
-    pthread_mutex_unlock(&mutex_clientes);
-
-    pthread_mutex_destroy(&mutex_clientes);
-
-    close(server_df);
-    log_destroy(logger);
-    config_destroy(config);
 }

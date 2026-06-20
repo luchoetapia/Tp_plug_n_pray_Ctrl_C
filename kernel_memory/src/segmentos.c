@@ -69,6 +69,7 @@ bool hay_hueco_suficiente(uint32_t tamanio)
         t_hueco* hueco = list_get(huecos, i);
         if (hueco->tamanio >= tamanio)
         {
+            pthread_mutex_unlock(&mutex_huecos);
             return true;
         }
     }
@@ -117,6 +118,7 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     t_contexto_ejecucion* contexto = buscar_contexto(pid);
     if(contexto == NULL) return false;
 
+    pthread_mutex_lock(&mutex_memoria);
     pthread_mutex_lock(&mutex_huecos);
 
     t_hueco *hueco;
@@ -126,6 +128,7 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     else 
     {
         log_error(logger, "Estrategia de asignación no reconocida: %s", config_kmemory->allocation_strategy);
+        pthread_mutex_unlock(&mutex_memoria);
         pthread_mutex_unlock(&mutex_huecos);
         return EXIT_FAILURE;
     }
@@ -133,6 +136,7 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     if(hueco == NULL)
     {
         log_warning(logger, "No se pudo encontrar un hueco de tamaño: %d", tamanio);
+        pthread_mutex_unlock(&mutex_memoria);
         pthread_mutex_unlock(&mutex_huecos);
         return false;
     }
@@ -174,11 +178,14 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     pthread_mutex_unlock(&mutex_tabla_segmentos);
 
     log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tamanio);
+
+    pthread_mutex_unlock(&mutex_memoria);
     return true;
 }
 
 bool eliminar_segmento(uint32_t pid, uint32_t id_segmento)
 {
+    pthread_mutex_lock(&mutex_memoria);
     pthread_mutex_lock(&mutex_segmentos);
 
     bool _mismo_segmento(void* elem)
@@ -195,6 +202,7 @@ bool eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     if(segmento == NULL)
     {
         log_warning(logger, "Segmento con id %d no encontrado", id_segmento);
+        pthread_mutex_unlock(&mutex_memoria);
         return false;
     }
 
@@ -204,6 +212,7 @@ bool eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     if(contexto == NULL)
     {
         log_warning(logger, "No se encontró el contexto al intentar eliminar el segmento con id %d", id_segmento);
+        pthread_mutex_unlock(&mutex_memoria);
         free(segmento);
         return false;
     }
@@ -224,12 +233,15 @@ bool eliminar_segmento(uint32_t pid, uint32_t id_segmento)
     if(segmento_tabla == NULL)
     {
         log_warning(logger, "Segmento con id %d no encontrado en tabla de segmentos", id_segmento);
+        pthread_mutex_unlock(&mutex_memoria);
         free(segmento);
         return false;
     }
 
     free(segmento);
     free(segmento_tabla);
+
+    pthread_mutex_unlock(&mutex_memoria);
 
     log_info(logger, "## PID: %d - Segmento Eliminado %d", pid, id_segmento);
 
@@ -279,7 +291,131 @@ bool traducir_direccion(uint32_t pid, uint32_t direccion_logica, uint32_t tamani
     return true;
 }
 
-void compactar_memoria()
+bool compactar_memoria()
 {
-    
+    pthread_mutex_lock(&mutex_memoria);
+
+    log_info(logger, "Comenzando compactación");
+    t_cliente* kernel_s = buscar_cliente_por_modulo(MODULO_KERNEL_SCHEDULER);
+    comienzo_compactacion(kernel_s->socket);
+
+    if(!recibir_ok(kernel_s->socket))
+        {
+            log_error(logger, "Error avisando compactación a Kernel Scheduler");
+            pthread_mutex_unlock(&mutex_memoria);
+            return false;
+        }
+
+    pthread_mutex_lock(&mutex_segmentos);
+
+    ordenar_segmentos_por_base();
+
+    uint32_t proxima_base_libre = 0;
+
+    for(int i = 0; i < list_size(segmentos_memoria); i++)
+    {
+        t_segmento_memoria* segmento = list_get(segmentos_memoria, i);
+
+        if(segmento->base != proxima_base_libre)
+        {
+            if(!mover_segmento(segmento, proxima_base_libre))
+            {
+                pthread_mutex_unlock(&mutex_segmentos);
+                pthread_mutex_unlock(&mutex_memoria);
+                return false;
+            }
+
+            segmento->base = proxima_base_libre;
+
+            if(!actualizar_base_segmento(segmento))
+            {
+                pthread_mutex_unlock(&mutex_segmentos);
+                pthread_mutex_unlock(&mutex_memoria);
+                return false;
+            }
+        }
+
+        proxima_base_libre += segmento->tamanio;
+    }
+
+    pthread_mutex_unlock(&mutex_segmentos);
+
+    pthread_mutex_lock(&mutex_huecos);
+
+    list_clean_and_destroy_elements(huecos, free);
+
+    t_hueco* hueco = malloc(sizeof(t_hueco));
+
+    uint32_t memoria_tot = memoria_total();
+
+    hueco->base = proxima_base_libre;
+    hueco->tamanio = memoria_tot - proxima_base_libre;
+
+    list_add(huecos, hueco);
+
+    pthread_mutex_unlock(&mutex_huecos);
+
+    fin_compactacion(kernel_s->socket);
+    log_info(logger, "Compactación exitosa");
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    return true;
+}
+
+void ordenar_segmentos_por_base()
+{
+    bool ordenar_por_base(void* a, void* b)
+    {
+        return ((t_segmento_memoria*)a)->base < ((t_segmento_memoria*)b)->base;
+    }
+
+    list_sort(segmentos_memoria, ordenar_por_base);
+}
+
+bool mover_segmento(t_segmento_memoria* segmento, uint32_t nueva_base)
+{
+    void* destino = malloc(segmento->tamanio);
+
+    if(destino == NULL) return false;
+
+    if(!leer_memoria_fisica(segmento->base, destino, segmento->tamanio))
+    {
+        free(destino);
+        return false;
+    }
+
+    if(!escribir_memoria_fisica(nueva_base, destino, segmento->tamanio))
+    {
+        free(destino);
+        return false;
+    }
+
+    free(destino);
+
+    return true;
+}
+
+bool actualizar_base_segmento(t_segmento_memoria* segmento)
+{
+    t_contexto_ejecucion* contexto = buscar_contexto(segmento->pid);
+
+    if(contexto == NULL) return false;
+
+    bool mismo_segmento(void* elem)
+    {
+        t_segmento* seg = elem;
+
+        return seg->id_segmento == segmento->id_segmento;
+    }
+
+    pthread_mutex_lock(&mutex_tabla_segmentos);
+
+    t_segmento* seg = list_find(contexto->tabla_segmentos, mismo_segmento);
+
+    if(seg != NULL) seg->base = segmento->base;
+
+    pthread_mutex_unlock(&mutex_tabla_segmentos);
+
+    return true;
 }

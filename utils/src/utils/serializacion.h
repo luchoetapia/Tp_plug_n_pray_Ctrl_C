@@ -68,4 +68,8 @@ void enviar_read_memory_stick(int socket, uint32_t offset, uint32_t tamanio);
 void recibir_read_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio);
 void enviar_respuesta_read_memory_stick(int socket, void* datos, uint32_t tamanio);
 void* recibir_respuesta_read_memory_stick(int socket, uint32_t* tamanio);
+
+void comienzo_compactacion(int socket);
+void fin_compactacion(int socket);
+
 #endif

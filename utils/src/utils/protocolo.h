@@ -46,7 +46,9 @@ typedef enum {
     OP_TIPO_IO,
     OP_MEM_DISPONIBLE,
     OP_PASO_MUTEX,
-    OP_DESALOJO
+    OP_DESALOJO,
+    OP_INIT_COMPACT,
+    OP_END_COMPACT
 } op_code;
 
 typedef struct {

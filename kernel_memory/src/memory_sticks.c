@@ -36,15 +36,17 @@ void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
     stick->socket = crear_conexion(ip, puerto);
     stick->tamanio = tamanio;
 
-    uint32_t inicio = actualizar_memoria(tamanio);
+    pthread_mutex_lock(&mutex_m_sticks);
 
-    crear_hueco(inicio, tamanio);
+    uint32_t inicio = tope_global_m_sticks;
+    tope_global_m_sticks += tamanio;
 
     stick->inicio_global = inicio;
 
+    crear_hueco(inicio, tamanio);
+
     log_info(logger, "Guardando memory stick de tamaño %d, con inicio en %d", tamanio, inicio);
 
-    pthread_mutex_lock(&mutex_m_sticks);
     list_add(memory_sticks, stick);
     pthread_mutex_unlock(&mutex_m_sticks);
 }

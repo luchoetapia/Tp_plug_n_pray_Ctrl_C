@@ -107,20 +107,25 @@ void procesar_operacion(int client_df, int op)
     {
         /*
         uint32_t pid, direccion_logica, tamanio;
-        void* destino = NULL;
+        char* destino = malloc(tamanio);
+
+        if (destino == NULL)
+        {
+            log_error(logger, "Error al reservar memoria para char* destino en petición de lectura");
+            free(destino);
+            break;
+        }
 
         recibir_stdout(client_df, &pid, &direccion_logica, &tamanio);
 
         log_info(logger, "Leyendo en la dirección logica %d del pid %d", direccion_logica, pid);
-        if(!leer_memoria(pid, direccion_logica, &destino, tamanio))
+        if(!leer_memoria(pid, direccion_logica, (char*) destino, tamanio))
         {
             log_error(logger, "Hubo un error en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
             free(destino);
             break;
         }
-        log_info(logger, "Éxito en la lectura de la dirección logica %d del pid %d", direccion_logica, pid);
-
-        enviar_mensaje(client_df, (char*) destino);
+        log_info(logger, "Éxito en la lectura de la dirección logica %d del pid %d, valor leido: %s", direccion_logica, pid, (char*) destino);
 
         free(destino);
         */
