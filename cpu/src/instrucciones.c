@@ -154,33 +154,46 @@ void instruccion_SUB(char** parametros) {
 }
 
 void intruccion_COPY_MEM(char** parametros) {
+    if (parametros == NULL || parametros[0] == NULL) {
+        printf("COPY_MEM: parametros invalidos\n");
+        return;
+    }
+
     char* registro_tamanio = parametros[0];
-    
+    void* dir_registro_tamanio = dictionary_get(dic_registros, registro_tamanio);
     void* dir_registro_SI = dictionary_get(dic_registros, "SI");
     void* dir_registro_DI = dictionary_get(dic_registros, "DI");
+
+    if (dir_registro_tamanio == NULL || dir_registro_SI == NULL || dir_registro_DI == NULL) {
+        printf("COPY_MEM: registro invalido\n");
+        return;
+    }
 
     uint32_t dir_logica_origen = *((uint32_t*) dir_registro_SI);
     uint32_t dir_logica_destino = *((uint32_t*) dir_registro_DI);
     uint32_t dir_fisica_origen = 0;
     uint32_t dir_fisica_destino = 0;
-    void* datos_a_copiar = NULL;
+    uint32_t bytes_a_copiar = registro_32(registro_tamanio) ? sizeof(uint32_t) : sizeof(uint8_t);
 
-    
-  
-    
-|   traducir_direccion(dir_logica_origen, &dir_fisica_origen);
-    traducir_direccion(dir_logica_destino, &dir_fisica_destino);
-
-    if(registro_32(registro_tamanio)) {
-        
-        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint32_t));
-        cpu_escribir_memoria(dir_fisica_destino, &datos_a_copiar, sizeof(uint32_t));
-
-    } else {
-        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint8_t));
-        cpu_escribir_memoria(dir_fisica_destino, &datos_a_copiar, sizeof(uint8_t));
+    if (!traducir_direccion(dir_logica_origen, &dir_fisica_origen) ||
+        !traducir_direccion(dir_logica_destino, &dir_fisica_destino)) {
+        printf("COPY_MEM: fallo traduccion de direccion logica\n");
+        return;
     }
-  
+
+    uint8_t buffer_1 = 0;
+    uint32_t buffer_4 = 0;
+    void* buffer = (bytes_a_copiar == sizeof(uint32_t)) ? (void*) &buffer_4 : (void*) &buffer_1;
+
+    if (!cpu_leer_memoria(dir_fisica_origen, buffer, bytes_a_copiar)) {
+        printf("COPY_MEM: fallo lectura de memoria\n");
+        return;
+    }
+
+    if (!cpu_escribir_memoria(dir_fisica_destino, buffer, bytes_a_copiar)) {
+        printf("COPY_MEM: fallo escritura de memoria\n");
+        return;
+    }
 
 
     // esto deberia ser un logger
@@ -189,19 +202,44 @@ void intruccion_COPY_MEM(char** parametros) {
 
 void instruccion_MOV_IN(char** parametros) {
 
+    if (parametros == NULL || parametros[0] == NULL) {
+        printf("MOV_IN: parametros invalidos\n");
+        return;
+    }
+
     char* registro = parametros[0];
     void* registro_valor = dictionary_get(dic_registros, registro);
     void* dir_registro_SI = dictionary_get(dic_registros, "SI");
-    void* datos_a_copiar = NULL;
+
+    if (registro_valor == NULL || dir_registro_SI == NULL) {
+        printf("MOV_IN: registro invalido\n");
+        return;
+    }
+
+    uint32_t dir_logica =  *((uint32_t*) dir_registro_SI) ;
+    uint32_t dir_fisica = 0;
+
+    uint32_t datos_a_copiar = 0;
+    if (!traducir_direccion(dir_logica, &dir_fisica)) {
+        printf("MOV_IN: fallo traduccion de direccion logica %u\n", dir_logica);
+        return;
+    }
+
 
 
     if (registro_32(registro)) {
-                cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint32_t));
-                    *((uint32_t*) registro_valor) = (uint32_t)datos_a_copiar;
+                if (!cpu_leer_memoria(dir_fisica, &datos_a_copiar, sizeof(uint32_t))) {
+                    printf("MOV_IN: fallo lectura de memoria\n");
+                    return;
+                }
+                *((uint32_t*) registro_valor) = (uint32_t)datos_a_copiar;
 
 
     } else {
-        cpu_leer_memoria(dir_fisica_origen, &datos_a_copiar, sizeof(uint8_t));
+        if (!cpu_leer_memoria(dir_fisica, &datos_a_copiar, sizeof(uint8_t))) {
+            printf("MOV_IN: fallo lectura de memoria\n");
+            return;
+        }
         *((uint8_t*) registro_valor) = (uint8_t)datos_a_copiar;
     }
         
@@ -212,17 +250,39 @@ void instruccion_MOV_IN(char** parametros) {
 }
 
 void instruccion_MOV_OUT(char** parametros) {
+    if (parametros == NULL || parametros[0] == NULL) {
+        printf("MOV_OUT: parametros invalidos\n");
+        return;
+    }
+
     char* registro = parametros[0];
     void* registro_valor = dictionary_get(dic_registros, registro);
-    void* dir_registro_SI = dictionary_get(dic_registros, "SI");
+    void* dir_registro_DI = dictionary_get(dic_registros, "DI");
 
+    if (registro_valor == NULL || dir_registro_DI == NULL) {
+        printf("MOV_OUT: registro invalido\n");
+        return;
+    }
+
+    uint32_t dir_logica =  *((uint32_t*) dir_registro_DI) ;
+    uint32_t dir_fisica = 0;
+    if (!traducir_direccion(dir_logica, &dir_fisica)) {
+        printf("MOV_OUT: fallo traduccion de direccion logica %u\n", dir_logica);
+        return;
+    }
 
     if (registro_32(registro)) {
-                cpu_escribir_memoria(dir_fisica_origen, (uint32_t*)registro_valor, sizeof(uint32_t));
+                if (!cpu_escribir_memoria(dir_fisica, (uint32_t*)registro_valor, sizeof(uint32_t))) {
+                    printf("MOV_OUT: fallo escritura de memoria\n");
+                    return;
+                }
 
 
     } else {
-        cpu_escribir_memoria(dir_fisica_origen, (uint8_t*)registro_valor, sizeof(uint8_t));
+        if (!cpu_escribir_memoria(dir_fisica, (uint8_t*)registro_valor, sizeof(uint8_t))) {
+            printf("MOV_OUT: fallo escritura de memoria\n");
+            return;
+        }
     }
         
     // MOV_OUT (Registro Datos)

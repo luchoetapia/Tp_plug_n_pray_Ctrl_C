@@ -34,12 +34,6 @@ void parsear_y_ejecutar(char* instruccion_completa) {
     string_array_destroy(partes);
 }
 
-void* gestionar_memory_stick(void* args) {
-    t_memory_stick_conexion* args_stick = (t_memory_stick_conexion*)args;
-    log_info(args_stick->logger, "Hilo de Memory Stick iniciado %d", args_stick->socket);
-    return NULL;
-}
-
 void* gestionar_kernel_memory(void* args) {
     t_log* logger_k_m = (t_log*)args;
     log_info(logger_k_m, "Hilo de Kernel Memory Iniciado %d", conexion_kernel_memory);
@@ -55,7 +49,13 @@ void* gestionar_kernel_memory(void* args) {
                 uint32_t tamanio;
                 recibir_info_memory_stick(conexion_kernel_memory, &ip_stick, &puerto_stick, &tamanio);
                 int socket_nuevo_stick = crear_conexion(ip_stick, puerto_stick);
-                pthread_t hilo_memory_stick;
+                if (socket_nuevo_stick == -1) {
+                    log_error(logger_k_m, "No se pudo conectar al Memory Stick %s:%s", ip_stick, puerto_stick);
+                    free(ip_stick);
+                    free(puerto_stick);
+                    break;
+                }
+
                 t_memory_stick_conexion* args_memory_stick = malloc(sizeof(t_memory_stick_conexion));
                 args_memory_stick->socket = socket_nuevo_stick;
                 args_memory_stick->ip = strdup(ip_stick);
@@ -65,11 +65,8 @@ void* gestionar_kernel_memory(void* args) {
                 pthread_mutex_lock(&mutex_memory_sticks);
                 list_add(memory_sticks, args_memory_stick);
                 pthread_mutex_unlock(&mutex_memory_sticks);
-                pthread_create(&hilo_memory_stick, NULL, gestionar_memory_stick, args_memory_stick);
-                if (socket_nuevo_stick != -1) {
-                    log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
-                    enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
-                }
+                log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
+                enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
                 free(ip_stick);
                 free(puerto_stick);
                 break;

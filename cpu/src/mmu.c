@@ -35,7 +35,14 @@ bool mmu_validar_acceso(uint32_t desplazamiento, uint32_t tamanio_operacion, uin
 
 bool traducir_direccion(uint32_t dir_logica, uint32_t* dir_fisica)
 {
-    if (dir_fisica == NULL || tam_max_segmento == 0 || contexto_actual == NULL) {
+    if (dir_fisica == NULL) {
+        return false;
+    }
+
+    pthread_mutex_lock(&mutex_ejecucion);
+
+    if (tam_max_segmento == 0 || contexto_actual == NULL) {
+        pthread_mutex_unlock(&mutex_ejecucion);
         return false;
     }
 
@@ -43,9 +50,12 @@ bool traducir_direccion(uint32_t dir_logica, uint32_t* dir_fisica)
 
     t_segmento* segmento = buscar_segmento_por_id(contexto_actual->tabla_segmentos, direccion.numero_segmento);
     if (segmento == NULL) {
+        pthread_mutex_unlock(&mutex_ejecucion);
         return false;
     }
 
     *dir_fisica = segmento->base + direccion.desplazamiento;
+
+    pthread_mutex_unlock(&mutex_ejecucion);
     return true;
 }
