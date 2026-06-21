@@ -18,6 +18,7 @@ typedef struct {
 typedef struct {
     char* ip;
     char* puerto;
+    uint32_t tamanio;
     int socket;
     t_log* logger;
 
@@ -26,7 +27,6 @@ typedef struct {
 void identificarse_con_servidor(int socket, t_log* logger);
 void* gestionar_kernel_memory(void* args);
 void* gestionar_kernel_scheduler(void* args);
-void* gestionar_memory_stick(void* args);
 
 
 #endif

@@ -76,4 +76,10 @@ void pedido_segment_max_size(int socket);
 void enviar_segment_max_size(int socket, uint32_t seg_max_size);
 uint32_t recibir_segment_max_size(int socket);
 
+
+void enviar_proceso_a_ejecutar(int socket, uint32_t pid, int quantum);
+proceso* recibir_proceso(int socket); 
+
+void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum);
+
 #endif

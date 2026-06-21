@@ -39,6 +39,7 @@ typedef enum {
     OP_MEM_ALLOC,
     OP_MEM_FREE,
     OP_IO,
+    
     OP_IO_FIN,
     OP_PEDIR_INSTRUCCION,
     OP_MEM_CHECK,
@@ -49,7 +50,10 @@ typedef enum {
     OP_DESALOJO,
     OP_INIT_COMPACT,
     OP_END_COMPACT,
-    OP_SEG_MAX_SIZE
+    OP_SEG_MAX_SIZE,
+    OP_FIN_QUANTUM,
+    OP_SEG_FAULT
+    
 } op_code;
 
 typedef struct {
@@ -85,6 +89,16 @@ typedef struct {
     t_registros_cpu registros;
     t_list* tabla_segmentos;
 } t_contexto_ejecucion;
+
+
+typedef struct 
+{
+    uint32_t pid;
+    int quantum;
+    
+}proceso;
+
+
 
 //tipos de io
 typedef enum tipo_io {

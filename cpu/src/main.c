@@ -3,15 +3,19 @@
 
 
 int finalizar = 1 ;
+int quantum = -2;
 uint32_t pid = 0;
-
-
+pthread_mutex_t mutex_ejecucion;
+pthread_mutex_t mutex_memory_sticks;
+uint32_t tam_max_segmento = 0;
+t_contexto_ejecucion* contexto_actual = NULL;
 int conexion_kernel_scheduler=-1; 
 
 t_list* memory_sticks= NULL;
 
 int conexion_kernel_memory=-1;
 
+bool proceso_en_ejecucion = false;
 
 
 int main(int argc, char* argv[]) {
@@ -30,6 +34,8 @@ int main(int argc, char* argv[]) {
     logger = iniciar_logger();
     memory_sticks=list_create();
     inicializar_diccionarios();
+    pthread_mutex_init(&mutex_ejecucion, NULL);
+    pthread_mutex_init(&mutex_memory_sticks, NULL);
  
     puerto_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S");
     ip_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S_IP");
@@ -81,6 +87,8 @@ int main(int argc, char* argv[]) {
 
     pthread_join(hilo_kernel_memory,NULL);
     pthread_join(hilo_kernel_scheduler,NULL);
+    pthread_mutex_destroy(&mutex_ejecucion);
+    pthread_mutex_destroy(&mutex_memory_sticks);
 
     log_destroy(logger);
 
