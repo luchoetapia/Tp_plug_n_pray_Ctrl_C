@@ -7,13 +7,41 @@ sem_t sem_cpus_ocup;
 pthread_mutex_t mutex_cpus_disp = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_cpus_ocup = PTHREAD_MUTEX_INITIALIZER;
 
+// Mapea cada PID en ejecucion al socket de la CPU que lo esta corriendo.
+// El socket se guarda como entero embebido en el puntero (sin malloc), por lo
+// que reescribir la misma clave en un nuevo despacho no genera leaks. Como los
+// PID son monotonicos y solo se consulta a procesos que estan en cola_exec,
+// las entradas viejas nunca se consultan.
+static t_dictionary* socket_por_pid;
+static pthread_mutex_t mutex_socket_por_pid = PTHREAD_MUTEX_INITIALIZER;
+
 void iniciar_conexiones_cpu() {
     cpus_disponibles = queue_create();
     cpus_ocupados = queue_create();
+    socket_por_pid = dictionary_create();
     sem_init(&sem_cpus_disp, 0, 0);
     sem_init(&sem_cpus_ocup, 0, 0);
 
     logear_info("Se iniciaron las colas de conexiones de cpu");
+}
+
+static void registrar_pid_en_cpu(uint32_t pid, int socket) {
+    char* clave = string_itoa(pid);
+    pthread_mutex_lock(&mutex_socket_por_pid);
+    dictionary_put(socket_por_pid, clave, (void*)(intptr_t) socket);
+    pthread_mutex_unlock(&mutex_socket_por_pid);
+    free(clave);
+}
+
+static int socket_de_pid(uint32_t pid) {
+    char* clave = string_itoa(pid);
+    pthread_mutex_lock(&mutex_socket_por_pid);
+    int socket = dictionary_has_key(socket_por_pid, clave)
+                     ? (int)(intptr_t) dictionary_get(socket_por_pid, clave)
+                     : -1;
+    pthread_mutex_unlock(&mutex_socket_por_pid);
+    free(clave);
+    return socket;
 }
 
 void agregar_cpu_nuevo(int* socket) {
@@ -40,6 +68,8 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
         logear_error("No se pudo obtener una CPU disponible para PID %u", pid);
         return;
     }
+
+    registrar_pid_en_cpu(pid, *socket);
 
     logear_info("Enviando PID %u (quantum %d) a CPU fd %d", pid, quantum, *socket);
     enviar_proceso_a_ejecutar(*socket, pid, quantum);
@@ -76,4 +106,18 @@ void desalojo_por_socket(int* socket) {
     t_paquete* paquete = crear_paquete(OP_DESALOJO);
     enviar_paquete(paquete, *socket);
     eliminar_paquete(paquete);
+}
+
+// Interrumpe a la CPU que esta ejecutando el PID indicado (desalojo por cola
+// mas prioritaria). La CPU debera devolver el PID interrumpido al scheduler.
+void interrumpir_cpu_de_pid(uint32_t pid) {
+    int socket = socket_de_pid(pid);
+
+    if (socket == -1) {
+        logear_error("No se encontro la CPU que ejecuta el PID %u para interrumpir", pid);
+        return;
+    }
+
+    enviar_interrupcion(socket, pid);
+    logear_info("Se envio interrupcion por cola mas prioritaria a la CPU %d (PID %u)", socket, pid);
 }

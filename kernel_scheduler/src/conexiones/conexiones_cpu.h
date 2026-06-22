@@ -2,6 +2,8 @@
 #define CONEXIONES_CPU
 
 #include <commons/collections/queue.h>
+#include <commons/collections/dictionary.h>
+#include <stdint.h>
 #include <semaphore.h>
 #include <pthread.h>
 
@@ -22,5 +24,6 @@ bool hay_cpu_disponible();
 void enviar_proceso_a_cpu(uint32_t pid, int quantum);
 void liberar_cpu(int* socket);
 void desalojo_por_socket(int* socket);
+void interrumpir_cpu_de_pid(uint32_t pid);
 
 #endif
