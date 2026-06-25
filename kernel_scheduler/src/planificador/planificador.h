@@ -19,7 +19,6 @@ extern sem_t sem_new;
 extern pthread_mutex_t mutex_new;
 
 // Corto plazo
-extern t_queue* cola_ready;
 extern t_queue* cola_exec;
 extern t_queue* cola_block;
 extern sem_t sem_ready;
@@ -37,14 +36,14 @@ extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
 
-// Corto plazo - Colas Multinivel (CMN)
-extern t_list* colas_multinivel;     // lista de t_queue*, el indice es el nivel de prioridad
+// Corto plazo - Colas de READY (modelo unificado FIFO/RR/CMN)
+extern t_list* colas_ready;          // lista de t_queue*, el indice es el nivel de prioridad (1 sola cola en FIFO/RR)
 extern t_list* algoritmos_colas;     // lista de char*, algoritmo (FIFO/RR) de cada cola
-extern pthread_mutex_t mutex_multinivel;
+// El acceso a colas_ready se protege con mutex_ready (declarado arriba).
 
 void iniciar_colas_planificador();
 
-// Colas Multinivel
+// Colas de READY
 bool es_algoritmo_cmn();
 void agregar_a_ready(t_pcb* pcb);
 
@@ -60,4 +59,11 @@ void exec_a_block(uint32_t pid);
 void block_a_ready(uint32_t pid);
 void exec_a_ready(uint32_t pid);
 
+// Funciones internas de las colas de ready
+static void iniciar_colas_ready();
+static int indice_de_cola(t_pcb* pcb);
+static t_pcb* seleccionar_pcb_ready(int* quantum);
+static int quantum_de_cola(int prioridad);
+static bool desalojo_entre_colas_habilitado();
+static void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 #endif
