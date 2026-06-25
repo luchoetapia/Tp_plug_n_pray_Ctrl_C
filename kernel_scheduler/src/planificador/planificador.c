@@ -35,6 +35,8 @@ static void iniciar_colas_multinivel();
 static t_pcb* seleccionar_pcb_ready(int* quantum);
 static t_pcb* sacar_de_colas_multinivel(int* quantum);
 static int quantum_de_cola(int prioridad);
+static bool desalojo_entre_colas_habilitado();
+static void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 
 void iniciar_colas_planificador() {
     cola_new = queue_create();
@@ -170,6 +172,21 @@ void block_a_ready(uint32_t pid) {
     agregar_a_ready(pcb);
 }
 
+// Desalojo (fin de quantum): el proceso vuelve de EXEC a READY, reencolandose
+// en la cola que corresponde a su prioridad (o en la cola READY unica).
+void exec_a_ready(uint32_t pid) {
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_exec);
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_exec);
+
+    pcb = cambiar_estado_pcb(pcb, READY);
+    agregar_a_ready(pcb);
+}
+
 // PLANIFICADOR - CORTO PLAZO (Colas Multinivel)
 
 bool es_algoritmo_cmn() {
@@ -227,6 +244,50 @@ void agregar_a_ready(t_pcb* pcb) {
     t_queue* cola = list_get(colas_multinivel, prioridad);
     queue_push(cola, pcb);
     pthread_mutex_unlock(&mutex_multinivel);
+
+    // Desalojo por cola mas prioritaria, si esta habilitado por config
+    intentar_desalojo_por_prioridad(pcb);
+}
+
+// Indica si el desalojo entre colas esta habilitado.
+static bool desalojo_entre_colas_habilitado() {
+    char* valor = get_config("QUEUE_PREEMPTION");
+    bool resultado = (valor != NULL && strcmp(valor, "TRUE") == 0);
+    if (valor != NULL) free(valor);
+    return resultado;
+}
+
+// Desalojo por cola mas prioritaria
+static void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
+    if (!es_algoritmo_cmn() || !desalojo_entre_colas_habilitado())
+        return;
+
+    // Si hay una CPU libre, el proceso nuevo se despachara sin necesidad de desalojar.
+    if (hay_cpu_disponible())
+        return;
+
+    // Busca el proceso en ejecucion menos prioritario
+    pthread_mutex_lock(&mutex_exec);
+    t_pcb* menos_prioritario = NULL;
+    for (int i = 0; i < list_size(cola_exec->elements); i++) {
+        t_pcb* en_exec = list_get(cola_exec->elements, i);
+        if (menos_prioritario == NULL || en_exec->prioridad > menos_prioritario->prioridad)
+            menos_prioritario = en_exec;
+    }
+
+    bool hay_que_desalojar = (menos_prioritario != NULL &&
+                              menos_prioritario->prioridad > nuevo->prioridad);
+    uint32_t pid_desalojar = hay_que_desalojar ? menos_prioritario->pid : 0;
+    uint32_t prioridad_desalojar = hay_que_desalojar ? menos_prioritario->prioridad : 0;
+    pthread_mutex_unlock(&mutex_exec);
+
+    if (!hay_que_desalojar)
+        return;
+
+    logear_info("## (%u) Prioridad: %u - Desalojado por cola más prioritaria por el proceso %u con prioridad %u",
+                pid_desalojar, prioridad_desalojar, nuevo->pid, nuevo->prioridad);
+
+    interrumpir_cpu_de_pid(pid_desalojar);
 }
 
 // Selecciona el proximo proceso a ejecutar y define el quantum a usar.

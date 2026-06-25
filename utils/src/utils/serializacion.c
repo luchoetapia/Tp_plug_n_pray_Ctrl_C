@@ -906,6 +906,17 @@ void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum) {
     eliminar_paquete(paquete);
 }
 
+// Envia una interrupcion a la CPU que ejecuta el PID indicado.
+// Reusa OP_INTERRUPCION y el mismo formato que recibir_proceso (pid + quantum).
+void enviar_interrupcion(int socket, uint32_t pid) {
+    t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
+    int quantum = 0;
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &quantum, sizeof(int));
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
 
 proceso* recibir_proceso(int socket) {
     int size;
