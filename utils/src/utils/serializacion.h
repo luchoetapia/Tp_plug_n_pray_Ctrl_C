@@ -83,4 +83,17 @@ proceso* recibir_proceso(int socket);
 void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum);
 void enviar_interrupcion(int socket, uint32_t pid);
 
+// SWAP
+void enviar_swap_info(int socket, uint32_t block_size, uint32_t tamanio_total);
+void recibir_swap_info(int socket, uint32_t* block_size, uint32_t* tamanio_total);
+
+void enviar_swap_write_block(int socket, uint32_t nro_bloque, void* datos, uint32_t tamanio);
+void recibir_swap_write_block(int socket, uint32_t* nro_bloque, void** datos, uint32_t* tamanio);
+
+void enviar_swap_read_block(int socket, uint32_t nro_bloque);
+uint32_t recibir_swap_read_block(int socket);
+
+void enviar_swap_read_response(int socket, void* datos, uint32_t tamanio);
+void* recibir_swap_read_response(int socket, uint32_t* tamanio);
+
 #endif

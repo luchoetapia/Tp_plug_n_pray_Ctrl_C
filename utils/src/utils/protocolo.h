@@ -52,7 +52,13 @@ typedef enum {
     OP_END_COMPACT,
     OP_SEG_MAX_SIZE,
     OP_FIN_QUANTUM,
-    OP_SEG_FAULT
+    OP_SEG_FAULT,
+
+    OP_SUSPENDER_PROCESO,
+    OP_DESSUSPENDER_PROCESO,
+    OP_SWAP_INFO,
+    OP_SWAP_BLOCK_WR,
+    OP_SWAP_BLOCK_RD
     
 } op_code;
 

@@ -16,12 +16,15 @@
 #include "utils/config.h"
 
 typedef struct {
+    char* log_level;
+    char* swap_file_path;
+    uint32_t swap_file_size;
+    uint32_t block_size;
     char* ip_kernelMemory;
     char* puerto_kernelMemory;
 } t_config_swap;
 
 t_config_swap leer_configuracion(t_log* logger);
 int init_cliente(t_log* logger, char* ip_kernelMemory , char* puerto_kernelMemory);
-void esperar_mensajes_kernel_memory(int socket_kernel, t_log* logger);
 
 #endif
