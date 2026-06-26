@@ -140,3 +140,7 @@ void manejo_compactacion_cpu() {
     pthread_mutex_unlock(&mutex_cpus_disp);
     pthread_mutex_unlock(&mutex_cpus_ocup);
 }
+
+int cant_cpus_disponibles() {
+    return queue_size(cpus_disponibles);
+}

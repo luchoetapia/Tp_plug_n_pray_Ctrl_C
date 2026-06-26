@@ -45,6 +45,13 @@ void* hilo_ker_mem(void* arg) {
                 break;
             }
 
+            case OP_END_COMPACT: {
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, fin_compactacion, NULL);
+                pthread_detach(pthread);
+                break;
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
@@ -60,5 +67,16 @@ void* recibir_mensaje_stdout(void* arg) {
     char* msg = recibir_string(*socket);
 
     recibir_msg_a_imprimir(msg);
+    return NULL;
+}
+
+void* fin_compactacion(void* arg) {
+    fin_compactacion_planificador();
+    int cant_cpus = cant_cpus_disponibles();
+
+    for (int i = 0; i < cant_cpus; i++) {
+        ready_a_exec();
+    }
+
     return NULL;
 }
