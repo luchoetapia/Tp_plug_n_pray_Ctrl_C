@@ -47,7 +47,7 @@ void* hilo_ker_mem(void* arg) {
 
             case OP_END_COMPACT: {
                 pthread_t pthread;
-                pthread_create(&pthread, NULL, fin_compactacion, NULL);
+                pthread_create(&pthread, NULL, manejo_fin_compactacion, NULL);
                 pthread_detach(pthread);
                 break;
             }
@@ -70,7 +70,7 @@ void* recibir_mensaje_stdout(void* arg) {
     return NULL;
 }
 
-void* fin_compactacion(void* arg) {
+void* manejo_fin_compactacion(void* arg) {
     fin_compactacion_planificador();
     int cant_cpus = cant_cpus_disponibles();
 
