@@ -71,24 +71,28 @@ uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
 // PLANIFICADOR - LARGO PLAZO
 void new_a_ready() {
     pthread_mutex_lock(&mutex_new);
-    t_pcb* pcb = queue_pop(cola_new);
-    pthread_mutex_unlock(&mutex_new);
 
-    bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
+    while (!queue_is_empty(cola_new)) {
+        t_pcb* pcb = queue_pop(cola_new);
 
-    if (se_puede_crear) {
-        pcb = cambiar_estado_pcb(pcb, READY);
-        agregar_a_ready(pcb);
+        bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
+
+        if (se_puede_crear) {
+            pcb = cambiar_estado_pcb(pcb, READY);
+            agregar_a_ready(pcb);
+        }
+
+        else {
+            logear_info("No se pudo pasar el proceso %d a READY", pcb -> pid);
+
+            // Se vuelve a guardar en new al principio de la cola   
+            list_add_in_index(cola_new->elements, 0, pcb);
+
+            break;
+        };
     }
-
-    else {
-        logear_info("No se pudo pasar el proceso %d a READY", pcb -> pid);
-
-        // Se vuelve a guardar en new al principio de la cola   
-        pthread_mutex_lock(&mutex_new);
-        list_add_in_index(cola_new->elements, 0, pcb);
-        pthread_mutex_unlock(&mutex_new);
-    };
+    logear_info("Salio del bucle");
+    pthread_mutex_unlock(&mutex_new);
 }
 
 void exec_a_exit(uint32_t pid) {

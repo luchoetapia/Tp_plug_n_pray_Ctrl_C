@@ -20,5 +20,6 @@
 void* hilo_ker_mem(void* arg);
 void* recibir_mensaje_stdout(void* arg);
 void* manejo_fin_compactacion(void* arg);
+void* memoria_disponible(void* arg);
 
 #endif
