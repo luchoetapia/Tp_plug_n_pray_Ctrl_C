@@ -7,14 +7,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <pthread.h>
-#include <commons/log.h>
 
-#include "utils/socket.h"
-#include "utils/protocolo.h"
-#include "utils/serializacion.h"
+#include "utils/utils.h"
 
-// Estado del archivo de SWAP
-extern t_log* logger;
+// Estado del archivo de SWAP. KM administra el espacio; aca solo persistimos.
 extern FILE* archivo_swap;
 extern uint32_t swap_block_size;
 extern uint32_t swap_file_size;
@@ -29,8 +25,5 @@ void escribir_bloque(uint32_t nro_bloque, void* datos, uint32_t tamanio);
 
 // Lee un bloque completo. Devuelve los bytes leidos y setea *tamanio.
 void* leer_bloque(uint32_t nro_bloque, uint32_t* tamanio);
-
-// Loop principal: atiende los pedidos de lectura/escritura del Kernel Memory.
-void atender_kernel_memory(int socket_kernel);
 
 #endif

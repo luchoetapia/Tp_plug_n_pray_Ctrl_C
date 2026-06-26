@@ -1,48 +1,38 @@
-#include <stdlib.h>
-#include <utils/hello.h>
-#include "cliente.h"
-#include "swap.h"
-
-t_log* logger = NULL;
+#include "main.h"
 
 int main(int argc, char* argv[]) {
-    // Logger temporal para poder loguear la lectura de configuracion.
-    logger = log_create("swap.log", "SWAP", true, LOG_LEVEL_INFO);
-    t_config_swap config = leer_configuracion(logger);
+    char* path_config = (argc > 1) ? argv[1] : "./swap.config";
 
-    // Recreamos el logger con el nivel definido por configuracion.
-    log_destroy(logger);
-    logger = log_create("swap.log", "SWAP", true, log_level_from_string(config.log_level));
+    iniciar_config(path_config);
+    iniciar_logger();
 
-    log_info(logger, "IP KernelMemory: %s", config.ip_kernelMemory);
-    log_info(logger, "Puerto KernelMemory: %s", config.puerto_kernelMemory);
+    char* swap_file_path = get_config("SWAP_FILE_PATH");
+    uint32_t swap_file_size_cfg = (uint32_t) get_config_int("SWAP_FILE_SIZE");
+    uint32_t block_size_cfg = (uint32_t) get_config_int("BLOCK_SIZE");
+    char* ip_kernel_memory = get_config("IP_KERNELMEMORY");
+    char* puerto_kernel_memory = get_config("PUERTO_KERNELMEMORY");
 
-    if (!inicializar_archivo_swap(config.swap_file_path, config.swap_file_size, config.block_size)) {
-        log_error(logger, "No se pudo inicializar el archivo de SWAP");
+    if (!inicializar_archivo_swap(swap_file_path, swap_file_size_cfg, block_size_cfg)) {
+        logear_error("No se pudo inicializar el archivo de SWAP");
+        finalizar_logger();
+        finalizar_config();
         return EXIT_FAILURE;
     }
 
-    int conexion_kernel = init_cliente(logger, config.ip_kernelMemory, config.puerto_kernelMemory);
-
+    int conexion_kernel = conectar_a_kernel_memory(ip_kernel_memory, puerto_kernel_memory);
     if (conexion_kernel == -1) {
-        log_error(logger, "Fallo en la conexion con el Kernel Memory");
+        if (archivo_swap != NULL) fclose(archivo_swap);
+        finalizar_logger();
+        finalizar_config();
         return EXIT_FAILURE;
     }
-
-    enviar_identificacion_modulo(conexion_kernel, MODULO_SWAP);
-    log_info(logger, "## Conectado a Kernel Memory");
-
-    // Al iniciar, informamos al Kernel Memory el tamaño de bloque y el total.
-    enviar_swap_info(conexion_kernel, swap_block_size, swap_file_size);
 
     atender_kernel_memory(conexion_kernel);
 
     if (archivo_swap != NULL) fclose(archivo_swap);
-    free(config.log_level);
-    free(config.swap_file_path);
-    free(config.ip_kernelMemory);
-    free(config.puerto_kernelMemory);
-    log_destroy(logger);
+    liberar_conexion(conexion_kernel);
+    finalizar_logger();
+    finalizar_config();
 
     return EXIT_SUCCESS;
 }
