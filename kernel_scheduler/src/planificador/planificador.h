@@ -67,5 +67,5 @@ static int quantum_de_cola(int prioridad);
 static bool desalojo_entre_colas_habilitado();
 static void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 void manejo_compactacion_planificador();
-
+void fin_compactacion_planificador();
 #endif

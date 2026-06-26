@@ -87,7 +87,7 @@ void liberar_cpu(int* socket) {
     }
 
     pthread_mutex_lock(&mutex_cpus_ocup);
-    int* socket_encontrado = list_remove_by_condition(cpus_ocupados, es_socket_buscado);
+    int* socket_encontrado = list_remove_by_condition(cpus_ocupados -> elements, es_socket_buscado);
     pthread_mutex_unlock(&mutex_cpus_ocup);
 
     if (socket_encontrado != NULL) {
