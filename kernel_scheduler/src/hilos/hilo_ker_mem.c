@@ -39,6 +39,12 @@ void* hilo_ker_mem(void* arg) {
                 respuesta_mem_free();
             }
 
+            case OP_INIT_COMPACT: {
+                manejo_compactacion_cpu();
+                manejo_compactacion_planificador();
+                break;
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory");
                 break;
