@@ -1,7 +1,6 @@
 #include "serializacion_swap.h"
 
-void enviar_swap_info(int socket, uint32_t block_size, uint32_t tamanio_total)
-{
+void enviar_swap_info(int socket, uint32_t block_size, uint32_t tamanio_total){
     t_paquete* paquete = crear_paquete(OP_SWAP_INFO);
 
     agregar_a_paquete(paquete, &block_size, sizeof(uint32_t));
@@ -11,8 +10,7 @@ void enviar_swap_info(int socket, uint32_t block_size, uint32_t tamanio_total)
     eliminar_paquete(paquete);
 }
 
-void recibir_swap_info(int socket, uint32_t* block_size, uint32_t* tamanio_total)
-{
+void recibir_swap_info(int socket, uint32_t* block_size, uint32_t* tamanio_total){
     int size;
     void* buffer = recibir_buffer(&size, socket);
     if (buffer == NULL) return;
@@ -32,8 +30,7 @@ void recibir_swap_info(int socket, uint32_t* block_size, uint32_t* tamanio_total
     free(buffer);
 }
 
-void enviar_swap_write_block(int socket, uint32_t nro_bloque, void* datos, uint32_t tamanio)
-{
+void enviar_swap_write_block(int socket, uint32_t nro_bloque, void* datos, uint32_t tamanio){
     t_paquete* paquete = crear_paquete(OP_SWAP_BLOCK_WR);
 
     agregar_a_paquete(paquete, &nro_bloque, sizeof(uint32_t));
@@ -44,8 +41,7 @@ void enviar_swap_write_block(int socket, uint32_t nro_bloque, void* datos, uint3
     eliminar_paquete(paquete);
 }
 
-void recibir_swap_write_block(int socket, uint32_t* nro_bloque, void** datos, uint32_t* tamanio)
-{
+void recibir_swap_write_block(int socket, uint32_t* nro_bloque, void** datos, uint32_t* tamanio){
     int size;
     void* buffer = recibir_buffer(&size, socket);
     if (buffer == NULL) {
@@ -75,8 +71,7 @@ void recibir_swap_write_block(int socket, uint32_t* nro_bloque, void** datos, ui
     free(buffer);
 }
 
-void enviar_swap_read_block(int socket, uint32_t nro_bloque)
-{
+void enviar_swap_read_block(int socket, uint32_t nro_bloque){
     t_paquete* paquete = crear_paquete(OP_SWAP_BLOCK_RD);
 
     agregar_a_paquete(paquete, &nro_bloque, sizeof(uint32_t));
@@ -85,8 +80,7 @@ void enviar_swap_read_block(int socket, uint32_t nro_bloque)
     eliminar_paquete(paquete);
 }
 
-uint32_t recibir_swap_read_block(int socket)
-{
+uint32_t recibir_swap_read_block(int socket){
     int size;
     void* buffer = recibir_buffer(&size, socket);
 
@@ -103,8 +97,7 @@ uint32_t recibir_swap_read_block(int socket)
     return nro_bloque;
 }
 
-void enviar_swap_read_response(int socket, void* datos, uint32_t tamanio)
-{
+void enviar_swap_read_response(int socket, void* datos, uint32_t tamanio){
     t_paquete* paquete = crear_paquete(OP_SWAP_BLOCK_RD);
 
     agregar_a_paquete(paquete, &tamanio, sizeof(uint32_t));
@@ -114,8 +107,7 @@ void enviar_swap_read_response(int socket, void* datos, uint32_t tamanio)
     eliminar_paquete(paquete);
 }
 
-void* recibir_swap_read_response(int socket, uint32_t* tamanio)
-{
+void* recibir_swap_read_response(int socket, uint32_t* tamanio){
     int size;
     void* buffer = recibir_buffer(&size, socket);
     if (buffer == NULL) return NULL;

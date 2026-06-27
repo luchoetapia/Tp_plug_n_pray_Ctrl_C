@@ -14,6 +14,7 @@
 #include <segmentos.h>
 #include <memory_sticks.h>
 #include <memoria_usuario.h>
+#include <swap/conexion_swap.h>
 
 void* atender_cliente(void* arg);
 void procesar_operacion(int client_df, int op);

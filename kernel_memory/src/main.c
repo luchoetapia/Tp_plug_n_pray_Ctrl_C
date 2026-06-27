@@ -50,6 +50,7 @@ int main(int argc, char *argv[])
 
     pthread_mutex_init(&mutex_memoria, NULL);
 
+    inicializar_conexion_swap();
 
     config_kmemory = malloc(sizeof(t_config_kernel_memory));
     t_config *config = iniciar_config(argv[1]);

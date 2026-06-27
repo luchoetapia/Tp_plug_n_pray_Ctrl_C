@@ -10,6 +10,11 @@ void *atender_cliente(void *arg)
     if (cliente == NULL)
         return NULL;
 
+    if (cliente->modulo == MODULO_SWAP) {
+        atender_conexion_swap(client_df);
+        return NULL;
+    }
+
     while (1)
     {
         int op = recibir_operacion(client_df);
