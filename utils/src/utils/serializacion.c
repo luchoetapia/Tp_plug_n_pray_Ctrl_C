@@ -433,19 +433,6 @@ void enviar_error(int socket)
     eliminar_paquete(paquete);
 }
 
-void enviar_crear_proceso(int socket, uint32_t pid, char* path)
-{
-    t_paquete* paquete = crear_paquete(OP_CREAR_PROCESO);
-
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-
-    int tamanio_path = strlen(path) + 1;
-    agregar_a_paquete(paquete, path, tamanio_path);
-
-    enviar_paquete(paquete, socket);
-
-    eliminar_paquete(paquete);
-}
 
 void recibir_crear_proceso(int socket, uint32_t *pid, char** path)
 {

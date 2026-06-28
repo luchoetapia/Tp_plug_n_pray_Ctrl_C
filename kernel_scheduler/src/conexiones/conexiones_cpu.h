@@ -25,5 +25,7 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum);
 void liberar_cpu(int* socket);
 void desalojo_por_socket(int* socket);
 void interrumpir_cpu_de_pid(uint32_t pid);
+void manejo_compactacion_cpu();
+int cant_cpus_disponibles();
 
 #endif
