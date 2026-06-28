@@ -96,7 +96,19 @@ void instruccion_JNZ(char** parametros) {
     }
 }
 
-void ejecutar_instruccion(char* nombre, char** parametros) {
+// Syscalls que sacan al proceso de EXEC: la CPU debe devolver el control al
+// kernel y dejar de pedir instrucciones. Las demas syscalls (MUTEX_*, MEM_*)
+// no desalojan al proceso, asi que el ciclo de instruccion continua.
+bool instruccion_devuelve_control(char* nombre) {
+    return strcmp(nombre, "EXIT") == 0
+        || strcmp(nombre, "SLEEP") == 0
+        || strcmp(nombre, "STDIN") == 0
+        || strcmp(nombre, "STDOUT") == 0;
+}
+
+// Devuelve true si la CPU debe seguir ejecutando el mismo proceso (pedir la
+// siguiente instruccion), false si el proceso devolvio el control al kernel.
+bool ejecutar_instruccion(char* nombre, char** parametros) {
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
 
     if (func != NULL) {
@@ -111,8 +123,10 @@ void ejecutar_instruccion(char* nombre, char** parametros) {
 
         func(parametros);
         registros_cpu.PC += 1;
+        return !instruccion_devuelve_control(nombre);
     } else {
         log_error(logger, "Instrucción %s no reconocida", nombre);
+        return true;
     }
 }
 

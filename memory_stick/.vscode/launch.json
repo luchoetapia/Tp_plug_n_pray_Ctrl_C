@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": [],
+      "args": ["./stick.config", "10000"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

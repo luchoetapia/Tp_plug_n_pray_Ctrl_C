@@ -81,6 +81,7 @@ void* hilo_ker_mem(void* arg) {
             }
 
             case OP_END_COMPACT: {
+                recibir_buffer_dummy(socket_ker_mem);
                 pthread_t pthread;
                 pthread_create(&pthread, NULL, manejo_fin_compactacion, NULL);
                 pthread_detach(pthread);

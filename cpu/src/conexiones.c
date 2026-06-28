@@ -23,22 +23,26 @@ void identificarse_con_servidor(int socket, t_log* logger) {
     log_info(logger, "Enviada la identificacion al socket %d", socket);
 }
 
-void parsear_y_ejecutar(char* instruccion_completa) {
+// Devuelve true si la CPU debe seguir pidiendo instrucciones del mismo proceso,
+// false si el proceso devolvio el control al kernel (syscall bloqueante / EXIT).
+bool parsear_y_ejecutar(char* instruccion_completa) {
     if (instruccion_completa == NULL) {
-        return;
+        return true;
     }
     char** partes = string_split(instruccion_completa, " ");
     char* nombre = partes[0];
     char** parametros = partes + 1;
-    ejecutar_instruccion(nombre, parametros);
+    bool sigue_en_cpu = ejecutar_instruccion(nombre, parametros);
     string_array_destroy(partes);
+    return sigue_en_cpu;
 }
 
 void* gestionar_kernel_memory(void* args) {
     t_log* logger_k_m = (t_log*)args;
     log_info(logger_k_m, "Hilo de Kernel Memory Iniciado %d", conexion_kernel_memory);
     pedido_segment_max_size(conexion_kernel_memory);
-    if(recibir_operacion(conexion_kernel_memory)!=OP_SEG_MAX_SIZE) log_info(logger_k_m,"no se  esta enviando el tamaño maximo de segmento");
+    if(recibir_operacion(conexion_kernel_memory)!=OP_SEG_MAX_SIZE) 
+        log_info(logger_k_m,"no se  esta enviando el tamaño maximo de segmento");
     tam_max_segmento = recibir_segment_max_size(conexion_kernel_memory);
     log_info(logger_k_m, "Tamaño máximo de segmento recibido: %u bytes", tam_max_segmento);
 
@@ -100,20 +104,29 @@ void* gestionar_kernel_memory(void* args) {
                 pthread_mutex_unlock(&mutex_ejecucion);
                 
                 if (debe_ejecutar) {
+                    bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
+
+                    // Syscall que devuelve el control al kernel (EXIT/SLEEP/STDIN/STDOUT):
+                    // el proceso sale de EXEC. La CPU deja de pedir instrucciones y espera
+                    // a que el scheduler despache el proximo proceso (OP_ENVIAR_PID).
+                    if (!sigue_en_cpu) {
+                        pthread_mutex_lock(&mutex_ejecucion);
+                        proceso_en_ejecucion = false;
+                        pthread_mutex_unlock(&mutex_ejecucion);
+                        break;
+                    }
+
                     if (quantum_actual == -1){
-                        parsear_y_ejecutar(instruccion);
                         enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
-                            
-                    } 
+                    }
                     else if (quantum_actual >= 1) {
-                        parsear_y_ejecutar(instruccion);
                         pthread_mutex_lock(&mutex_ejecucion);
                         enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
                         quantum--;
                         if (quantum == 0) {
                             printf("LLego a terminn quaantum");
                             proceso_en_ejecucion = false;
-                           
+
                             pthread_mutex_unlock(&mutex_ejecucion);
                             enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
                         } else {

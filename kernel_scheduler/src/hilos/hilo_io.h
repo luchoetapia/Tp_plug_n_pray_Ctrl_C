@@ -16,6 +16,8 @@
 typedef struct info_io {
     int socket;
     tipo_io tipo;
+    uint32_t pid;   // parseado en hilo_io antes de lanzar fin_io
+    char* msg;      // sólo STDIN; NULL en el resto
 } info_io;
 
 void hilo_io(int socket_io);

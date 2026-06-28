@@ -266,7 +266,11 @@ void procesar_operacion(int client_df, int op)
     }
     case OP_SEG_MAX_SIZE:
     {
+        // El pedido viaja como paquete con size=0; hay que consumir ese campo
+        // para no desincronizar el stream (si no, el 0 se lee como proximo opcode)
+        recibir_buffer_dummy(client_df);
         uint32_t tam_max_segmento = (uint32_t)strtoul(config_kmemory->segment_max_size, NULL, 10);
+        log_info(logger, "Enviando tam_max_segmento %d", tam_max_segmento);
         enviar_segment_max_size(client_df, tam_max_segmento);
         break;
     }

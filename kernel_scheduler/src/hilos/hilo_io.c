@@ -12,7 +12,8 @@ void hilo_io(int socket_io) {
         
         if (cod_op == -1) {
             logear_error("Se desconectó el módulo IO del socket %d", socket_io);
-            break;
+            free(info);
+            return;
         }
 
         switch (cod_op) {
@@ -37,8 +38,43 @@ void hilo_io(int socket_io) {
             }
 
             case OP_IO_FIN: {
+                // Leemos y parseamos el buffer ACA: el socket lo lee un solo hilo.
+                // Si lo hiciera fin_io en paralelo, competiria con el recibir_operacion
+                // del proximo ciclo del while y desincronizaria el stream (segfault).
+                int size;
+                int desplazamiento = 0;
+                int tamanio;
+                void* buffer = recibir_buffer(&size, socket_io);
+
+                if (buffer == NULL) {
+                    logear_error("Se desconectó el módulo IO al recibir OP_IO_FIN del socket %d", socket_io);
+                    break;
+                }
+
+                // Cada OP_IO_FIN lleva sus datos ya parseados a su propio hilo.
+                info_io* arg = malloc(sizeof(info_io));
+                arg -> socket = socket_io;
+                arg -> tipo = info -> tipo;
+                arg -> msg = NULL;
+
+                // Formato: [pid] y, sólo para STDIN, [contenido] (cada campo con su prefijo de tamaño).
+                memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+                desplazamiento += sizeof(int);
+                memcpy(&(arg -> pid), buffer + desplazamiento, tamanio);
+                desplazamiento += tamanio;
+
+                if (info -> tipo == IO_STDIN) {
+                    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+                    desplazamiento += sizeof(int);
+                    arg -> msg = malloc(tamanio);
+                    memcpy(arg -> msg, buffer + desplazamiento, tamanio);
+                }
+
+                free(buffer);
+
                 pthread_t pthread;
-                pthread_create(&pthread, NULL, (void*) fin_io, info);
+                pthread_create(&pthread, NULL, fin_io, arg);
+                pthread_detach(pthread);
 
                 break;
             }
@@ -55,18 +91,7 @@ void hilo_io(int socket_io) {
 void* fin_io(void* arg) {
     info_io* info = (info_io*)arg;
     int socket = info -> socket;
-
-    int size;
-    int desplazamiento = 0;
-    int tamanio;
-    void* buffer = recibir_buffer(&size, socket);
-
-    // Formato: [pid] y, sólo para STDIN, [contenido] (cada campo con su prefijo de tamaño).
-    uint32_t pid;
-    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-    memcpy(&pid, buffer + desplazamiento, tamanio);
-    desplazamiento += tamanio;
+    uint32_t pid = info -> pid;
 
     if (info -> tipo == IO_SLEEP)
         finalizar_io_sleep(socket);
@@ -74,17 +99,12 @@ void* fin_io(void* arg) {
     else if (info -> tipo == IO_STDOUT)
         finalizar_io_stdout(socket);
 
-    else if (info -> tipo == IO_STDIN){
-        memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
-        desplazamiento += sizeof(int);
-        char* msg = malloc(tamanio);
-        memcpy(msg, buffer + desplazamiento, tamanio);
+    else if (info -> tipo == IO_STDIN)
+        finalizar_io_stdin(pid, socket, info -> msg);
 
-        finalizar_io_stdin(pid, socket, msg);
-    }
-
-    free(buffer);
     block_a_ready(pid);
 
+    free(info -> msg);
+    free(info);
     return NULL;
 }

@@ -19,7 +19,8 @@ extern t_registros_cpu registros_cpu;
 
 // . Funciones principales
 void inicializar_diccionarios(void);
-void ejecutar_instruccion(char* nombre, char** parametros);
+bool ejecutar_instruccion(char* nombre, char** parametros);
+bool instruccion_devuelve_control(char* nombre);
 void actualizar_regitros(t_registros_cpu* nuevos_registros);
 
 // . instrucciones 
