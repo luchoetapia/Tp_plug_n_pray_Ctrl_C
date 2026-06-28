@@ -10,12 +10,18 @@ sem_t sem_res_creacion;
 sem_t sem_mem_alloc;
 sem_t sem_mem_free;
 
+// Mediano plazo
+pthread_mutex_t mutex_dessuspension = PTHREAD_MUTEX_INITIALIZER;
+sem_t sem_dessuspension;
+bool respuesta_dessuspension;
+
 
 void guardar_socket_ker_mem(int socket) {
     socket_ker_mem = socket;
     sem_init(&sem_res_creacion, 0, 0);
     sem_init(&sem_mem_alloc, 0, 0);
     sem_init(&sem_mem_free, 0, 0);
+    sem_init(&sem_dessuspension, 0, 0);
 }
 
 void guardar_respuesta_creacion(int* res) {
@@ -97,4 +103,36 @@ void solicitar_mem_free(uint32_t pid, uint32_t id_segmento) {
 // Libera el semaforo cuando la memoria responde
 void respuesta_mem_alloc() { sem_post(&sem_mem_alloc); }
 void respuesta_mem_free() { sem_post(&sem_mem_free); }
+
+// MEDIANO PLAZO
+
+// Suspension: avisa al Kernel Memory que mueva los segmentos del Proceso al SWAP.
+void notificar_suspension_a_ker_mem(uint32_t pid) {
+    t_paquete* paquete = crear_paquete(OP_SUSPENDER_PROCESO);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+}
+
+// Des-suspension: le pide al Kernel Memory re-crear todos los segmentos desde el SWAP
+bool solicitar_dessuspension_a_ker_mem(uint32_t pid) {
+    pthread_mutex_lock(&mutex_dessuspension);
+
+    t_paquete* paquete = crear_paquete(OP_DESSUSPENDER_PROCESO);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+
+    sem_wait(&sem_dessuspension);
+    bool res = respuesta_dessuspension;
+
+    pthread_mutex_unlock(&mutex_dessuspension);
+    return res;
+}
+
+// La invoca el hilo que atiende al Kernel Memory cuando llega la respuesta.
+void guardar_respuesta_dessuspension(bool entro) {
+    respuesta_dessuspension = entro;
+    sem_post(&sem_dessuspension);
+}
     

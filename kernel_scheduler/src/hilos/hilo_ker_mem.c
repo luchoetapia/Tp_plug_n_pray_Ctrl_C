@@ -1,5 +1,11 @@
 #include "hilo_ker_mem.h"
 
+static void* lanzar_dessuspension(void* arg) {
+    (void) arg;
+    intentar_dessuspension();
+    return NULL;
+}
+
 void* hilo_ker_mem(void* arg) {
     int socket_ker_mem = *(int*) arg;
     free(arg);
@@ -22,6 +28,21 @@ void* hilo_ker_mem(void* arg) {
                 *p_respuesta = respuesta;
                         
                 guardar_respuesta_creacion(p_respuesta);
+                break;
+            }
+
+            case OP_MEM_DISPONIBLE: {
+                recibir_buffer_dummy(socket_ker_mem);
+
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, lanzar_dessuspension, NULL);
+                pthread_detach(pthread);
+                break;
+            }
+
+            case OP_DESSUSPENDER_PROCESO: {
+                int entro = recibir_respuesta_memoria(socket_ker_mem);
+                guardar_respuesta_dessuspension(entro == 1);
                 break;
             }
 

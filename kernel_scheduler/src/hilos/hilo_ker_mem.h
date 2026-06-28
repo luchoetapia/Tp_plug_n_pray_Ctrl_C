@@ -12,6 +12,7 @@
 #include "./utils/protocolo.h"
 #include "conexiones/conexion_ker_mem.h"
 #include "manejo_syscalls/manejo_io/stdout.h"
+#include "planificador/planificador.h"
 
 #include <semaphore.h>
 

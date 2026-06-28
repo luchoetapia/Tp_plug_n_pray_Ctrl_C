@@ -6,6 +6,8 @@
 #include <semaphore.h>
 #include <pthread.h>
 #include <string.h>
+#include <unistd.h>
+
 
 #include "planificador/pcb.h"
 #include "conexiones/conexion_ker_mem.h"
@@ -58,6 +60,16 @@ void ready_a_exec();
 void exec_a_block(uint32_t pid);
 void block_a_ready(uint32_t pid);
 void exec_a_ready(uint32_t pid);
+
+// Mediano plazo
+// Al entrar un Proceso a BLOCK se arranca un timer; si sigue en BLOCK al
+// vencer SUSPENSION_TIMEOUT se lo pasa a SUSP. BLOCK (BLOCK_SUSP).
+void iniciar_timer_suspension(t_pcb* pcb);
+int obtener_suspension_timeout();
+// Recorre los Procesos en SUSP. READY (BLOCK_READY) por orden de prioridad
+// (desempate por mayor tiempo suspendido) y los des-suspende mientras el
+// Kernel Memory confirme que entran sin disparar compactacion.
+void intentar_dessuspension();
 
 // Funciones internas de las colas de ready
 static void iniciar_colas_ready();

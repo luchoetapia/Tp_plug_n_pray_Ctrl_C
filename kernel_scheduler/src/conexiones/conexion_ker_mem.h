@@ -30,4 +30,11 @@ void solicitar_mem_free(uint32_t pid, uint32_t id_segmento);
 void respuesta_mem_alloc();
 void respuesta_mem_free();
 
+// Mediano plazo
+extern pthread_mutex_t mutex_dessuspension;
+extern sem_t sem_dessuspension;
+void notificar_suspension_a_ker_mem(uint32_t pid);
+bool solicitar_dessuspension_a_ker_mem(uint32_t pid);
+void guardar_respuesta_dessuspension(bool entro);
+
 #endif
