@@ -301,7 +301,7 @@ void procesar_operacion(int client_df, int op)
 
         actualizar_contexto(contexto);
 
-        free(contexto);
+        //free(contexto);
         break;
     }
     default:

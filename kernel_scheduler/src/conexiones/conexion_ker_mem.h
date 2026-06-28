@@ -37,4 +37,6 @@ void notificar_suspension_a_ker_mem(uint32_t pid);
 bool solicitar_dessuspension_a_ker_mem(uint32_t pid);
 void guardar_respuesta_dessuspension(bool entro);
 
+void notificar_fin_proceso(uint32_t pid);
+
 #endif

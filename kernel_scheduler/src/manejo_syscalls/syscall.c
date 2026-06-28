@@ -48,7 +48,7 @@ void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscal
     uint32_t prioridad = atoi(prioridad_string);
 
     nuevo_proceso(path, prioridad);
-    ready_a_exec();
+    new_a_ready();
 }
 
 void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {

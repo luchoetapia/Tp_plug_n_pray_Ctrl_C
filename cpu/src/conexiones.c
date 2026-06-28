@@ -106,17 +106,17 @@ void* gestionar_kernel_memory(void* args) {
                 if (debe_ejecutar) {
                     bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
 
-                    // Syscall que devuelve el control al kernel (EXIT/SLEEP/STDIN/STDOUT):
-                    // el proceso sale de EXEC. La CPU deja de pedir instrucciones y espera
-                    // a que el scheduler despache el proximo proceso (OP_ENVIAR_PID).
                     if (!sigue_en_cpu) {
                         pthread_mutex_lock(&mutex_ejecucion);
+                        contexto_actual->registros = registros_cpu;
+                        enviar_contexto(conexion_kernel_memory, contexto_actual);
                         proceso_en_ejecucion = false;
                         pthread_mutex_unlock(&mutex_ejecucion);
                         break;
                     }
 
                     if (quantum_actual == -1){
+                        contexto_actual->registros = registros_cpu;
                         enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
                     }
                     else if (quantum_actual >= 1) {
@@ -124,9 +124,9 @@ void* gestionar_kernel_memory(void* args) {
                         enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
                         quantum--;
                         if (quantum == 0) {
-                            printf("LLego a terminn quaantum");
+                            contexto_actual->registros = registros_cpu;
+                            enviar_contexto(conexion_kernel_memory, contexto_actual);
                             proceso_en_ejecucion = false;
-
                             pthread_mutex_unlock(&mutex_ejecucion);
                             enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
                         } else {
