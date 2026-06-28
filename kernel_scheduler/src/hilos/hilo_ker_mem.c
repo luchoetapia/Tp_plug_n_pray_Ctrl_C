@@ -49,6 +49,10 @@ void* hilo_ker_mem(void* arg) {
             case OP_DESSUSPENDER_PROCESO: {
                 int entro = recibir_respuesta_memoria(socket_ker_mem);
                 guardar_respuesta_dessuspension(entro == 1);
+                pthread_t pthread;
+                pthread_create(&pthread, NULL, memoria_disponible, NULL);
+                pthread_detach(pthread);
+
                 break;
             }
 
@@ -82,7 +86,6 @@ void* hilo_ker_mem(void* arg) {
                 pthread_detach(pthread);
                 break;
             }
-
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory %d", codigo_operacion);
                 break;
