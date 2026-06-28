@@ -18,4 +18,5 @@
 
 void* hilo_ker_mem(void* arg);
 void* recibir_mensaje_stdout(void* arg);
+void* lanzar_dessuspension(void* arg);
 #endif

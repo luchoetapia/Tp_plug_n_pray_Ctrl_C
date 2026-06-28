@@ -37,6 +37,7 @@ extern sem_t sem_block_susp;
 extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
+extern pthread_mutex_t mutex_mediano_plazo;
 
 // Corto plazo - Colas de READY (modelo unificado FIFO/RR/CMN)
 extern t_list* colas_ready;          // lista de t_queue*, el indice es el nivel de prioridad (1 sola cola en FIFO/RR)
@@ -62,20 +63,17 @@ void block_a_ready(uint32_t pid);
 void exec_a_ready(uint32_t pid);
 
 // Mediano plazo
-// Al entrar un Proceso a BLOCK se arranca un timer; si sigue en BLOCK al
-// vencer SUSPENSION_TIMEOUT se lo pasa a SUSP. BLOCK (BLOCK_SUSP).
 void iniciar_timer_suspension(t_pcb* pcb);
 int obtener_suspension_timeout();
-// Recorre los Procesos en SUSP. READY (BLOCK_READY) por orden de prioridad
-// (desempate por mayor tiempo suspendido) y los des-suspende mientras el
-// Kernel Memory confirme que entran sin disparar compactacion.
 void intentar_dessuspension();
+void* rutina_suspension(void* arg);
+t_pcb* mejor_candidato_dessuspension(t_list* pendientes);
 
 // Funciones internas de las colas de ready
-static void iniciar_colas_ready();
-static int indice_de_cola(t_pcb* pcb);
-static t_pcb* seleccionar_pcb_ready(int* quantum);
-static int quantum_de_cola(int prioridad);
-static bool desalojo_entre_colas_habilitado();
-static void intentar_desalojo_por_prioridad(t_pcb* nuevo);
+void iniciar_colas_ready();
+int indice_de_cola(t_pcb* pcb);
+t_pcb* seleccionar_pcb_ready(int* quantum);
+int quantum_de_cola(int prioridad);
+bool desalojo_entre_colas_habilitado();
+void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 #endif

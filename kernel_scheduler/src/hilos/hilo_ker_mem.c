@@ -1,6 +1,6 @@
 #include "hilo_ker_mem.h"
 
-static void* lanzar_dessuspension(void* arg) {
+void* lanzar_dessuspension(void* arg) {
     (void) arg;
     intentar_dessuspension();
     return NULL;
@@ -50,14 +50,17 @@ void* hilo_ker_mem(void* arg) {
                 pthread_t pthread;
                 pthread_create(&pthread, NULL, recibir_mensaje_stdout, &socket_ker_mem);
                 pthread_detach(pthread);
+                break;
             }
 
             case OP_MEM_ALLOC: {
                 respuesta_mem_alloc();
+                break;
             }
 
             case OP_MEM_FREE: {
                 respuesta_mem_free();
+                break;
             }
 
             default: {
