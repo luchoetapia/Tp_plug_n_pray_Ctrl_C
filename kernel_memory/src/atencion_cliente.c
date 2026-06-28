@@ -196,21 +196,15 @@ void procesar_operacion(int client_df, int op)
             break;
         }
 
-        if (!hay_memoria_suficiente((uint32_t) programa->tamanio_estimado))
-        {
-            log_info(logger, "No hay memoria suficiente para el proceso %d. Rechazando creación.", pid);
-            enviar_respuesta_memoria(client_df, false);
-            destruir_programa(programa);
-            free(path);
-            break;
-        }
-
+        // Los Procesos inician SIN memoria asignada: el pasaje NEW->READY no tiene
+        // limitación de memoria (la memoria de usuario solo se consume con MEM_ALLOC).
+        // No se estima ni se chequea espacio acá; la creación siempre prospera.
         guardar_programa(programa);
 
         t_contexto_ejecucion *contexto = crear_contexto_inicial(pid);
         guardar_contexto(contexto);
 
-        log_info(logger, "Proceso %d cargado en memoria. Enviando respuesta positiva.", pid);
+        log_info(logger, "## PID: %d - Proceso Creado", pid);
         enviar_respuesta_memoria(client_df, true);
 
         free(path);
