@@ -112,6 +112,9 @@ bool cpu_leer_memoria(uint32_t dir_fisica, void* destino, uint32_t tamanio)
         memcpy((char*)destino + desplazamiento_destino, datos_parciales, bytes_a_leer);
         free(datos_parciales);
 
+        log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Tamaño: %u",
+                 pid, dir_fisica, bytes_a_leer);
+
         bytes_restantes -= bytes_a_leer;
         dir_fisica += bytes_a_leer;
         desplazamiento_destino += bytes_a_leer;
@@ -144,6 +147,9 @@ bool cpu_escribir_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio)
         if (!recibir_ok(stick->socket)) {
             return false;
         }
+
+        log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Tamaño: %u",
+                 pid, dir_fisica, bytes_a_escribir);
 
         bytes_restantes -= bytes_a_escribir;
         dir_fisica += bytes_a_escribir;

@@ -12,7 +12,7 @@ int init_cliente(t_log* logger, char* ip, char* puerto) {
         return -1;
     }
 
-    log_info(logger, "Conexion establecida con el kernel memory");
+    log_info(logger, "## Conectado a Kernel Memory");
 
     return conexion;
 }

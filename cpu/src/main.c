@@ -3,6 +3,7 @@
 
 
 int finalizar = 1 ;
+char* id_cpu = "0";
 int quantum = -2;
 uint32_t pid = 0;
 pthread_mutex_t mutex_ejecucion;
@@ -28,6 +29,9 @@ int main(int argc, char* argv[]) {
 
     char* ip_kernel_memory;
     char* ip_kernel_scheduler;
+
+    // Segundo argumento: identificador de la CPU (para logs y handshake con sticks).
+    if (argc > 2) id_cpu = strdup(argv[2]);
 
     config_inicial = iniciar_config();
 

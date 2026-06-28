@@ -66,7 +66,7 @@ void* gestionar_kernel_memory(void* args) {
                 list_add(memory_sticks, args_memory_stick);
                 pthread_mutex_unlock(&mutex_memory_sticks);
                 log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
-                enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
+                enviar_identificacion_cpu(socket_nuevo_stick, id_cpu);
                 free(ip_stick);
                 free(puerto_stick);
                 break;
@@ -85,7 +85,8 @@ void* gestionar_kernel_memory(void* args) {
                 uint32_t pc_actual = registros_cpu.PC;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                printf("Valor del PC: %u\n", pc_actual);
+                // Log obligatorio de FETCH.
+                log_info(logger_k_m, "## PID: %u - FETCH - Program Counter: %u", pid_actual, pc_actual);
                 enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, pc_actual);
                 break;
             }
@@ -148,6 +149,7 @@ void* gestionar_kernel_scheduler(void* args) {
             case OP_INTERRUPCION: {
                 proceso *proceso_a_interrumpir = recibir_proceso(conexion_kernel_scheduler);
                 uint32_t pid_interrupcion = proceso_a_interrumpir->pid;
+                log_info(logger_k_s, "## Interrupción recibida");
                 log_info(logger_k_s, "Recibida señal de interrupción para el PID: %u", pid_interrupcion);
                 pthread_mutex_lock(&mutex_ejecucion);
                 if (pid_interrupcion == pid) {

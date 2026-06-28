@@ -25,6 +25,9 @@ void enviar_identificacion_modulo(int socket, t_modulo modulo);
 char* recibir_string(int socket);
 t_modulo recibir_modulo(int socket);
 
+void enviar_identificacion_cpu(int socket, char* id);
+t_modulo recibir_identificacion_cpu(int socket, char** id);
+
 void enviar_info_memory_stick(int socket,char* ip, char* puerto, uint32_t tamanio); 
 void recibir_info_memory_stick(int socket, char** ip, char** puerto, uint32_t* tamanio);
 
@@ -82,5 +85,8 @@ proceso* recibir_proceso(int socket);
 
 void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum);
 void enviar_interrupcion(int socket, uint32_t pid);
+
+void enviar_respuesta_dessuspension(int socket, bool entro);
+void enviar_stdout_a_scheduler(int socket, char* datos, int tamanio);
 
 #endif

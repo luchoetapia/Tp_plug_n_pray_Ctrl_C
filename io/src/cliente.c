@@ -89,6 +89,15 @@ void atender_io(int conexion_kernel, t_log* logger, tipo_io tipo) {
     }
 
 }
+// Notifica al Kernel Scheduler que la IO terminó. El Scheduler espera leer el
+// PID (y, sólo para STDIN, el contenido leído) usando el formato de recibir_buffer.
+static void enviar_fin_io(int conexion_kernel, uint32_t pid) {
+    t_paquete* paquete = crear_paquete(OP_IO_FIN);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    enviar_paquete(paquete, conexion_kernel);
+    eliminar_paquete(paquete);
+}
+
 void ejecutar_stdin(int conexion_kernel, t_log* logger) {
     int size = 0;
     void* buffer_recibido = recibir_buffer(&size, conexion_kernel);
@@ -98,30 +107,41 @@ void ejecutar_stdin(int conexion_kernel, t_log* logger) {
         return;
     }
 
-    int tamanio_dato;
+    // El Scheduler envía [pid][cantidad_bytes] (cada campo con su prefijo de tamaño).
+    int desplazamiento = 0;
+    int tamanio;
+    uint32_t pid;
     int cantidad_bytes;
 
-    memcpy(&tamanio_dato, buffer_recibido, sizeof(int));
-    memcpy(&cantidad_bytes, buffer_recibido + sizeof(int), sizeof(int));
+    memcpy(&tamanio, buffer_recibido + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&pid, buffer_recibido + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer_recibido + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&cantidad_bytes, buffer_recibido + desplazamiento, tamanio);
 
     free(buffer_recibido);
 
-    log_info(logger, "STDIN - Cantidad de bytes solicitada: %d", cantidad_bytes);
+    log_info(logger, "## PID: %u - Inicio de IO", pid);
+    log_info(logger, "## PID: %u - Ingrese %d caracteres:", pid, cantidad_bytes);
 
     char* input = malloc(256);
     char* resultado = malloc(cantidad_bytes);
 
     printf("Ingrese texto: ");
     fgets(input, 256, stdin);
-
     input[strcspn(input, "\n")] = '\0';
 
+    // Si sobran caracteres se cortan; si faltan se completa con '\0'.
     memset(resultado, '\0', cantidad_bytes);
     strncpy(resultado, input, cantidad_bytes);
 
-    log_info(logger, "STDIN - Texto ingresado: %s", resultado);
+    log_info(logger, "## PID: %u - Fin de IO", pid);
 
     t_paquete* paquete = crear_paquete(OP_IO_FIN);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, resultado, cantidad_bytes);
     enviar_paquete(paquete, conexion_kernel);
     eliminar_paquete(paquete);
@@ -130,21 +150,39 @@ void ejecutar_stdin(int conexion_kernel, t_log* logger) {
     free(resultado);
 }
 void ejecutar_stdout(int conexion_kernel, t_log* logger) {
-    char* mensaje = recibir_string(conexion_kernel);
+    int size = 0;
+    void* buffer = recibir_buffer(&size, conexion_kernel);
 
-    if (mensaje == NULL) {
-        log_error(logger, "STDOUT - Error recibiendo mensaje");
+    if (buffer == NULL) {
+        log_error(logger, "STDOUT - Error recibiendo buffer");
         return;
     }
 
+    // El Scheduler envía [pid][contenido].
+    int desplazamiento = 0;
+    int tamanio;
+    uint32_t pid;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    char* mensaje = malloc(tamanio);
+    memcpy(mensaje, buffer + desplazamiento, tamanio);
+
+    free(buffer);
+
+    log_info(logger, "## PID: %u - Inicio de IO", pid);
     printf("%s\n", mensaje);
-    log_info(logger, "STDOUT - Mensaje recibido: %s", mensaje);
+    log_info(logger, "## PID: %u - %s", pid, mensaje);
+    log_info(logger, "## PID: %u - Fin de IO", pid);
 
     free(mensaje);
 
-    t_paquete* paquete = crear_paquete(OP_IO_FIN);
-    enviar_paquete(paquete, conexion_kernel);
-    eliminar_paquete(paquete);
+    enviar_fin_io(conexion_kernel, pid);
 }
 void ejecutar_sleep(int conexion_kernel, t_log* logger) {
     int size = 0;
@@ -156,34 +194,29 @@ void ejecutar_sleep(int conexion_kernel, t_log* logger) {
     }
 
     int desplazamiento = 0;
-
-    int tamanio_pid;
+    int tamanio;
     uint32_t pid;
-
-    memcpy(&tamanio_pid, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-
-    memcpy(&pid, buffer + desplazamiento, tamanio_pid);
-    desplazamiento += tamanio_pid;
-
-    int tamanio_time;
     int tiempo_ms;
 
-    memcpy(&tamanio_time, buffer + desplazamiento, sizeof(int));
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
+    memcpy(&pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
 
-    memcpy(&tiempo_ms, buffer + desplazamiento, tamanio_time);
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&tiempo_ms, buffer + desplazamiento, tamanio);
 
     free(buffer);
 
-    log_info(logger, "SLEEP - pid recibido: %u", pid);
-    log_info(logger, "SLEEP - tiempo_ms recibido: %d", tiempo_ms);
+    log_info(logger, "## PID: %u - Inicio de IO", pid);
+    log_info(logger, "## PID: %u - Haciendo sleep por %d milisegundos.", pid, tiempo_ms);
 
     usleep(tiempo_ms * 1000);
 
-    log_info(logger, "SLEEP - Finalizado");
+    log_info(logger, "## PID: %u - Fin de IO", pid);
 
-    t_paquete* paquete = crear_paquete(OP_IO_FIN);
+    enviar_fin_io(conexion_kernel, pid);
 }
 void enviar_tipo_io(int conexion_kernel, tipo_io tipo){
     t_paquete* paquete = crear_paquete(OP_TIPO_IO);

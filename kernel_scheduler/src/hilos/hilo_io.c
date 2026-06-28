@@ -58,18 +58,27 @@ void* fin_io(void* arg) {
 
     int size;
     int desplazamiento = 0;
+    int tamanio;
     void* buffer = recibir_buffer(&size, socket);
-    
+
+    // Formato: [pid] y, sólo para STDIN, [contenido] (cada campo con su prefijo de tamaño).
     uint32_t pid;
-    memcpy(&pid, buffer, sizeof(uint32_t));
+    memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&pid, buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
 
     if (info -> tipo == IO_SLEEP)
         finalizar_io_sleep(socket);
-    
+
+    else if (info -> tipo == IO_STDOUT)
+        finalizar_io_stdout(socket);
+
     else if (info -> tipo == IO_STDIN){
-        desplazamiento += sizeof(uint32_t);
-        char* msg = malloc(size - desplazamiento);
-        memcpy(msg, buffer + desplazamiento, size - desplazamiento);
+        memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+        char* msg = malloc(tamanio);
+        memcpy(msg, buffer + desplazamiento, tamanio);
 
         finalizar_io_stdin(pid, socket, msg);
     }

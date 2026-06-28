@@ -14,6 +14,7 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "MUTEX_UNLOCK", liberar_mutex_func);
     dictionary_put(diccionario_syscalls, "MEM_ALLOC", mem_alloc_func);
     dictionary_put(diccionario_syscalls, "MEM_FREE", mem_free_func);
+    dictionary_put(diccionario_syscalls, "INIT_PROC", iniciar_proceso_func);
 }
 
 void* manejo_syscall(void* arg) {

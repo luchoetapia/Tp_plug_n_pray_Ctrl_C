@@ -98,13 +98,21 @@ void instruccion_JNZ(char** parametros) {
 
 void ejecutar_instruccion(char* nombre, char** parametros) {
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
-    
+
     if (func != NULL) {
+        // Log obligatorio: instruccion ejecutada con sus parametros.
+        char* params_str = string_new();
+        for (int i = 0; parametros != NULL && parametros[i] != NULL; i++) {
+            if (i > 0) string_append(&params_str, " ");
+            string_append(&params_str, parametros[i]);
+        }
+        log_info(logger, "## PID: %u - Ejecutando: %s - %s", pid, nombre, params_str);
+        free(params_str);
+
         func(parametros);
         registros_cpu.PC += 1;
-        printf("%s\n", nombre);
     } else {
-        printf("Instrucción %s no reconocida\n", nombre);
+        log_error(logger, "Instrucción %s no reconocida", nombre);
     }
 }
 

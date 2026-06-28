@@ -114,7 +114,7 @@ void procesar_operacion(int client_df, int op)
 
         recibir_stdout(client_df, &pid, &tamanio, &direccion_logica);
 
-        char* destino = malloc(tamanio);
+        char* destino = malloc(tamanio + 1); // +1 para null-terminar antes de enviar
         if (destino == NULL)
         {
             log_error(logger, "Error al reservar memoria para char* destino en petición de lectura");
@@ -128,11 +128,14 @@ void procesar_operacion(int client_df, int op)
             free(destino);
             break;
         }
+        destino[tamanio] = '\0';
+
         uint32_t direccion_fisica;
         traducir_direccion(pid, direccion_logica, tamanio, &direccion_fisica);
         log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
 
-        // faltaría enviar los datos leidos a alguien
+        // Devolver los bytes leidos al Kernel Scheduler (intermediario hacia la IO STDOUT).
+        enviar_stdout_a_scheduler(client_df, destino, tamanio + 1);
 
         free(destino);
         break;
@@ -145,7 +148,7 @@ void procesar_operacion(int client_df, int op)
         recibir_mem_alloc(client_df, &pid, &id_segmento, &tamanio);
 
         log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
-        if(!crear_segmento(pid, id_segmento, (uint32_t) tamanio))
+        if(!asignar_segmento(pid, id_segmento, (uint32_t) tamanio))
         {
             log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
             break;
@@ -231,6 +234,34 @@ void procesar_operacion(int client_df, int op)
 
         enviar_respuesta_memoria(client_df, ok);
 
+        break;
+    }
+    case OP_SUSPENDER_PROCESO:
+    {
+        uint32_t pid;
+        recibir_check_memoria(client_df, &pid);
+
+        log_info(logger, "Suspendiendo proceso %d", pid);
+        suspender_proceso(pid);
+        break;
+    }
+    case OP_DESSUSPENDER_PROCESO:
+    {
+        uint32_t pid;
+        recibir_check_memoria(client_df, &pid);
+
+        log_info(logger, "Des-suspendiendo proceso %d", pid);
+        bool ok = dessuspender_proceso(pid);
+        enviar_respuesta_dessuspension(client_df, ok);
+        break;
+    }
+    case OP_FINALIZAR_PROCESO:
+    {
+        uint32_t pid;
+        recibir_check_memoria(client_df, &pid);
+
+        log_info(logger, "Finalizando proceso %d", pid);
+        finalizar_proceso_memoria(pid);
         break;
     }
     case OP_SEG_MAX_SIZE:
