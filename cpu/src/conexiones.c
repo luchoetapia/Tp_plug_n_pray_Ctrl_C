@@ -86,13 +86,14 @@ void* gestionar_kernel_memory(void* args) {
                 liberar_contexto_local(contexto_actual);
                 contexto_actual = contexto;
                 actualizar_regitros(&(contexto->registros));
-                registros_cpu.PC += 1;
                 uint32_t pc_actual = registros_cpu.PC;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
+
                 // Log obligatorio de FETCH.
                 log_info(logger_k_m, "## PID: %u - FETCH - Program Counter: %u", pid_actual, pc_actual);
                 enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, pc_actual);
+                
                 break;
             }
             case OP_INSTRUCCION: {
@@ -102,7 +103,6 @@ void* gestionar_kernel_memory(void* args) {
                 int quantum_actual = quantum;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                
                 if (debe_ejecutar) {
                     bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
 
@@ -166,17 +166,13 @@ void* gestionar_kernel_scheduler(void* args) {
                 break;
             }
             case OP_INTERRUPCION: {
-                proceso *proceso_a_interrumpir = recibir_proceso(conexion_kernel_scheduler);
-                uint32_t pid_interrupcion = proceso_a_interrumpir->pid;
                 log_info(logger_k_s, "## Interrupción recibida");
-                log_info(logger_k_s, "Recibida señal de interrupción para el PID: %u", pid_interrupcion);
+                log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
                 pthread_mutex_lock(&mutex_ejecucion);
-                if (pid_interrupcion == pid) {
-                    log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
-                    proceso_en_ejecucion = false;
-                }
+                enviar_contexto(conexion_kernel_memory,contexto_actual);
                 pthread_mutex_unlock(&mutex_ejecucion);
-                free(proceso_a_interrumpir);
+                proceso_en_ejecucion = false;
+                
                 break;
             }
             case -1:

@@ -956,16 +956,20 @@ proceso* recibir_proceso(int socket) {
     proceso* proc = malloc(sizeof(proceso));
     int desplazamiento = 0;
     int tamanio_leido;
+    uint32_t pid;
+    int quantum;
 
     memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
-    memcpy(&(proc->pid), buffer + desplazamiento, tamanio_leido);
+    memcpy(&pid, buffer + desplazamiento, tamanio_leido);
     desplazamiento += tamanio_leido;
 
     memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
-    memcpy(&(proc->quantum), buffer + desplazamiento, tamanio_leido);
-    desplazamiento += tamanio_leido;
+    memcpy(&quantum, buffer + desplazamiento, tamanio_leido);
+
+    proc -> pid = pid;
+    proc -> quantum = quantum;
 
     free(buffer);
     return proc;
