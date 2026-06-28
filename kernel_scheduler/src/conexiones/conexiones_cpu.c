@@ -87,7 +87,7 @@ void liberar_cpu(int* socket) {
     }
 
     pthread_mutex_lock(&mutex_cpus_ocup);
-    int* socket_encontrado = list_remove_by_condition(cpus_ocupados, es_socket_buscado);
+    int* socket_encontrado = list_remove_by_condition(cpus_ocupados -> elements, es_socket_buscado);
     pthread_mutex_unlock(&mutex_cpus_ocup);
 
     if (socket_encontrado != NULL) {
@@ -120,4 +120,27 @@ void interrumpir_cpu_de_pid(uint32_t pid) {
 
     enviar_interrupcion(socket, pid);
     logear_info("Se envio interrupcion por cola mas prioritaria a la CPU %d (PID %u)", socket, pid);
+}
+
+void manejo_compactacion_cpu() {
+    pthread_mutex_lock(&mutex_cpus_ocup);
+    pthread_mutex_lock(&mutex_cpus_disp);
+
+    while (!queue_is_empty(cpus_ocupados)) {
+        int* socket = queue_pop(cpus_ocupados);
+
+        t_paquete* paquete = crear_paquete(OP_DESALOJO);
+        enviar_paquete(paquete, *socket);
+        eliminar_paquete(paquete);
+
+        queue_push(cpus_disponibles, socket);
+        sem_post(&sem_cpus_disp);
+    }
+
+    pthread_mutex_unlock(&mutex_cpus_disp);
+    pthread_mutex_unlock(&mutex_cpus_ocup);
+}
+
+int cant_cpus_disponibles() {
+    return queue_size(cpus_disponibles);
 }

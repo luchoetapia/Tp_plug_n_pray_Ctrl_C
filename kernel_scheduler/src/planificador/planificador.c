@@ -16,6 +16,9 @@ pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
 
+// Flag de compactacion en curso: bloquea agregar_a_ready y ready_a_exec
+static _Atomic bool compactando = false;
+
 // Mediano plazo
 t_queue* cola_block_susp;
 t_queue* cola_block_ready;
@@ -63,24 +66,28 @@ uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
 // PLANIFICADOR - LARGO PLAZO
 void new_a_ready() {
     pthread_mutex_lock(&mutex_new);
-    t_pcb* pcb = queue_pop(cola_new);
-    pthread_mutex_unlock(&mutex_new);
 
-    bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
+    while (!queue_is_empty(cola_new)) {
+        t_pcb* pcb = queue_pop(cola_new);
 
-    if (se_puede_crear) {
-        pcb = cambiar_estado_pcb(pcb, READY);
-        agregar_a_ready(pcb);
+        bool se_puede_crear = solicitar_creacion_a_ker_mem(pcb -> pid, pcb -> path);
+
+        if (se_puede_crear) {
+            pcb = cambiar_estado_pcb(pcb, READY);
+            agregar_a_ready(pcb);
+        }
+
+        else {
+            logear_info("No se pudo pasar el proceso %d a READY", pcb -> pid);
+
+            // Se vuelve a guardar en new al principio de la cola   
+            list_add_in_index(cola_new->elements, 0, pcb);
+
+            break;
+        };
     }
-
-    else {
-        logear_info("No se pudo pasar el proceso %d a READY", pcb -> pid);
-
-        // Se vuelve a guardar en new al principio de la cola   
-        pthread_mutex_lock(&mutex_new);
-        list_add_in_index(cola_new->elements, 0, pcb);
-        pthread_mutex_unlock(&mutex_new);
-    };
+    logear_info("Salio del bucle");
+    pthread_mutex_unlock(&mutex_new);
 }
 
 void exec_a_exit(uint32_t pid) {
@@ -107,6 +114,11 @@ int obtener_quantum() {
 }
 
 void ready_a_exec() {
+    if (compactando) {
+        logear_info("Compactacion en curso, no se despacha a exec");
+        return;
+    }
+
     if (!hay_cpu_disponible()) {
         logear_info("No hay CPU disponible actualmente");
         return;
@@ -267,6 +279,11 @@ int indice_de_cola(t_pcb* pcb) {
 // Encola el proceso en la cola de READY que le corresponde. Tanto FIFO/RR como
 // CMN recorren la misma estructura: solo cambia el indice de cola seleccionado.
 void agregar_a_ready(t_pcb* pcb) {
+    if (compactando) {
+        logear_info("## (%u) Compactacion en curso, proceso no agregado a ready", pcb->pid);
+        return;
+    }
+
     int indice = indice_de_cola(pcb);
     if (indice < 0)
         return;
@@ -426,4 +443,30 @@ void intentar_dessuspension() {
 
     list_destroy(pendientes);
     pthread_mutex_unlock(&mutex_mediano_plazo);
+}
+
+// PLANIFICADOR - COMPACTACION
+void manejo_compactacion_planificador() {
+    compactando = true;
+
+    pthread_mutex_lock(&mutex_exec);
+    pthread_mutex_lock(&mutex_ready);
+
+    while (!queue_is_empty(cola_exec)) {
+        t_pcb* pcb = cambiar_estado_pcb(queue_pop(cola_exec), READY);
+        int indice = indice_de_cola(pcb);
+
+        if (indice < 0)
+            continue;
+        
+        t_queue* cola = list_get(colas_ready, indice);
+        list_add_in_index(cola->elements, 0, pcb);
+    }
+
+    pthread_mutex_unlock(&mutex_exec);
+    pthread_mutex_unlock(&mutex_ready);
+}
+
+void fin_compactacion_planificador() {
+    compactando = false;
 }

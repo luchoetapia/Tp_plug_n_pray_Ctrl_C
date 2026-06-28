@@ -76,4 +76,8 @@ t_pcb* seleccionar_pcb_ready(int* quantum);
 int quantum_de_cola(int prioridad);
 bool desalojo_entre_colas_habilitado();
 void intentar_desalojo_por_prioridad(t_pcb* nuevo);
+
+// Compactacion
+void manejo_compactacion_planificador();
+void fin_compactacion_planificador();
 #endif

@@ -32,13 +32,21 @@ void guardar_respuesta_creacion(int* res) {
 bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path) {
     pthread_mutex_lock(&mutex_crear_proceso);
 
-    enviar_crear_proceso(socket_ker_mem, pid, path);
+    t_paquete* paquete = crear_paquete(OP_CREAR_PROCESO);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, path, strlen(path) + 1);
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+
     logear_info("Se envio a KM la solicitud de creacion del proceso %d", pid);
 
     sem_wait(&sem_res_creacion);
     int res = *respuesta_creacion;
     free(respuesta_creacion);
 
+    pthread_mutex_unlock(&mutex_crear_proceso);
     if (res == 1) return true;
     else return false;
 }
