@@ -38,6 +38,7 @@ void* gestionar_kernel_memory(void* args) {
     t_log* logger_k_m = (t_log*)args;
     log_info(logger_k_m, "Hilo de Kernel Memory Iniciado %d", conexion_kernel_memory);
     pedido_segment_max_size(conexion_kernel_memory);
+    if(recibir_operacion(conexion_kernel_memory)!=OP_SEG_MAX_SIZE) log_info(logger_k_m,"no se  esta enviando el tamaño maximo de segmento");
     tam_max_segmento = recibir_segment_max_size(conexion_kernel_memory);
     log_info(logger_k_m, "Tamaño máximo de segmento recibido: %u bytes", tam_max_segmento);
 
@@ -99,10 +100,15 @@ void* gestionar_kernel_memory(void* args) {
                 pthread_mutex_unlock(&mutex_ejecucion);
                 
                 if (debe_ejecutar) {
-                    if (quantum_actual == -1) parsear_y_ejecutar(instruccion);
+                    if (quantum_actual == -1){
+                        parsear_y_ejecutar(instruccion);
+                        enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
+                            
+                    } 
                     else if (quantum_actual >= 1) {
                         parsear_y_ejecutar(instruccion);
                         pthread_mutex_lock(&mutex_ejecucion);
+                        enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
                         quantum--;
                         if (quantum == 0) {
                             printf("LLego a terminn quaantum");
