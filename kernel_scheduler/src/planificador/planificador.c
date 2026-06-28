@@ -26,14 +26,9 @@ sem_t sem_block_susp;
 sem_t sem_block_ready;
 pthread_mutex_t mutex_block_susp = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block_ready = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_mediano_plazo = PTHREAD_MUTEX_INITIALIZER;
 
-// Colas de READY (modelo unificado)
-// Tanto FIFO/RR como CMN se representan con una lista de colas:
-//   - FIFO / RR -> una unica cola (nivel 0) que usa el algoritmo global.
-//   - CMN       -> una cola por nivel de prioridad (indice = prioridad).
-// De esta forma agregar_a_ready y la seleccion del proximo proceso recorren
-// siempre la misma estructura, sin caminos de codigo separados.
-// El acceso a la lista de colas se protege con mutex_ready (declarado arriba).
+// Colas de READY
 t_list* colas_ready;
 t_list* algoritmos_colas;
 
@@ -110,15 +105,12 @@ void exec_a_exit(uint32_t pid) {
 
 // PLANIFICADOR - CORTO PLAZO (Grado de multiprogramacion)
 int obtener_quantum() {
-    char* config_quantum = get_config("RR_QUANTUM");
-
-    if (!config_quantum) {
+    if (!config_has_property(config_scheduler, "RR_QUANTUM")) {
         logear_error("No se encontro el quantum en config");
         return 0;
     }
 
-    int quantum = atoi(config_quantum);
-    return quantum;
+    return config_get_int_value(config_scheduler, "RR_QUANTUM");
 }
 
 void ready_a_exec() {
@@ -162,6 +154,9 @@ void exec_a_block(uint32_t pid) {
     pthread_mutex_lock(&mutex_block);
     queue_push(cola_block, pcb);
     pthread_mutex_unlock(&mutex_block);
+
+    // Mediano plazo: arranca el conteo para una suspension.
+    iniciar_timer_suspension(pcb);
 }
 
 void block_a_ready(uint32_t pid) {
@@ -171,10 +166,37 @@ void block_a_ready(uint32_t pid) {
 
     pthread_mutex_lock(&mutex_block);
     t_pcb* pcb = list_remove_by_condition(cola_block->elements, es_pid_buscado);
+
+    if (pcb != NULL) {
+        pthread_mutex_unlock(&mutex_block);
+
+        pcb = cambiar_estado_pcb(pcb, READY);
+        logear_info("## (%u) finalizó IO y pasa a READY", pid);
+        agregar_a_ready(pcb);
+        ready_a_exec();
+        return;
+    }
+
+    // No estaba en BLOCK: el timer ya lo movio a SUSP. BLOCK. Sigue protegido por
+    // mutex_block porque el timer mantiene ese lock durante toda la transicion.
+    pthread_mutex_lock(&mutex_block_susp);
+    pcb = list_remove_by_condition(cola_block_susp->elements, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_block_susp);
     pthread_mutex_unlock(&mutex_block);
 
-    pcb = cambiar_estado_pcb(pcb, READY);
-    agregar_a_ready(pcb);
+    if (pcb == NULL) {
+        logear_error("Fin de IO: no se encontro el proceso %u en BLOCK ni en SUSP. BLOCK", pid);
+        return;
+    }
+
+    pcb = cambiar_estado_pcb(pcb, BLOCK_READY);
+    logear_info("## (%u) finalizó IO y pasa a SUSP. READY", pid);
+
+    pthread_mutex_lock(&mutex_block_ready);
+    queue_push(cola_block_ready, pcb);
+    pthread_mutex_unlock(&mutex_block_ready);
+
+    intentar_dessuspension();
 }
 
 // Desalojo (fin de quantum): el proceso vuelve de EXEC a READY, reencolandose
@@ -205,7 +227,7 @@ bool es_algoritmo_cmn() {
 //   - CMN: una cola por cada algoritmo definido en QUEUES_ALGORITHMS,
 //          el indice de cada cola representa el nivel de prioridad (0 = mas prioritaria).
 //   - FIFO / RR: una unica cola (nivel 0) que usa el algoritmo global de PLANIFICATION_ALGORITHM.
-static void iniciar_colas_ready() {
+void iniciar_colas_ready() {
     colas_ready = list_create();
     algoritmos_colas = list_create();
 
@@ -238,7 +260,7 @@ static void iniciar_colas_ready() {
 
 // Devuelve el indice de cola que le corresponde al proceso, o -1 si no es planificable.
 // En CMN el indice es la prioridad; en FIFO/RR siempre es la cola unica (nivel 0).
-static int indice_de_cola(t_pcb* pcb) {
+int indice_de_cola(t_pcb* pcb) {
     if (!es_algoritmo_cmn())
         return 0;
 
@@ -276,7 +298,7 @@ void agregar_a_ready(t_pcb* pcb) {
 }
 
 // Indica si el desalojo entre colas esta habilitado.
-static bool desalojo_entre_colas_habilitado() {
+bool desalojo_entre_colas_habilitado() {
     char* valor = get_config("QUEUE_PREEMPTION");
     bool resultado = (valor != NULL && strcmp(valor, "TRUE") == 0);
     if (valor != NULL) free(valor);
@@ -284,7 +306,7 @@ static bool desalojo_entre_colas_habilitado() {
 }
 
 // Desalojo por cola mas prioritaria
-static void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
+void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
     if (!es_algoritmo_cmn() || !desalojo_entre_colas_habilitado())
         return;
 
@@ -317,7 +339,7 @@ static void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
 }
 
 // Selecciona el proximo proceso a ejecutar y define el quantum a usar.
-static t_pcb* seleccionar_pcb_ready(int* quantum) {
+t_pcb* seleccionar_pcb_ready(int* quantum) {
     t_pcb* pcb = NULL;
 
     pthread_mutex_lock(&mutex_ready);
@@ -335,7 +357,7 @@ static t_pcb* seleccionar_pcb_ready(int* quantum) {
     return pcb;
 }
 
-static int quantum_de_cola(int prioridad) {
+int quantum_de_cola(int prioridad) {
     char* algoritmo = list_get(algoritmos_colas, prioridad);
 
     if (algoritmo != NULL && strcmp(algoritmo, "RR") == 0)
@@ -344,6 +366,86 @@ static int quantum_de_cola(int prioridad) {
     return -1; // FIFO
 }
 
+// PLANIFICADOR - MEDIANO PLAZO
+int obtener_suspension_timeout() {
+    if (!config_has_property(config_scheduler, "SUSPENSION_TIMEOUT")) {
+        logear_error("No se encontro SUSPENSION_TIMEOUT en config");
+        return 0;
+    }
+
+    return config_get_int_value(config_scheduler, "SUSPENSION_TIMEOUT");
+}
+void iniciar_timer_suspension(t_pcb* pcb) {
+    pthread_t hilo;
+    pthread_create(&hilo, NULL, rutina_suspension, pcb);
+    pthread_detach(hilo);
+}
+
+void* rutina_suspension(void* arg) {
+    t_pcb* pcb = (t_pcb*) arg;
+
+    int timeout = obtener_suspension_timeout();
+    usleep((useconds_t) timeout * 1000);
+
+    pthread_mutex_lock(&mutex_block);
+
+    if (!list_remove_element(cola_block->elements, pcb)) {
+        pthread_mutex_unlock(&mutex_block);
+        return NULL;
+    }
+
+    cambiar_estado_pcb(pcb, BLOCK_SUSP);
+
+    pthread_mutex_lock(&mutex_block_susp);
+    queue_push(cola_block_susp, pcb);
+    pthread_mutex_unlock(&mutex_block_susp);
+
+    pthread_mutex_unlock(&mutex_block);
+    notificar_suspension_a_ker_mem(pcb->pid);
+    return NULL;
+}
+
+t_pcb* mejor_candidato_dessuspension(t_list* pendientes) {
+    t_pcb* mejor = NULL;
+    for (int i = 0; i < list_size(pendientes); i++) {
+        t_pcb* actual = list_get(pendientes, i);
+        if (mejor == NULL || actual->prioridad < mejor->prioridad)
+            mejor = actual;
+    }
+    return mejor;
+}
+
+void intentar_dessuspension() {
+    pthread_mutex_lock(&mutex_mediano_plazo);
+
+    pthread_mutex_lock(&mutex_block_ready);
+    t_list* pendientes = list_duplicate(cola_block_ready->elements);
+    pthread_mutex_unlock(&mutex_block_ready);
+
+    while (!list_is_empty(pendientes)) {
+        t_pcb* candidato = mejor_candidato_dessuspension(pendientes);
+        list_remove_element(pendientes, candidato);
+
+        if (!solicitar_dessuspension_a_ker_mem(candidato->pid))
+            continue;
+
+        pthread_mutex_lock(&mutex_block_ready);
+        bool removido = list_remove_element(cola_block_ready->elements, candidato);
+        pthread_mutex_unlock(&mutex_block_ready);
+
+        if (!removido)
+            continue;
+
+        cambiar_estado_pcb(candidato, READY);
+        agregar_a_ready(candidato);
+        ready_a_exec();
+    }
+
+    list_destroy(pendientes);
+    pthread_mutex_unlock(&mutex_mediano_plazo);
+}
+
+// PLANIFICADOR - COMPACTACION
 void manejo_compactacion_planificador() {
     compactando = true;
 

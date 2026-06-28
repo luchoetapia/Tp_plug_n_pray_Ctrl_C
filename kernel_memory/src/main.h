@@ -8,6 +8,7 @@
 #include <utils.h>
 #include <atencion_cliente.h>
 #include <globales.h>
+#include <swap/conexion_swap.h>
 
 
 void terminar_servidor(int server_df, t_log *logger, t_config* config);

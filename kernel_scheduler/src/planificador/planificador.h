@@ -6,6 +6,8 @@
 #include <semaphore.h>
 #include <pthread.h>
 #include <string.h>
+#include <unistd.h>
+
 
 #include "planificador/pcb.h"
 #include "conexiones/conexion_ker_mem.h"
@@ -35,6 +37,7 @@ extern sem_t sem_block_susp;
 extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
+extern pthread_mutex_t mutex_mediano_plazo;
 
 // Corto plazo - Colas de READY (modelo unificado FIFO/RR/CMN)
 extern t_list* colas_ready;          // lista de t_queue*, el indice es el nivel de prioridad (1 sola cola en FIFO/RR)
@@ -59,13 +62,22 @@ void exec_a_block(uint32_t pid);
 void block_a_ready(uint32_t pid);
 void exec_a_ready(uint32_t pid);
 
+// Mediano plazo
+void iniciar_timer_suspension(t_pcb* pcb);
+int obtener_suspension_timeout();
+void intentar_dessuspension();
+void* rutina_suspension(void* arg);
+t_pcb* mejor_candidato_dessuspension(t_list* pendientes);
+
 // Funciones internas de las colas de ready
-static void iniciar_colas_ready();
-static int indice_de_cola(t_pcb* pcb);
-static t_pcb* seleccionar_pcb_ready(int* quantum);
-static int quantum_de_cola(int prioridad);
-static bool desalojo_entre_colas_habilitado();
-static void intentar_desalojo_por_prioridad(t_pcb* nuevo);
+void iniciar_colas_ready();
+int indice_de_cola(t_pcb* pcb);
+t_pcb* seleccionar_pcb_ready(int* quantum);
+int quantum_de_cola(int prioridad);
+bool desalojo_entre_colas_habilitado();
+void intentar_desalojo_por_prioridad(t_pcb* nuevo);
+
+// Compactacion
 void manejo_compactacion_planificador();
 void fin_compactacion_planificador();
 #endif

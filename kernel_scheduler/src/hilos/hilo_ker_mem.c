@@ -1,5 +1,11 @@
 #include "hilo_ker_mem.h"
 
+void* lanzar_dessuspension(void* arg) {
+    (void) arg;
+    intentar_dessuspension();
+    return NULL;
+}
+
 void* hilo_ker_mem(void* arg) {
     int socket_ker_mem = *(int*) arg;
     free(arg);
@@ -30,6 +36,19 @@ void* hilo_ker_mem(void* arg) {
             case OP_MEM_DISPONIBLE: {
                 recibir_buffer_dummy(socket_ker_mem);
 
+                // Hay memoria disponible: intentamos admitir procesos de NEW
+                // (largo plazo) y des-suspender procesos de SUSP. READY (mediano plazo).
+                pthread_t hilo_new, hilo_dessusp;
+                pthread_create(&hilo_new, NULL, memoria_disponible, NULL);
+                pthread_detach(hilo_new);
+                pthread_create(&hilo_dessusp, NULL, lanzar_dessuspension, NULL);
+                pthread_detach(hilo_dessusp);
+                break;
+            }
+
+            case OP_DESSUSPENDER_PROCESO: {
+                int entro = recibir_respuesta_memoria(socket_ker_mem);
+                guardar_respuesta_dessuspension(entro == 1);
                 pthread_t pthread;
                 pthread_create(&pthread, NULL, memoria_disponible, NULL);
                 pthread_detach(pthread);
@@ -41,14 +60,17 @@ void* hilo_ker_mem(void* arg) {
                 pthread_t pthread;
                 pthread_create(&pthread, NULL, recibir_mensaje_stdout, &socket_ker_mem);
                 pthread_detach(pthread);
+                break;
             }
 
             case OP_MEM_ALLOC: {
                 respuesta_mem_alloc();
+                break;
             }
 
             case OP_MEM_FREE: {
                 respuesta_mem_free();
+                break;
             }
 
             case OP_INIT_COMPACT: {
@@ -64,7 +86,6 @@ void* hilo_ker_mem(void* arg) {
                 pthread_detach(pthread);
                 break;
             }
-
             default: {
                 logear_error("Operacion desconocida recibida del kernel memory %d", codigo_operacion);
                 break;
