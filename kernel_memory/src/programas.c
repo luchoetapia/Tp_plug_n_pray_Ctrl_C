@@ -51,7 +51,7 @@ t_programa *cargar_programa(uint32_t pid, char *path)
     free(line);
     fclose(file);
 
-    programa->tamanio_estimado = calcular_tamanio_programa(programa->instrucciones);
+    programa->tamanio_estimado = 0;
 
     return programa;
 }

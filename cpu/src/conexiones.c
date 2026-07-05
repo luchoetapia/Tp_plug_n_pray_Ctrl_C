@@ -23,21 +23,26 @@ void identificarse_con_servidor(int socket, t_log* logger) {
     log_info(logger, "Enviada la identificacion al socket %d", socket);
 }
 
-void parsear_y_ejecutar(char* instruccion_completa) {
+// Devuelve true si la CPU debe seguir pidiendo instrucciones del mismo proceso,
+// false si el proceso devolvio el control al kernel (syscall bloqueante / EXIT).
+bool parsear_y_ejecutar(char* instruccion_completa) {
     if (instruccion_completa == NULL) {
-        return;
+        return true;
     }
     char** partes = string_split(instruccion_completa, " ");
     char* nombre = partes[0];
     char** parametros = partes + 1;
-    ejecutar_instruccion(nombre, parametros);
+    bool sigue_en_cpu = ejecutar_instruccion(nombre, parametros);
     string_array_destroy(partes);
+    return sigue_en_cpu;
 }
 
 void* gestionar_kernel_memory(void* args) {
     t_log* logger_k_m = (t_log*)args;
     log_info(logger_k_m, "Hilo de Kernel Memory Iniciado %d", conexion_kernel_memory);
     pedido_segment_max_size(conexion_kernel_memory);
+    if(recibir_operacion(conexion_kernel_memory)!=OP_SEG_MAX_SIZE) 
+        log_info(logger_k_m,"no se  esta enviando el tamaño maximo de segmento");
     tam_max_segmento = recibir_segment_max_size(conexion_kernel_memory);
     log_info(logger_k_m, "Tamaño máximo de segmento recibido: %u bytes", tam_max_segmento);
 
@@ -66,7 +71,7 @@ void* gestionar_kernel_memory(void* args) {
                 list_add(memory_sticks, args_memory_stick);
                 pthread_mutex_unlock(&mutex_memory_sticks);
                 log_info(logger_k_m, "Conexión exitosa a Memory Stick: %s:%s", ip_stick, puerto_stick);
-                enviar_identificacion_modulo(socket_nuevo_stick, MODULO_CPU);
+                enviar_identificacion_cpu(socket_nuevo_stick, id_cpu);
                 free(ip_stick);
                 free(puerto_stick);
                 break;
@@ -81,12 +86,14 @@ void* gestionar_kernel_memory(void* args) {
                 liberar_contexto_local(contexto_actual);
                 contexto_actual = contexto;
                 actualizar_regitros(&(contexto->registros));
-                registros_cpu.PC += 1;
                 uint32_t pc_actual = registros_cpu.PC;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                printf("Valor del PC: %u\n", pc_actual);
+
+                // Log obligatorio de FETCH.
+                log_info(logger_k_m, "## PID: %u - FETCH - Program Counter: %u", pid_actual, pc_actual);
                 enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, pc_actual);
+                
                 break;
             }
             case OP_INSTRUCCION: {
@@ -96,17 +103,30 @@ void* gestionar_kernel_memory(void* args) {
                 int quantum_actual = quantum;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                
                 if (debe_ejecutar) {
-                    if (quantum_actual == -1) parsear_y_ejecutar(instruccion);
-                    else if (quantum_actual >= 1) {
-                        parsear_y_ejecutar(instruccion);
+                    bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
+
+                    if (!sigue_en_cpu) {
                         pthread_mutex_lock(&mutex_ejecucion);
+                        contexto_actual->registros = registros_cpu;
+                        enviar_contexto(conexion_kernel_memory, contexto_actual);
+                        proceso_en_ejecucion = false;
+                        pthread_mutex_unlock(&mutex_ejecucion);
+                        break;
+                    }
+
+                    if (quantum_actual == -1){
+                        contexto_actual->registros = registros_cpu;
+                        enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
+                    }
+                    else if (quantum_actual >= 1) {
+                        pthread_mutex_lock(&mutex_ejecucion);
+                        enviar_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
                         quantum--;
                         if (quantum == 0) {
-                            printf("LLego a terminn quaantum");
+                            contexto_actual->registros = registros_cpu;
+                            enviar_contexto(conexion_kernel_memory, contexto_actual);
                             proceso_en_ejecucion = false;
-                           
                             pthread_mutex_unlock(&mutex_ejecucion);
                             enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
                         } else {
@@ -146,16 +166,13 @@ void* gestionar_kernel_scheduler(void* args) {
                 break;
             }
             case OP_INTERRUPCION: {
-                proceso *proceso_a_interrumpir = recibir_proceso(conexion_kernel_scheduler);
-                uint32_t pid_interrupcion = proceso_a_interrumpir->pid;
-                log_info(logger_k_s, "Recibida señal de interrupción para el PID: %u", pid_interrupcion);
+                log_info(logger_k_s, "## Interrupción recibida");
+                log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
                 pthread_mutex_lock(&mutex_ejecucion);
-                if (pid_interrupcion == pid) {
-                    log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
-                    proceso_en_ejecucion = false;
-                }
+                enviar_contexto(conexion_kernel_memory,contexto_actual);
                 pthread_mutex_unlock(&mutex_ejecucion);
-                free(proceso_a_interrumpir);
+                proceso_en_ejecucion = false;
+                
                 break;
             }
             case -1:

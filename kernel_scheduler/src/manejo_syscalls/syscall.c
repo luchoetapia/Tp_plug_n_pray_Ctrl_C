@@ -14,6 +14,7 @@ void iniciar_dic_syscalls() {
     dictionary_put(diccionario_syscalls, "MUTEX_UNLOCK", liberar_mutex_func);
     dictionary_put(diccionario_syscalls, "MEM_ALLOC", mem_alloc_func);
     dictionary_put(diccionario_syscalls, "MEM_FREE", mem_free_func);
+    dictionary_put(diccionario_syscalls, "INIT_PROC", iniciar_proceso_func);
 }
 
 void* manejo_syscall(void* arg) {
@@ -37,6 +38,7 @@ void* manejo_syscall(void* arg) {
 
 void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_exit(pid);
+    liberar_cpu(&socket_cpu);
     ready_a_exec();
 }
 
@@ -46,11 +48,12 @@ void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscal
     uint32_t prioridad = atoi(prioridad_string);
 
     nuevo_proceso(path, prioridad);
-    ready_a_exec();
+    new_a_ready();
 }
 
 void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
+    desalojo_por_socket(&socket_cpu);
     ready_a_exec();
     
     char* time_param = syscall -> params[0];
@@ -60,6 +63,7 @@ void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
 
 void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
+    desalojo_por_socket(&socket_cpu);
     ready_a_exec();
 
     char* size_param = syscall -> params[0];
@@ -73,6 +77,7 @@ void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
 
 void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
+    desalojo_por_socket(&socket_cpu);
     ready_a_exec();
 
     char* size_param = syscall -> params[0];

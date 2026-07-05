@@ -22,6 +22,7 @@
 
 
 extern int finalizar;
+extern char* id_cpu;
 extern uint32_t pid;
 extern int quantum;
 extern uint32_t tam_max_segmento;

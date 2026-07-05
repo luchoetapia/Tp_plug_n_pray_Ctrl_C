@@ -143,4 +143,13 @@ void guardar_respuesta_dessuspension(bool entro) {
     respuesta_dessuspension = entro;
     sem_post(&sem_dessuspension);
 }
+
+void notificar_fin_proceso(uint32_t pid) {
+    t_paquete* paquete = crear_paquete(OP_FINALIZAR_PROCESO);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket_ker_mem);
+    eliminar_paquete(paquete);
+}
     

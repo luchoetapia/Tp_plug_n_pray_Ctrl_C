@@ -274,6 +274,49 @@ t_modulo recibir_modulo(int socket)
     return modulo;
 }
 
+// Identificacion de una CPU que ademas informa su identificador (para logs).
+// Usa OP_IDENTIFICACION_MODULO con un segundo campo [id]. Quienes solo leen el
+// modulo (recibir_modulo) ignoran el segundo campo sin problemas.
+void enviar_identificacion_cpu(int socket, char *id)
+{
+    t_paquete *paquete = crear_paquete(OP_IDENTIFICACION_MODULO);
+    t_modulo modulo = MODULO_CPU;
+    agregar_a_paquete(paquete, &modulo, sizeof(t_modulo));
+    agregar_a_paquete(paquete, id, strlen(id) + 1);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+// Lee una identificacion que incluye modulo + identificador de CPU.
+t_modulo recibir_identificacion_cpu(int socket, char **id)
+{
+    int size = 0;
+    void *buffer = recibir_buffer(&size, socket);
+    t_modulo modulo = 0;
+    *id = NULL;
+
+    if (buffer == NULL) return modulo;
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&modulo, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    // Segundo campo (id) si vino incluido.
+    if (desplazamiento < size) {
+        memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+        *id = malloc(tamanio);
+        memcpy(*id, (char*)buffer + desplazamiento, tamanio);
+    }
+
+    free(buffer);
+    return modulo;
+}
+
 void enviar_info_memory_stick(int socket, char *ip, char *puerto, uint32_t tamanio)
 {
     t_paquete *paquete = crear_paquete(OP_NUEVO_MEMORY_STICK);
@@ -913,17 +956,41 @@ proceso* recibir_proceso(int socket) {
     proceso* proc = malloc(sizeof(proceso));
     int desplazamiento = 0;
     int tamanio_leido;
+    uint32_t pid;
+    int quantum;
 
     memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
-    memcpy(&(proc->pid), buffer + desplazamiento, tamanio_leido);
+    memcpy(&pid, buffer + desplazamiento, tamanio_leido);
     desplazamiento += tamanio_leido;
 
     memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
-    memcpy(&(proc->quantum), buffer + desplazamiento, tamanio_leido);
-    desplazamiento += tamanio_leido;
+    memcpy(&quantum, buffer + desplazamiento, tamanio_leido);
+
+    proc -> pid = pid;
+    proc -> quantum = quantum;
 
     free(buffer);
     return proc;
+}
+
+// Respuesta del Kernel Memory a un pedido de des-suspension.
+// Reusa el formato que lee recibir_respuesta_memoria (un int 1/0) pero
+// con op_code OP_DESSUSPENDER_PROCESO para que el Scheduler lo correlacione.
+void enviar_respuesta_dessuspension(int socket, bool entro) {
+    t_paquete* paquete = crear_paquete(OP_DESSUSPENDER_PROCESO);
+    int valor = entro ? 1 : 0;
+    agregar_a_paquete(paquete, &valor, sizeof(int));
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
+// Envia al Kernel Scheduler los bytes leidos de memoria para una IO STDOUT.
+// El Scheduler los lee con recibir_string, por eso se envia null-terminado.
+void enviar_stdout_a_scheduler(int socket, char* datos, int tamanio) {
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+    agregar_a_paquete(paquete, datos, tamanio);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
 }

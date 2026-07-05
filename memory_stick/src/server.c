@@ -83,10 +83,12 @@ void hilo_cliente_cpu(void* arg) {
 
         switch (cod_op) {
             case OP_IDENTIFICACION_MODULO: {
-                t_modulo modulo = recibir_modulo(socket_cpu); 
+                char* id_cpu = NULL;
+                t_modulo modulo = recibir_identificacion_cpu(socket_cpu, &id_cpu);
                 if (modulo == MODULO_CPU) {
-                    log_info(logger, "## CPU Conectada"); // Log obligatorio [cite: 379, 526]
+                    log_info(logger, "## CPU %s Conectada", id_cpu != NULL ? id_cpu : "?"); // Log obligatorio
                 }
+                if (id_cpu != NULL) free(id_cpu);
                 break;
             }
             case OP_MEM_WRITE: {

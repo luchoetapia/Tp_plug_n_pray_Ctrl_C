@@ -53,6 +53,11 @@ void llamar_io_stdout(uint32_t pid, int size, uint32_t direccion_logica) {
     int* socket = queue_pop(socket_stdout_disp);
     pthread_mutex_unlock(&mutex_socket_stdout_disp);
 
+    // Marcar el socket como ocupado para que finalizar_io_stdout pueda devolverlo.
+    pthread_mutex_lock(&mutex_socket_stdout_ocup);
+    list_add(socket_stdout_ocup, socket);
+    pthread_mutex_unlock(&mutex_socket_stdout_ocup);
+
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
 
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));

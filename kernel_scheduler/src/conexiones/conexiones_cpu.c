@@ -96,14 +96,14 @@ void liberar_cpu(int* socket) {
         pthread_mutex_unlock(&mutex_cpus_disp);
 
         sem_post(&sem_cpus_disp);
-        logear_info("Se desalojo la CPU %d", socket_encontrado);
+        logear_info("Se desalojo la CPU %d", *socket_encontrado);
     }
 }
 
 void desalojo_por_socket(int* socket) {
     liberar_cpu(socket);
 
-    t_paquete* paquete = crear_paquete(OP_DESALOJO);
+    t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
     enviar_paquete(paquete, *socket);
     eliminar_paquete(paquete);
 }

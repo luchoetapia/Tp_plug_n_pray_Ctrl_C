@@ -100,6 +100,8 @@ void exec_a_exit(uint32_t pid) {
     pthread_mutex_unlock(&mutex_exec);
 
     pcb = cambiar_estado_pcb(pcb, EXIT);
+    notificar_fin_proceso(pid);
+
     free(pcb);
 }
 
