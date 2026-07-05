@@ -4,8 +4,8 @@
 
 MODULES   := utils kernel_memory kernel_scheduler memory_stick io swap cpu
 TERMINAL  := gnome-terminal
-PRC       := MEMORIA_PRE_0.prc
-STICK_SIZE := 256
+PRC       := PLANI_PRE_0.prc
+STICK_SIZE := 10000000
 DELAY     := 2
 
 .PHONY: all build run clean $(MODULES)
