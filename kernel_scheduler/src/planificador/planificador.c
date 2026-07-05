@@ -55,7 +55,7 @@ uint32_t nuevo_proceso(char* path, uint32_t prioridad) {
     pthread_mutex_lock(&mutex_new);
     t_pcb* pcb = crear_pcb(path, prioridad);
     uint32_t pid = pcb -> pid;
-    
+
     // agregar a new
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mutex_new);
@@ -87,7 +87,6 @@ void new_a_ready() {
             break;
         };
     }
-    logear_info("Salio del bucle");
     pthread_mutex_unlock(&mutex_new);
 }
 

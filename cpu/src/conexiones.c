@@ -146,7 +146,6 @@ void* gestionar_kernel_scheduler(void* args) {
     log_info(logger_k_s, "Hilo de Kernel Scheduler Iniciado %d", conexion_kernel_scheduler);
 
     while (1) {
-        printf("ESt\n");
         int cod_op = recibir_operacion(conexion_kernel_scheduler);
         log_info(logger_k_s, "DEBUG: CPU recibió operacion: %d", cod_op);
 
