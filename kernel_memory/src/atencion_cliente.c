@@ -25,8 +25,6 @@ void *atender_cliente(void *arg)
             break;
         }
 
-        log_info(logger, "Operacion recibida: %d", op);
-
         procesar_operacion(client_df, op);
     }
 
@@ -80,7 +78,7 @@ void procesar_operacion(int client_df, int op)
         log_info(logger, "Pedido de instruccion: PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
         int delay_ms = atoi(config_kmemory->instruction_delay);
-        usleep(delay_ms);
+        usleep(delay_ms * 1000);
 
         enviar_instruccion(client_df, instruccion);
 

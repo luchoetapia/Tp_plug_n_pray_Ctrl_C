@@ -355,6 +355,9 @@ bool compactar_memoria()
 
     pthread_mutex_unlock(&mutex_huecos);
 
+    int delay_ms = atoi(config_kmemory->compaction_delay);
+    usleep(delay_ms * 1000);
+
     fin_compactacion(kernel_s->socket);
     log_info(logger, "Compactación exitosa");
 
