@@ -95,6 +95,8 @@ void hilo_cliente_cpu(void* arg) {
                 uint32_t offset = 0, tamanio = 0;
                 void* datos = NULL;
                 recibir_write_memory_stick(socket_cpu, &offset, &tamanio, &datos);
+                log_info(logger, "recibo pdidio de escritura");
+
 
                 if (datos != NULL) {
                     write_fisico(offset, datos, tamanio); // Llamada generalizada
@@ -106,6 +108,8 @@ void hilo_cliente_cpu(void* arg) {
             case OP_MEM_READ: {
                 uint32_t offset = 0, tamanio = 0;
                 recibir_read_memory_stick(socket_cpu, &offset, &tamanio);
+                log_info(logger, "recibo pdidio de lectura");
+
 
                 void* datos_leidos = read_fisico(offset, tamanio); // Llamada generalizada
                 if (datos_leidos != NULL) {
