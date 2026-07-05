@@ -129,7 +129,7 @@ void manejo_compactacion_cpu() {
     while (!queue_is_empty(cpus_ocupados)) {
         int* socket = queue_pop(cpus_ocupados);
 
-        t_paquete* paquete = crear_paquete(OP_DESALOJO);
+        t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
         enviar_paquete(paquete, *socket);
         eliminar_paquete(paquete);
 
