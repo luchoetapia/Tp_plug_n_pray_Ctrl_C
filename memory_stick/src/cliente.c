@@ -53,8 +53,6 @@ void hilo_kernel_memory(void* arg) {
             case OP_MEM_WRITE: {
                 uint32_t offset = 0, tamanio = 0;
                 void* datos = NULL;
-                log_info()
-                recibir_write_memory_stick(socket_kernel, &offset, &tamanio, &datos); 
                 log_info(logger, "recibo pdidio de escritura");
 
                 if (datos != NULL) {
