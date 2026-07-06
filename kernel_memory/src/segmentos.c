@@ -118,6 +118,30 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
     t_contexto_ejecucion* contexto = buscar_contexto(pid);
     if(contexto == NULL) return false;
 
+    // Un segmento no puede superar segment_max_size: la traducción de direcciones
+    // asume id = dir_logica / segment_max_size, así que un segmento mayor rompería
+    // el direccionamiento de los segmentos siguientes.
+    uint32_t tam_max_segmento = (uint32_t)strtoul(config_kmemory->segment_max_size, NULL, 10);
+    if(tamanio == 0 || tamanio > tam_max_segmento)
+    {
+        log_warning(logger, "PID %d - Segmento %d - Tamaño inválido: %d (máx %d)", pid, id_segmento, tamanio, tam_max_segmento);
+        return false;
+    }
+
+    // Evitar id_segmento duplicado para el mismo PID (dejaría entradas fantasma
+    // en la tabla y traducir_direccion resolvería siempre la primera).
+    bool _id_ya_existe(void* elem) { return ((t_segmento*)elem)->id_segmento == id_segmento; }
+
+    pthread_mutex_lock(&mutex_tabla_segmentos);
+    bool duplicado = list_find(contexto->tabla_segmentos, _id_ya_existe) != NULL;
+    pthread_mutex_unlock(&mutex_tabla_segmentos);
+
+    if(duplicado)
+    {
+        log_warning(logger, "PID %d - Segmento %d ya existe", pid, id_segmento);
+        return false;
+    }
+
     pthread_mutex_lock(&mutex_memoria);
     pthread_mutex_lock(&mutex_huecos);
 
@@ -130,7 +154,7 @@ bool crear_segmento(uint32_t pid, uint32_t id_segmento, uint32_t tamanio)
         log_error(logger, "Estrategia de asignación no reconocida: %s", config_kmemory->allocation_strategy);
         pthread_mutex_unlock(&mutex_memoria);
         pthread_mutex_unlock(&mutex_huecos);
-        return EXIT_FAILURE;
+        return false;
     }
     
     if(hueco == NULL)

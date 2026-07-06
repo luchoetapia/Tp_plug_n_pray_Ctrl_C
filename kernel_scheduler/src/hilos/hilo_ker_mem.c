@@ -64,11 +64,13 @@ void* hilo_ker_mem(void* arg) {
             }
 
             case OP_MEM_ALLOC: {
+                recibir_buffer_dummy(socket_ker_mem);
                 respuesta_mem_alloc();
                 break;
             }
 
             case OP_MEM_FREE: {
+                recibir_buffer_dummy(socket_ker_mem);
                 respuesta_mem_free();
                 break;
             }

@@ -2,13 +2,11 @@
 
 bool hay_memoria_suficiente(uint32_t tamanio)
 {
-    if(hay_hueco_suficiente(tamanio)) return true;
-
-    if(memoria_libre() < tamanio) return false;
-
-    if(!compactar_memoria()) return false;
-
-    return hay_hueco_suficiente(tamanio);
+    // Consulta pura de admisión: alcanza con que el espacio TOTAL libre entre,
+    // porque la compactación (si hiciera falta) se dispara recién en el MEM_ALLOC
+    // real vía asignar_segmento(). Compactar acá congelaría CPUs/planificador y
+    // aplicaría compaction_delay solo para responder una consulta.
+    return memoria_libre() >= tamanio;
 }
 
 // Crea un segmento; si no hay un hueco contiguo pero sí espacio total
