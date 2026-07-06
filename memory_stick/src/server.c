@@ -50,26 +50,42 @@ int establecer_conexion(t_log* logger,int servidor){
     return socket_cliente;
 }
 void write_fisico(uint32_t offset, void* datos, uint32_t tamanio) {
-    // Simular la latencia del hardware antes de tocar el malloc 
-    usleep(st_config.memory_delay * 1000); 
+    // Simular la latencia del hardware antes de tocar el malloc
+    usleep(st_config.memory_delay * 1000);
 
-    // Copiar los bytes en la posición exacta del almacenamiento 
+    // No escribir fuera del espacio reservado (evita segfault ante offset invalido)
+    if ((uint64_t) offset + tamanio > tamanio_memoria) {
+        log_error(logger, "Escritura fuera de rango: offset %u + tamanio %u > %u", offset, tamanio, tamanio_memoria);
+        return;
+    }
+
+    // Copiar los bytes en la posición exacta del almacenamiento
+    pthread_mutex_lock(&mutex_espacio_memoria);
     memcpy(espacio_memoria_real + offset, datos, tamanio);
+    pthread_mutex_unlock(&mutex_espacio_memoria);
 
     // Log mínimo y obligatorio de escritura [cite: 380, 526]
     log_info(logger, "## Escritura de %d bytes", tamanio);
 }
 void* read_fisico(uint32_t offset, uint32_t tamanio) {
-    // Simular la latencia del hardware 
+    // Simular la latencia del hardware
     usleep(st_config.memory_delay * 1000);
+
+    // No leer fuera del espacio reservado (evita segfault ante offset invalido)
+    if ((uint64_t) offset + tamanio > tamanio_memoria) {
+        log_error(logger, "Lectura fuera de rango: offset %u + tamanio %u > %u", offset, tamanio, tamanio_memoria);
+        return NULL;
+    }
 
     void* buffer = malloc(tamanio);
     if (buffer == NULL) return NULL;
 
-    // Extraer los bytes solicitados 
+    // Extraer los bytes solicitados
+    pthread_mutex_lock(&mutex_espacio_memoria);
     memcpy(buffer, espacio_memoria_real + offset, tamanio);
+    pthread_mutex_unlock(&mutex_espacio_memoria);
 
-    // Log mínimo y obligatorio de lectura 
+    // Log mínimo y obligatorio de lectura
     log_info(logger, "## Lectura de %d bytes", tamanio);
 
     return buffer;

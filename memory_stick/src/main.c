@@ -6,6 +6,8 @@
 void* espacio_memoria_real = NULL;
 t_log* logger = NULL;
 struct_config st_config;
+uint32_t tamanio_memoria = 0;
+pthread_mutex_t mutex_espacio_memoria = PTHREAD_MUTEX_INITIALIZER;
 
 int main(int argc, char* argv[]){
     saludar("memory_stick");
@@ -14,12 +16,16 @@ int main(int argc, char* argv[]){
     char* tamanio_string = argv[2];
     uint32_t tamanio = (uint32_t)strtoul(tamanio_string, NULL, 10);
 
-    t_log* logger = log_create("stickLog.log", "STICK", true, LOG_LEVEL_INFO);
-    struct_config st_config = leer_configuracion(logger);
+    // Asignar a las GLOBALES (declaradas arriba), no redeclarar locales que las
+    // tapen: write_fisico/read_fisico usan el logger y st_config globales. Si se
+    // shadowean, el logger global queda NULL y log_info(NULL,...) segfaultea.
+    logger = log_create("stickLog.log", "STICK", true, LOG_LEVEL_INFO);
+    st_config = leer_configuracion(logger);
 
     log_info(logger,"Archivo config: %s\n", archivo_config);
     log_info(logger,"tamaño: %s\n", tamanio_string);
 
+    tamanio_memoria = tamanio;
     espacio_memoria_real = malloc(tamanio);
 
     if (espacio_memoria_real == NULL) {
