@@ -9,6 +9,17 @@ t_registros_cpu registros_cpu;
 t_dictionary* dic_instrucciones;
 t_dictionary* dic_registros;
 
+// Marca que la instruccion actual produjo un Segmentation Fault. Solo la usa el
+// hilo de ejecucion (gestionar_kernel_memory), asi que no necesita sincronizacion.
+static bool hubo_seg_fault = false;
+
+// Devuelve el Proceso al Kernel Scheduler para que lo finalice con motivo SEG_FAULT
+// (MMU, enunciado p.22). Reutiliza el canal de syscalls: el KS lo trata como EXIT.
+static void notificar_seg_fault(void) {
+    hubo_seg_fault = true;
+    enviar_syscall(conexion_kernel_scheduler, pid, "SEG_FAULT");
+}
+
 void inicializar_diccionarios(void) {
     // Creamos los diccionarios
     dic_instrucciones = dictionary_create();
@@ -123,7 +134,15 @@ bool ejecutar_instruccion(char* nombre, char** parametros) {
         log_info(logger, "## PID: %u - Ejecutando: %s - %s", pid, nombre, params_str);
         free(params_str);
 
+        hubo_seg_fault = false;
         func(parametros);
+
+        // SEG_FAULT: el proceso ya se devolvio al KS; se corta sin sumar PC.
+        if (hubo_seg_fault) {
+            hubo_seg_fault = false;
+            return false;
+        }
+
         registros_cpu.PC += 1;
         return !instruccion_devuelve_control(nombre);
     } else {
@@ -202,6 +221,7 @@ void intruccion_COPY_MEM(char** parametros) {
     if (!traducir_direccion(dir_logica_origen, bytes_a_copiar, &dir_fisica_origen) ||
         !traducir_direccion(dir_logica_destino, bytes_a_copiar, &dir_fisica_destino)) {
         log_error(logger, "COPY_MEM: fallo traduccion de direccion logica");
+        notificar_seg_fault();
         return;
     }
 
@@ -247,6 +267,7 @@ void instruccion_MOV_IN(char** parametros) {
     uint32_t tamanio = registro_32(registro) ? sizeof(uint32_t) : sizeof(uint8_t);
     if (!traducir_direccion(dir_logica, tamanio, &dir_fisica)) {
         log_error(logger, "MOV_IN: fallo traduccion de direccion logica %u", dir_logica);
+        notificar_seg_fault();
         return;
     }
 
@@ -294,6 +315,7 @@ void instruccion_MOV_OUT(char** parametros) {
     uint32_t tamanio = registro_32(registro) ? sizeof(uint32_t) : sizeof(uint8_t);
     if (!traducir_direccion(dir_logica, tamanio, &dir_fisica)) {
         log_error(logger, "MOV_OUT: fallo traduccion de direccion logica %u", dir_logica);
+        notificar_seg_fault();
         return;
     }
 

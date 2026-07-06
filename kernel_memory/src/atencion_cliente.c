@@ -15,6 +15,11 @@ void *atender_cliente(void *arg)
         return NULL;
     }
 
+    // Una CPU que se conecta debe conocer los Memory Sticks ya registrados.
+    if (cliente->modulo == MODULO_CPU) {
+        avisar_sticks_existentes_a_cpu(client_df);
+    }
+
     while (1)
     {
         int op = recibir_operacion(client_df);

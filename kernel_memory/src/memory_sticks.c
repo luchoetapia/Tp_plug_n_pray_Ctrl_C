@@ -35,6 +35,8 @@ void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
     t_memory_stick* stick = malloc(sizeof(t_memory_stick));
     stick->socket = crear_conexion(ip, puerto);
     stick->tamanio = tamanio;
+    stick->ip = strdup(ip);
+    stick->puerto = strdup(puerto);
 
     pthread_mutex_lock(&mutex_m_sticks);
 
@@ -48,6 +50,22 @@ void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
     log_info(logger, "Guardando memory stick de tamaño %d, con inicio en %d", tamanio, inicio);
 
     list_add(memory_sticks, stick);
+    pthread_mutex_unlock(&mutex_m_sticks);
+}
+
+// Le envia a una CPU recien conectada todos los Memory Sticks YA registrados.
+// Sin esto, una CPU que se conecta despues de que el stick ya estaba conectado
+// nunca se entera de su existencia (avisar_cpus_nuevo_memory_stick solo notifica
+// a las CPUs presentes al momento en que el stick se conecta) -> su lista queda
+// vacia y toda lectura/escritura falla con "fallo escritura/lectura".
+void avisar_sticks_existentes_a_cpu(int socket_cpu)
+{
+    pthread_mutex_lock(&mutex_m_sticks);
+    for (int i = 0; i < list_size(memory_sticks); i++)
+    {
+        t_memory_stick* stick = list_get(memory_sticks, i);
+        enviar_info_memory_stick(socket_cpu, stick->ip, stick->puerto, stick->tamanio);
+    }
     pthread_mutex_unlock(&mutex_m_sticks);
 }
 
