@@ -6,6 +6,7 @@ void iniciar_dic_syscalls() {
     diccionario_syscalls = dictionary_create();
 
     dictionary_put(diccionario_syscalls, "EXIT", exit_func);
+    dictionary_put(diccionario_syscalls, "SEG_FAULT", seg_fault_func);
     dictionary_put(diccionario_syscalls, "SLEEP", sleep_func);
     dictionary_put(diccionario_syscalls, "STDIN", stdin_func);
     dictionary_put(diccionario_syscalls, "STDOUT", stdout_func);
@@ -37,7 +38,13 @@ void* manejo_syscall(void* arg) {
 }
 
 void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
-    exec_a_exit(pid);
+    exec_a_exit(pid, "EXIT");
+    liberar_cpu(&socket_cpu);
+    ready_a_exec();
+}
+
+void seg_fault_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
+    exec_a_exit(pid, "SEG_FAULT");
     liberar_cpu(&socket_cpu);
     ready_a_exec();
 }

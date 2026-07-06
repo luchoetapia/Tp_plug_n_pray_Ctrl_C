@@ -16,6 +16,7 @@
 #include <utils/socket.h>
 
 void avisar_cpus_nuevo_memory_stick(char *ip, char *puerto, uint32_t tamanio);
+void avisar_sticks_existentes_a_cpu(int socket_cpu);
 void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio);
 void notificar_kernel_scheduler_mem_disp();
 t_memory_stick* buscar_memory_stick(uint32_t direccion_fisica);

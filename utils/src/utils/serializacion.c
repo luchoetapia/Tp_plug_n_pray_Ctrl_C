@@ -404,17 +404,19 @@ void recibir_pedido_instruccion(int socket, uint32_t *pid, int *pc)
     free(buffer);
 }
 
-void enviar_instruccion(int socket, char *instruccion)
+void enviar_instruccion(int socket, uint32_t pid, int pc, char *instruccion)
 {
     t_paquete *paquete = crear_paquete(OP_INSTRUCCION);
 
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
     agregar_a_paquete(paquete, instruccion, strlen(instruccion) + 1);
 
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
-char *recibir_instruccion(int socket)
+char *recibir_instruccion(int socket, uint32_t *pid, int *pc)
 {
     int size;
     void *buffer = recibir_buffer(&size, socket);
@@ -427,9 +429,18 @@ char *recibir_instruccion(int socket)
 
     memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(pc, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
 
     char *instruccion = malloc(tamanio);
-
     memcpy(instruccion, (char*)buffer + desplazamiento, tamanio);
 
     free(buffer);

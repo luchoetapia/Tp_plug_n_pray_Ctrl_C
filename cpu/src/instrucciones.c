@@ -9,6 +9,17 @@ t_registros_cpu registros_cpu;
 t_dictionary* dic_instrucciones;
 t_dictionary* dic_registros;
 
+// Marca que la instruccion actual produjo un Segmentation Fault. Solo la usa el
+// hilo de ejecucion (gestionar_kernel_memory), asi que no necesita sincronizacion.
+static bool hubo_seg_fault = false;
+
+// Devuelve el Proceso al Kernel Scheduler para que lo finalice con motivo SEG_FAULT
+// (MMU, enunciado p.22). Reutiliza el canal de syscalls: el KS lo trata como EXIT.
+static void notificar_seg_fault(void) {
+    hubo_seg_fault = true;
+    enviar_syscall(conexion_kernel_scheduler, pid, "SEG_FAULT");
+}
+
 void inicializar_diccionarios(void) {
     // Creamos los diccionarios
     dic_instrucciones = dictionary_create();
@@ -97,18 +108,30 @@ void instruccion_JNZ(char** parametros) {
 }
 
 // Syscalls que sacan al proceso de EXEC: la CPU debe devolver el control al
-// kernel y dejar de pedir instrucciones. Las demas syscalls (MUTEX_*, MEM_*)
-// no desalojan al proceso, asi que el ciclo de instruccion continua.
+// kernel y dejar de pedir instrucciones. MEM_* tambien devuelve control para
+// forzar refresh de contexto/tabla de segmentos antes de continuar.
 bool instruccion_devuelve_control(char* nombre) {
     return strcmp(nombre, "EXIT") == 0
         || strcmp(nombre, "SLEEP") == 0
         || strcmp(nombre, "STDIN") == 0
-        || strcmp(nombre, "STDOUT") == 0;
+    || strcmp(nombre, "STDOUT") == 0
+    || strcmp(nombre, "MEM_ALLOC") == 0
+    || strcmp(nombre, "MEM_FREE") == 0;
 }
 
 // Devuelve true si la CPU debe seguir ejecutando el mismo proceso (pedir la
 // siguiente instruccion), false si el proceso devolvio el control al kernel.
 bool ejecutar_instruccion(char* nombre, char** parametros) {
+    // "FIN"/"ERROR" no son instrucciones: son centinelas que devuelve Kernel Memory
+    // cuando se pide un PC fuera del programa o un PID inexistente. La CPU debe
+    // finalizar el proceso, no tratarlos como instruccion desconocida (que la haria
+    // seguir pidiendo indefinidamente).
+    if (strcmp(nombre, "FIN") == 0 || strcmp(nombre, "ERROR") == 0) {
+        log_error(logger, "PID: %u - Kernel Memory devolvió '%s'; se finaliza el proceso", pid, nombre);
+        enviar_syscall(conexion_kernel_scheduler, pid, "EXIT");
+        return false;
+    }
+
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
 
     if (func != NULL) {
@@ -121,7 +144,15 @@ bool ejecutar_instruccion(char* nombre, char** parametros) {
         log_info(logger, "## PID: %u - Ejecutando: %s - %s", pid, nombre, params_str);
         free(params_str);
 
+        hubo_seg_fault = false;
         func(parametros);
+
+        // SEG_FAULT: el proceso ya se devolvio al KS; se corta sin sumar PC.
+        if (hubo_seg_fault) {
+            hubo_seg_fault = false;
+            return false;
+        }
+
         registros_cpu.PC += 1;
         return !instruccion_devuelve_control(nombre);
     } else {
@@ -197,9 +228,10 @@ void intruccion_COPY_MEM(char** parametros) {
     uint32_t dir_fisica_destino = 0;
     uint32_t bytes_a_copiar = registro_32(registro_tamanio) ? sizeof(uint32_t) : sizeof(uint8_t);
 
-    if (!traducir_direccion(dir_logica_origen, &dir_fisica_origen) ||
-        !traducir_direccion(dir_logica_destino, &dir_fisica_destino)) {
-        printf("COPY_MEM: fallo traduccion de direccion logica\n");
+    if (!traducir_direccion(dir_logica_origen, bytes_a_copiar, &dir_fisica_origen) ||
+        !traducir_direccion(dir_logica_destino, bytes_a_copiar, &dir_fisica_destino)) {
+        log_error(logger, "COPY_MEM: fallo traduccion de direccion logica");
+        notificar_seg_fault();
         return;
     }
 
@@ -208,24 +240,24 @@ void intruccion_COPY_MEM(char** parametros) {
     void* buffer = (bytes_a_copiar == sizeof(uint32_t)) ? (void*) &buffer_4 : (void*) &buffer_1;
 
     if (!cpu_leer_memoria(dir_fisica_origen, buffer, bytes_a_copiar)) {
-        printf("COPY_MEM: fallo lectura de memoria\n");
+        log_error(logger, "COPY_MEM: fallo lectura de memoria en direccion fisica %u", dir_fisica_origen);
         return;
     }
 
     if (!cpu_escribir_memoria(dir_fisica_destino, buffer, bytes_a_copiar)) {
-        printf("COPY_MEM: fallo escritura de memoria\n");
+        log_error(logger, "COPY_MEM: fallo escritura de memoria en direccion fisica %u", dir_fisica_destino);
         return;
     }
 
 
     // esto deberia ser un logger
-    printf("COPY_MEM: Origen %u, Destino %u, Bytes: %u\n", dir_logica_origen, dir_logica_destino, bytes_a_copiar);
+    log_info(logger, "COPY_MEM: Origen %u, Destino %u, Bytes: %u", dir_logica_origen, dir_logica_destino, bytes_a_copiar);
 }
 
 void instruccion_MOV_IN(char** parametros) {
 
     if (parametros == NULL || parametros[0] == NULL) {
-        printf("MOV_IN: parametros invalidos\n");
+        log_error(logger, "MOV_IN: parametros invalidos");
         return;
     }
 
@@ -234,7 +266,7 @@ void instruccion_MOV_IN(char** parametros) {
     void* dir_registro_SI = dictionary_get(dic_registros, "SI");
 
     if (registro_valor == NULL || dir_registro_SI == NULL) {
-        printf("MOV_IN: registro invalido\n");
+        log_error(logger, "MOV_IN: registro invalido");
         return;
     }
 
@@ -242,8 +274,10 @@ void instruccion_MOV_IN(char** parametros) {
     uint32_t dir_fisica = 0;
 
     uint32_t datos_a_copiar = 0;
-    if (!traducir_direccion(dir_logica, &dir_fisica)) {
-        printf("MOV_IN: fallo traduccion de direccion logica %u\n", dir_logica);
+    uint32_t tamanio = registro_32(registro) ? sizeof(uint32_t) : sizeof(uint8_t);
+    if (!traducir_direccion(dir_logica, tamanio, &dir_fisica)) {
+        log_error(logger, "MOV_IN: fallo traduccion de direccion logica %u", dir_logica);
+        notificar_seg_fault();
         return;
     }
 
@@ -251,7 +285,7 @@ void instruccion_MOV_IN(char** parametros) {
 
     if (registro_32(registro)) {
                 if (!cpu_leer_memoria(dir_fisica, &datos_a_copiar, sizeof(uint32_t))) {
-                    printf("MOV_IN: fallo lectura de memoria\n");
+                    log_error(logger, "MOV_IN: fallo lectura de memoria en direccion fisica %u", dir_fisica);
                     return;
                 }
                 *((uint32_t*) registro_valor) = (uint32_t)datos_a_copiar;
@@ -259,7 +293,7 @@ void instruccion_MOV_IN(char** parametros) {
 
     } else {
         if (!cpu_leer_memoria(dir_fisica, &datos_a_copiar, sizeof(uint8_t))) {
-            printf("MOV_IN: fallo lectura de memoria\n");
+            log_error(logger, "MOV_IN: fallo lectura de memoria en direccion fisica %u", dir_fisica);
             return;
         }
         *((uint8_t*) registro_valor) = (uint8_t)datos_a_copiar;
@@ -268,12 +302,12 @@ void instruccion_MOV_IN(char** parametros) {
 
 
     // MOV_IN (Registro Datos)
-    printf("Ejecutando MOV_IN para %s\n", parametros[0]);
+    log_info(logger, "Ejecutando MOV_IN para %s", parametros[0]);
 }
 
 void instruccion_MOV_OUT(char** parametros) {
     if (parametros == NULL || parametros[0] == NULL) {
-        printf("MOV_OUT: parametros invalidos\n");
+        log_error(logger, "MOV_OUT: parametros invalidos");
         return;
     }
 
@@ -282,33 +316,35 @@ void instruccion_MOV_OUT(char** parametros) {
     void* dir_registro_DI = dictionary_get(dic_registros, "DI");
 
     if (registro_valor == NULL || dir_registro_DI == NULL) {
-        printf("MOV_OUT: registro invalido\n");
+        log_error(logger, "MOV_OUT: registro invalido");
         return;
     }
 
     uint32_t dir_logica =  *((uint32_t*) dir_registro_DI) ;
     uint32_t dir_fisica = 0;
-    if (!traducir_direccion(dir_logica, &dir_fisica)) {
-        printf("MOV_OUT: fallo traduccion de direccion logica %u\n", dir_logica);
+    uint32_t tamanio = registro_32(registro) ? sizeof(uint32_t) : sizeof(uint8_t);
+    if (!traducir_direccion(dir_logica, tamanio, &dir_fisica)) {
+        log_error(logger, "MOV_OUT: fallo traduccion de direccion logica %u", dir_logica);
+        notificar_seg_fault();
         return;
     }
 
     if (registro_32(registro)) {
                 if (!cpu_escribir_memoria(dir_fisica, (uint32_t*)registro_valor, sizeof(uint32_t))) {
-                    printf("MOV_OUT: fallo escritura de memoria\n");
+                    log_error(logger, "MOV_OUT: fallo escritura de memoria en direccion fisica %u", dir_fisica);
                     return;
                 }
 
 
     } else {
         if (!cpu_escribir_memoria(dir_fisica, (uint8_t*)registro_valor, sizeof(uint8_t))) {
-            printf("MOV_OUT: fallo escritura de memoria\n");
+            log_error(logger, "MOV_OUT: fallo escritura de memoria en direccion fisica %u", dir_fisica);
             return;
         }
     }
         
     // MOV_OUT (Registro Datos)
-    printf("Ejecutando MOV_OUT para %s\n", parametros[0]);
+    log_info(logger, "Ejecutando MOV_OUT para %s", parametros[0]);
 }
 
 // Funciones para las syscalls

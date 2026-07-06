@@ -53,11 +53,15 @@ void hilo_kernel_memory(void* arg) {
             case OP_MEM_WRITE: {
                 uint32_t offset = 0, tamanio = 0;
                 void* datos = NULL;
+                // Faltaba deserializar: sin esto no se consumia el payload del
+                // socket (desincronizaba el stream) ni se respondia el OK que
+                // Kernel Memory espera en recibir_ok().
+                recibir_write_memory_stick(socket_kernel, &offset, &tamanio, &datos);
                 log_info(logger, "recibo pdidio de escritura");
 
                 if (datos != NULL) {
                     write_fisico(offset, datos, tamanio); // Llamada generalizada
-                    enviar_ok(socket_kernel); 
+                    enviar_ok(socket_kernel);
                     free(datos);
                 }
                 break;

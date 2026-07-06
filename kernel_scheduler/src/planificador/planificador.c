@@ -90,7 +90,7 @@ void new_a_ready() {
     pthread_mutex_unlock(&mutex_new);
 }
 
-void exec_a_exit(uint32_t pid) {
+void exec_a_exit(uint32_t pid, char* motivo) {
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
     }
@@ -99,7 +99,14 @@ void exec_a_exit(uint32_t pid) {
     t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
 
+    if (pcb == NULL) {
+        logear_error("EXIT: el proceso %u no se encontro en EXEC", pid);
+        notificar_fin_proceso(pid);
+        return;
+    }
+
     pcb = cambiar_estado_pcb(pcb, EXIT);
+    logear_info("## (%u) finalizó su ejecución con motivo de %s", pid, motivo);
     notificar_fin_proceso(pid);
 
     free(pcb);

@@ -34,8 +34,8 @@ void recibir_info_memory_stick(int socket, char** ip, char** puerto, uint32_t* t
 void enviar_pedido_instruccion(int socket, uint32_t pid, int pc);
 void recibir_pedido_instruccion(int socket, uint32_t *pid, int* pc);
 
-void enviar_instruccion(int socket, char* instruccion);
-char* recibir_instruccion(int socket);
+void enviar_instruccion(int socket, uint32_t pid, int pc, char* instruccion);
+char* recibir_instruccion(int socket, uint32_t* pid, int* pc);
 
 void recibir_buffer_dummy(int socket);
 void enviar_ok(int socket);

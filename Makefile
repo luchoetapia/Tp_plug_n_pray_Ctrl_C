@@ -3,9 +3,9 @@
 ## y en su propia terminal para ver la traza por separado.
 
 MODULES   := utils kernel_memory kernel_scheduler memory_stick io swap cpu
-TERMINAL  := gnome-terminal
-PRC       := PLANI_PRE_0.prc
-STICK_SIZE := 10000000
+TERMINAL  ?= $(shell command -v gnome-terminal 2>/dev/null || command -v xfce4-terminal 2>/dev/null || command -v konsole 2>/dev/null || command -v x-terminal-emulator 2>/dev/null || command -v xterm 2>/dev/null)
+PRC       := MEMORIA_PRE_0.prc
+STICK_SIZE := 256
 DELAY     := 2
 
 .PHONY: all build run clean $(MODULES)
@@ -25,8 +25,19 @@ $(MODULES):
 # --- Ejecución en orden ---
 # define: $(1)=carpeta  $(2)=binario  $(3)=args
 define LAUNCH
-	$(TERMINAL) --working-directory=$(CURDIR)/$(1) --title="$(2)" \
-		-- bash -c './bin/$(2) $(3); exec bash'
+	@if [ -n "$$DISPLAY" ] && [ -n "$(TERMINAL)" ]; then \
+		case "$$(basename "$(TERMINAL)")" in \
+			gnome-terminal) "$(TERMINAL)" --working-directory="$(CURDIR)/$(1)" --title="$(2)" -- bash -lc './bin/$(2) $(3); exec bash' ;; \
+			xfce4-terminal) "$(TERMINAL)" --working-directory="$(CURDIR)/$(1)" --title="$(2)" -e "bash -lc './bin/$(2) $(3); exec bash'" ;; \
+			konsole) "$(TERMINAL)" --workdir "$(CURDIR)/$(1)" -p tabtitle="$(2)" -e bash -lc './bin/$(2) $(3); exec bash' ;; \
+			xterm) "$(TERMINAL)" -T "$(2)" -e "bash -lc 'cd \"$(CURDIR)/$(1)\"; ./bin/$(2) $(3); exec bash'" ;; \
+			*) "$(TERMINAL)" -e "bash -lc 'cd \"$(CURDIR)/$(1)\"; ./bin/$(2) $(3); exec bash'" ;; \
+		esac; \
+	else \
+		echo ">> Sin terminal grafica disponible. Lanzando $(2) en background."; \
+		(cd "$(CURDIR)/$(1)" && ./bin/$(2) $(3)) > "$(CURDIR)/$(1)/$(2).out" 2>&1 & \
+		echo $$! > "$(CURDIR)/$(1)/$(2).pid"; \
+	fi
 	sleep $(DELAY)
 endef
 

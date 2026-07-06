@@ -37,6 +37,8 @@ typedef struct {
     int socket;
     uint32_t tamanio;
     uint32_t inicio_global;
+    char* ip;
+    char* puerto;
 } t_memory_stick;
 
 typedef struct {

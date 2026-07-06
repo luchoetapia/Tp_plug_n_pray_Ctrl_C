@@ -1,5 +1,18 @@
 #include <contextos.h>
 
+static void destruir_contexto_recibido(t_contexto_ejecucion* contexto)
+{
+    if (contexto == NULL) {
+        return;
+    }
+
+    if (contexto->tabla_segmentos != NULL) {
+        list_destroy_and_destroy_elements(contexto->tabla_segmentos, free);
+    }
+
+    free(contexto);
+}
+
 t_contexto_ejecucion *buscar_contexto(uint32_t pid)
 {
     bool _mismo_pid(void *elem)
@@ -23,7 +36,7 @@ void actualizar_contexto(t_contexto_ejecucion *nuevo)
     if (viejo != NULL)
     {
         viejo->registros = nuevo->registros;
-        free(nuevo);
+        destruir_contexto_recibido(nuevo);
     }
     else
     {

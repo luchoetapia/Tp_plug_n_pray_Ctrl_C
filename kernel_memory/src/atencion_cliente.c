@@ -15,6 +15,11 @@ void *atender_cliente(void *arg)
         return NULL;
     }
 
+    // Una CPU que se conecta debe conocer los Memory Sticks ya registrados.
+    if (cliente->modulo == MODULO_CPU) {
+        avisar_sticks_existentes_a_cpu(client_df);
+    }
+
     while (1)
     {
         int op = recibir_operacion(client_df);
@@ -80,7 +85,7 @@ void procesar_operacion(int client_df, int op)
         int delay_ms = atoi(config_kmemory->instruction_delay);
         usleep(delay_ms * 1000);
 
-        enviar_instruccion(client_df, instruccion);
+        enviar_instruccion(client_df, pid, pc, instruccion);
 
         free(instruccion);
 
@@ -150,11 +155,14 @@ void procesar_operacion(int client_df, int op)
 
         log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
         if(!asignar_segmento(pid, id_segmento, (uint32_t) tamanio))
-        {
             log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
-            break;
-        }
         //log de exito en función de crear_segmento()
+
+        // Responder SIEMPRE (éxito o error) para desbloquear al Kernel
+        // (sem_mem_alloc) y que re-despache el proceso al CPU que originó la syscall.
+        t_paquete* respuesta_alloc = crear_paquete(OP_MEM_ALLOC);
+        enviar_paquete(respuesta_alloc, client_df);
+        eliminar_paquete(respuesta_alloc);
 
         break;
     }
@@ -166,11 +174,13 @@ void procesar_operacion(int client_df, int op)
 
         log_info(logger, "Eliminando segmento con id %d del pid %d", id_segmento, pid);
         if(!eliminar_segmento(pid, id_segmento))
-        {
             log_info(logger, "Error en la eliminación del segmento con id %d del pid %d", id_segmento, pid);
-            break;
-        }
         //log de exito en función de eliminar_segmento()
+
+        // Responder SIEMPRE para desbloquear al Kernel (sem_mem_free) y re-despachar al CPU.
+        t_paquete* respuesta_free = crear_paquete(OP_MEM_FREE);
+        enviar_paquete(respuesta_free, client_df);
+        eliminar_paquete(respuesta_free);
 
         break;
     }

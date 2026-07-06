@@ -36,8 +36,6 @@ void* hilo_ker_mem(void* arg) {
             case OP_MEM_DISPONIBLE: {
                 recibir_buffer_dummy(socket_ker_mem);
 
-                // Hay memoria disponible: intentamos admitir procesos de NEW
-                // (largo plazo) y des-suspender procesos de SUSP. READY (mediano plazo).
                 pthread_t hilo_new, hilo_dessusp;
                 pthread_create(&hilo_new, NULL, memoria_disponible, NULL);
                 pthread_detach(hilo_new);
@@ -57,26 +55,32 @@ void* hilo_ker_mem(void* arg) {
             }
 
             case OP_IO_STDOUT: {
-                pthread_t pthread;
-                pthread_create(&pthread, NULL, recibir_mensaje_stdout, &socket_ker_mem);
-                pthread_detach(pthread);
+                char* msg = recibir_string(socket_ker_mem);
+                recibir_msg_a_imprimir(msg);
                 break;
             }
 
             case OP_MEM_ALLOC: {
+                recibir_buffer_dummy(socket_ker_mem);
                 respuesta_mem_alloc();
                 break;
             }
 
             case OP_MEM_FREE: {
+                recibir_buffer_dummy(socket_ker_mem);
                 respuesta_mem_free();
                 break;
             }
 
             case OP_INIT_COMPACT: {
                 recibir_buffer_dummy(socket_ker_mem);
+                logear_info("## Inicio de compactación");
                 manejo_compactacion_cpu();
                 manejo_compactacion_planificador();
+                
+                pthread_mutex_lock(&mutex_envio_ker_mem);
+                enviar_ok(socket_ker_mem);
+                pthread_mutex_unlock(&mutex_envio_ker_mem);
                 break;
             }
 
@@ -107,6 +111,7 @@ void* recibir_mensaje_stdout(void* arg) {
 
 void* manejo_fin_compactacion(void* arg) {
     fin_compactacion_planificador();
+    logear_info("## Fin de compactación");
     int cant_cpus = cant_cpus_disponibles();
 
     for (int i = 0; i < cant_cpus; i++) {

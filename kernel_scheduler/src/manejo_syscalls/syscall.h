@@ -28,6 +28,7 @@ void iniciar_dic_syscalls();
 void* manejo_syscall(void* arg);
 
 void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
+void seg_fault_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall);
 
 // Manejo IO

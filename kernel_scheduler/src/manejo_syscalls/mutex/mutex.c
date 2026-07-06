@@ -98,8 +98,7 @@ void siguiente(mutex_t* mutex) {
 void paso_mutex(int socket_cpu) {
     t_paquete* paquete = crear_paquete(OP_PASO_MUTEX);
 
-    enviar_paquete(paquete, socket_cpu);
-    eliminar_paquete(paquete);
+    enviar_a_cpu(paquete, socket_cpu);
 }
 
 void mutex_bloqueado(int socket_cpu, uint32_t pid) {

@@ -2,6 +2,18 @@
 
 int socket_ker_mem;
 
+pthread_mutex_t mutex_envio_ker_mem = PTHREAD_MUTEX_INITIALIZER;
+
+// Envia un paquete al Kernel Memory de forma atomica respecto de otros hilos.
+// Solo cubre la ESCRITURA: las respuestas se leen en el unico hilo_ker_mem, asi
+// que no hay que sostener el lock durante los sem_wait (evita deadlocks).
+void enviar_a_ker_mem(t_paquete* paquete) {
+    pthread_mutex_lock(&mutex_envio_ker_mem);
+    enviar_paquete(paquete, socket_ker_mem);
+    pthread_mutex_unlock(&mutex_envio_ker_mem);
+    eliminar_paquete(paquete);
+}
+
 int* respuesta_creacion;
 pthread_mutex_t mutex_crear_proceso = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_res_creacion;
@@ -37,8 +49,7 @@ bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path) {
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, path, strlen(path) + 1);
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 
     logear_info("Se envio a KM la solicitud de creacion del proceso %d", pid);
 
@@ -54,8 +65,7 @@ bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path) {
 void finalizar_proceso(uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_FINALIZAR_PROCESO);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 }
 
 void enviar_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* msg) {
@@ -66,8 +76,7 @@ void enviar_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* ms
     agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
     agregar_a_paquete(paquete, msg, strlen(msg) + 1);
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 }
 
 void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica) {
@@ -77,8 +86,7 @@ void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica) {
     agregar_a_paquete(paquete, &size, sizeof(int));
     agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 }
 
 void solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
@@ -88,8 +96,7 @@ void solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
     agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 
     // Espera que llegue una respuesta para seguir
     sem_wait(&sem_mem_alloc);
@@ -101,8 +108,7 @@ void solicitar_mem_free(uint32_t pid, uint32_t id_segmento) {
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &id_segmento, sizeof(uint32_t));
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 
     // Espera que llegue una respuesta para seguir
     sem_wait(&sem_mem_free);
@@ -118,8 +124,7 @@ void respuesta_mem_free() { sem_post(&sem_mem_free); }
 void notificar_suspension_a_ker_mem(uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_SUSPENDER_PROCESO);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 }
 
 // Des-suspension: le pide al Kernel Memory re-crear todos los segmentos desde el SWAP
@@ -128,8 +133,7 @@ bool solicitar_dessuspension_a_ker_mem(uint32_t pid) {
 
     t_paquete* paquete = crear_paquete(OP_DESSUSPENDER_PROCESO);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 
     sem_wait(&sem_dessuspension);
     bool res = respuesta_dessuspension;
@@ -149,7 +153,5 @@ void notificar_fin_proceso(uint32_t pid) {
 
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
 
-    enviar_paquete(paquete, socket_ker_mem);
-    eliminar_paquete(paquete);
+    enviar_a_ker_mem(paquete);
 }
-    

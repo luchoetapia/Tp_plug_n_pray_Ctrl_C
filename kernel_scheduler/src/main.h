@@ -21,6 +21,6 @@
 
 char* get_config(char* clave);
 int conexion_ker_mem();
-void* iniciar_proceso_0();
+void* iniciar_proceso_0(void* arg);
 
 #endif

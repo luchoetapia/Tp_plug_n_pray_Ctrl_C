@@ -44,12 +44,7 @@ void hilo_cpu(int conexion_cpu) {
             // Desalojo por fin de Quantum (Round Robin): la CPU avisa que se
             // agoto el quantum del proceso que estaba ejecutando.
             case OP_FIN_QUANTUM: {
-                uint32_t* pid = recibir_pid(conexion_cpu);
-
-                if (pid == NULL) {
-                    logear_error("No se pudo recibir el fin de quantum del CPU");
-                    break;
-                }
+                uint32_t pid = recibir_pid(conexion_cpu);
 
                 logear_info("## (%u) - Desalojado por fin de quantum", pid);
 
@@ -88,6 +83,6 @@ void* solicitud_proceso_nuevo(void* arg) {
 
 void solicitud_fin_proceso(void* arg) {
     uint32_t pid = *(uint32_t*) arg;
-    exec_a_exit(pid);
+    exec_a_exit(pid, "EXIT");
     finalizar_proceso(pid);
 }

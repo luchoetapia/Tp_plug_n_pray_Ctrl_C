@@ -3,6 +3,7 @@
 
 #include<stdio.h>
 #include<stdlib.h>
+#include<pthread.h>
 #include<signal.h>
 #include<unistd.h>
 #include<netdb.h>
@@ -23,6 +24,8 @@ typedef struct
 extern void* espacio_memoria_real;
 extern t_log* logger;
 extern struct_config st_config;
+extern uint32_t tamanio_memoria;
+extern pthread_mutex_t mutex_espacio_memoria;
 
 struct_config leer_configuracion(t_log* logger);
 int init_server(t_log* logger, char* stick_port);

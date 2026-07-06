@@ -15,6 +15,16 @@ pthread_mutex_t mutex_cpus_ocup = PTHREAD_MUTEX_INITIALIZER;
 static t_dictionary* socket_por_pid;
 static pthread_mutex_t mutex_socket_por_pid = PTHREAD_MUTEX_INITIALIZER;
 
+pthread_mutex_t mutex_envio_cpu = PTHREAD_MUTEX_INITIALIZER;
+
+// Envia un paquete a una CPU de forma atomica respecto de otros hilos del scheduler.
+void enviar_a_cpu(t_paquete* paquete, int socket) {
+    pthread_mutex_lock(&mutex_envio_cpu);
+    enviar_paquete(paquete, socket);
+    pthread_mutex_unlock(&mutex_envio_cpu);
+    eliminar_paquete(paquete);
+}
+
 void iniciar_conexiones_cpu() {
     cpus_disponibles = queue_create();
     cpus_ocupados = queue_create();
@@ -72,7 +82,9 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
     registrar_pid_en_cpu(pid, *socket);
 
     logear_info("Enviando PID %u (quantum %d) a CPU fd %d", pid, quantum, *socket);
+    pthread_mutex_lock(&mutex_envio_cpu);
     enviar_proceso_a_ejecutar(*socket, pid, quantum);
+    pthread_mutex_unlock(&mutex_envio_cpu);
 
     pthread_mutex_lock(&mutex_cpus_ocup);
     queue_push(cpus_ocupados, socket);
@@ -104,8 +116,7 @@ void desalojo_por_socket(int* socket) {
     liberar_cpu(socket);
 
     t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
-    enviar_paquete(paquete, *socket);
-    eliminar_paquete(paquete);
+    enviar_a_cpu(paquete, *socket);
 }
 
 // Interrumpe a la CPU que esta ejecutando el PID indicado (desalojo por cola
@@ -118,7 +129,9 @@ void interrumpir_cpu_de_pid(uint32_t pid) {
         return;
     }
 
+    pthread_mutex_lock(&mutex_envio_cpu);
     enviar_interrupcion(socket, pid);
+    pthread_mutex_unlock(&mutex_envio_cpu);
     logear_info("Se envio interrupcion por cola mas prioritaria a la CPU %d (PID %u)", socket, pid);
 }
 
@@ -130,8 +143,7 @@ void manejo_compactacion_cpu() {
         int* socket = queue_pop(cpus_ocupados);
 
         t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
-        enviar_paquete(paquete, *socket);
-        eliminar_paquete(paquete);
+        enviar_a_cpu(paquete, *socket);
 
         queue_push(cpus_disponibles, socket);
         sem_post(&sem_cpus_disp);
