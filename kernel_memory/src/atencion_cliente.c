@@ -85,7 +85,7 @@ void procesar_operacion(int client_df, int op)
         int delay_ms = atoi(config_kmemory->instruction_delay);
         usleep(delay_ms * 1000);
 
-        enviar_instruccion(client_df, instruccion);
+        enviar_instruccion(client_df, pid, pc, instruccion);
 
         free(instruccion);
 

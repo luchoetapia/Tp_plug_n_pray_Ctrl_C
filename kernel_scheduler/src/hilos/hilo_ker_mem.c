@@ -36,8 +36,6 @@ void* hilo_ker_mem(void* arg) {
             case OP_MEM_DISPONIBLE: {
                 recibir_buffer_dummy(socket_ker_mem);
 
-                // Hay memoria disponible: intentamos admitir procesos de NEW
-                // (largo plazo) y des-suspender procesos de SUSP. READY (mediano plazo).
                 pthread_t hilo_new, hilo_dessusp;
                 pthread_create(&hilo_new, NULL, memoria_disponible, NULL);
                 pthread_detach(hilo_new);

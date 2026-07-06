@@ -122,6 +122,16 @@ bool instruccion_devuelve_control(char* nombre) {
 // Devuelve true si la CPU debe seguir ejecutando el mismo proceso (pedir la
 // siguiente instruccion), false si el proceso devolvio el control al kernel.
 bool ejecutar_instruccion(char* nombre, char** parametros) {
+    // "FIN"/"ERROR" no son instrucciones: son centinelas que devuelve Kernel Memory
+    // cuando se pide un PC fuera del programa o un PID inexistente. La CPU debe
+    // finalizar el proceso, no tratarlos como instruccion desconocida (que la haria
+    // seguir pidiendo indefinidamente).
+    if (strcmp(nombre, "FIN") == 0 || strcmp(nombre, "ERROR") == 0) {
+        log_error(logger, "PID: %u - Kernel Memory devolvió '%s'; se finaliza el proceso", pid, nombre);
+        enviar_syscall(conexion_kernel_scheduler, pid, "EXIT");
+        return false;
+    }
+
     t_instruccion func = dictionary_get(dic_instrucciones, nombre);
 
     if (func != NULL) {

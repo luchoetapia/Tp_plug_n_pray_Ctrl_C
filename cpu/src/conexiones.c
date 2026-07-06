@@ -161,41 +161,58 @@ void* gestionar_kernel_memory(void* args) {
                 break;
             }
             case OP_INSTRUCCION: {
-                char* instruccion = recibir_instruccion(conexion_kernel_memory);
+                uint32_t inst_pid = 0;
+                int inst_pc = -1;
+                char* instruccion = recibir_instruccion(conexion_kernel_memory, &inst_pid, &inst_pc);
+
                 pthread_mutex_lock(&mutex_ejecucion);
-                bool debe_ejecutar = proceso_en_ejecucion;
+                // Solo se ejecuta si la instruccion corresponde al proceso Y al PC que
+                // la CPU espera. Un fetch viejo (proceso ya desalojado/finalizado, o un
+                // PC anterior por doble fetch) se descarta: ejecutarlo avanzaria el PC
+                // del proceso equivocado y lo correria fuera de rango (-> "FIN").
+                bool debe_ejecutar = proceso_en_ejecucion
+                                  && inst_pid == pid
+                                  && inst_pc == (int) registros_cpu.PC;
                 int quantum_actual = quantum;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                if (debe_ejecutar) {
-                    bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
 
-                    if (!sigue_en_cpu) {
-                        pthread_mutex_lock(&mutex_ejecucion);
+                if (!debe_ejecutar) {
+                    free(instruccion);
+                    break;
+                }
+
+                bool sigue_en_cpu = parsear_y_ejecutar(instruccion);
+                free(instruccion);
+
+                if (!sigue_en_cpu) {
+                    pthread_mutex_lock(&mutex_ejecucion);
+                    contexto_actual->registros = registros_cpu;
+                    km_enviar_contexto(conexion_kernel_memory, contexto_actual);
+                    proceso_en_ejecucion = false;
+                    pthread_mutex_unlock(&mutex_ejecucion);
+                    break;
+                }
+
+                if (quantum_actual == -1){
+                    contexto_actual->registros = registros_cpu;
+                    km_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
+                }
+                else if (quantum_actual >= 1) {
+                    pthread_mutex_lock(&mutex_ejecucion);
+                    quantum--;
+                    if (quantum == 0) {
+                        // Desalojo por fin de quantum: NO se pide la proxima instruccion
+                        // (un fetch-ahead quedaria pendiente y se ejecutaria en el proximo
+                        // proceso). Se guarda el contexto y se avisa al scheduler.
                         contexto_actual->registros = registros_cpu;
                         km_enviar_contexto(conexion_kernel_memory, contexto_actual);
                         proceso_en_ejecucion = false;
                         pthread_mutex_unlock(&mutex_ejecucion);
-                        break;
-                    }
-
-                    if (quantum_actual == -1){
-                        contexto_actual->registros = registros_cpu;
+                        enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
+                    } else {
                         km_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
-                    }
-                    else if (quantum_actual >= 1) {
-                        pthread_mutex_lock(&mutex_ejecucion);
-                        km_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
-                        quantum--;
-                        if (quantum == 0) {
-                            contexto_actual->registros = registros_cpu;
-                            km_enviar_contexto(conexion_kernel_memory, contexto_actual);
-                            proceso_en_ejecucion = false;
-                            pthread_mutex_unlock(&mutex_ejecucion);
-                            enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
-                        } else {
-                            pthread_mutex_unlock(&mutex_ejecucion);
-                        }
+                        pthread_mutex_unlock(&mutex_ejecucion);
                     }
                 }
                 break;
