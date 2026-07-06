@@ -76,6 +76,7 @@ void* hilo_ker_mem(void* arg) {
 
             case OP_INIT_COMPACT: {
                 recibir_buffer_dummy(socket_ker_mem);
+                logear_info("## Inicio de compactación");
                 manejo_compactacion_cpu();
                 manejo_compactacion_planificador();
                 
@@ -112,6 +113,7 @@ void* recibir_mensaje_stdout(void* arg) {
 
 void* manejo_fin_compactacion(void* arg) {
     fin_compactacion_planificador();
+    logear_info("## Fin de compactación");
     int cant_cpus = cant_cpus_disponibles();
 
     for (int i = 0; i < cant_cpus; i++) {

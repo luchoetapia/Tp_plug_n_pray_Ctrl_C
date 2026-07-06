@@ -37,7 +37,7 @@ void* manejo_syscall(void* arg) {
 }
 
 void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
-    exec_a_exit(pid);
+    exec_a_exit(pid, "EXIT");
     liberar_cpu(&socket_cpu);
     ready_a_exec();
 }

@@ -83,6 +83,6 @@ void* solicitud_proceso_nuevo(void* arg) {
 
 void solicitud_fin_proceso(void* arg) {
     uint32_t pid = *(uint32_t*) arg;
-    exec_a_exit(pid);
+    exec_a_exit(pid, "EXIT");
     finalizar_proceso(pid);
 }
