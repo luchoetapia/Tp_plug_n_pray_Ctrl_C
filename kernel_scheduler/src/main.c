@@ -95,7 +95,7 @@ void* iniciar_proceso_0(void* arg) {
         return NULL;
     }
 
-    uint32_t pid = nuevo_proceso(path, 0);
+    nuevo_proceso(path, 0);
     new_a_ready();
 
     return NULL;

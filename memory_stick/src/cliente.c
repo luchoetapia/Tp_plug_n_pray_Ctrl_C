@@ -53,7 +53,7 @@ void hilo_kernel_memory(void* arg) {
             case OP_MEM_WRITE: {
                 uint32_t offset = 0, tamanio = 0;
                 void* datos = NULL;
-                log_info()
+                log_info(logger, "Recibi pedido de escritura desde Kernel Memory");
                 recibir_write_memory_stick(socket_kernel, &offset, &tamanio, &datos); 
                 log_info(logger, "recibo pdidio de escritura");
 

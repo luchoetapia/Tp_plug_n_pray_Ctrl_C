@@ -30,6 +30,7 @@ void ejecutar_io(int conexion_kernel, t_log* logger, tipo_io tipo);
 void ejecutar_stdin(int conexion_kernel, t_log* logger);
 void ejecutar_stdout(int conexion_kernel, t_log* logger);
 void ejecutar_sleep(int conexion_kernel, t_log* logger);
+void enviar_tipo_io(int conexion_kernel, tipo_io tipo);
 
 #endif
 
