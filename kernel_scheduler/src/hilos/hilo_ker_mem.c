@@ -57,9 +57,8 @@ void* hilo_ker_mem(void* arg) {
             }
 
             case OP_IO_STDOUT: {
-                pthread_t pthread;
-                pthread_create(&pthread, NULL, recibir_mensaje_stdout, &socket_ker_mem);
-                pthread_detach(pthread);
+                char* msg = recibir_string(socket_ker_mem);
+                recibir_msg_a_imprimir(msg);
                 break;
             }
 
@@ -79,6 +78,10 @@ void* hilo_ker_mem(void* arg) {
                 recibir_buffer_dummy(socket_ker_mem);
                 manejo_compactacion_cpu();
                 manejo_compactacion_planificador();
+                
+                pthread_mutex_lock(&mutex_envio_ker_mem);
+                enviar_ok(socket_ker_mem);
+                pthread_mutex_unlock(&mutex_envio_ker_mem);
                 break;
             }
 

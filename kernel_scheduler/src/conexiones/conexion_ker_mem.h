@@ -11,6 +11,12 @@
 
 extern int socket_ker_mem;
 
+// Serializa TODO envio hacia el Kernel Memory: varios hilos (syscalls, timers de
+// suspension, fin_io, hilo_ker_mem) escriben al mismo socket. Sin esto los bytes
+// de dos paquetes se intercalan y memoria lee frames corruptos (opcodes basura).
+extern pthread_mutex_t mutex_envio_ker_mem;
+void enviar_a_ker_mem(t_paquete* paquete);
+
 // Creacion proceso
 extern pthread_mutex_t mutex_crear_proceso;
 extern sem_t sem_proceso_creado;

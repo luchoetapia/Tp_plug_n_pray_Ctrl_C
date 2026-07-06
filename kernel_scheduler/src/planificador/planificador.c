@@ -99,6 +99,12 @@ void exec_a_exit(uint32_t pid) {
     t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
 
+    if (pcb == NULL) {
+        logear_error("EXIT: el proceso %u no se encontro en EXEC", pid);
+        notificar_fin_proceso(pid);
+        return;
+    }
+
     pcb = cambiar_estado_pcb(pcb, EXIT);
     notificar_fin_proceso(pid);
 
