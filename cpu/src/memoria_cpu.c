@@ -102,6 +102,15 @@ bool cpu_leer_memoria(uint32_t dir_fisica, void* destino, uint32_t tamanio)
 
         enviar_read_memory_stick(stick->socket, offset, bytes_a_leer);
 
+        // El stick responde [OP_MEM_READ][size][stream]. Hay que consumir el opcode
+        // ANTES de leer la respuesta; si no, recibir_buffer toma el opcode como
+        // "size" y recv(MSG_WAITALL) se cuelga esperando bytes que no llegan.
+        int op = recibir_operacion(stick->socket);
+        if (op != OP_MEM_READ) {
+            log_error(logger, "Lectura: respuesta inesperada del Memory Stick: %d", op);
+            return false;
+        }
+
         uint32_t tamanio_parcial = 0;
         void* datos_parciales = recibir_respuesta_read_memory_stick(stick->socket, &tamanio_parcial);
         if (datos_parciales == NULL || tamanio_parcial != bytes_a_leer) {
