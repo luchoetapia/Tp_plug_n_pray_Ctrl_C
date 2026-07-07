@@ -47,6 +47,7 @@ void guardar_memory_stick(char* ip, char* puerto, uint32_t tamanio)
 
     crear_hueco(inicio, tamanio);
 
+    log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio);
     log_info(logger, "Guardando memory stick de tamaño %d, con inicio en %d", tamanio, inicio);
 
     list_add(memory_sticks, stick);

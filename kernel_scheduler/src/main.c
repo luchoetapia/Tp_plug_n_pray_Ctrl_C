@@ -74,7 +74,7 @@ int conexion_ker_mem() {
         return -1;
     }
 
-    logear_info("## Conectado a kernel memory");
+    logear_info("## Conectado a Kernel Memory");
     enviar_identificacion_modulo(conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;

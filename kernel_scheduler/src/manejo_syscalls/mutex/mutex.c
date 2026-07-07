@@ -55,6 +55,11 @@ void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
         uint32_t* pid_a_guardar = malloc(sizeof(uint32_t));
         *pid_a_guardar = pid;
         queue_push(mutex -> cola_espera, pid_a_guardar);
+        logear_info("## (%d) se bloquea por el Mutex %s", pid, nombre);
+        
+        desalojo_por_socket(&socket_cpu);
+        exec_a_block(pid);
+        ready_a_exec();
     }
 
     pthread_mutex_unlock(&(mutex -> sem_mutex));
