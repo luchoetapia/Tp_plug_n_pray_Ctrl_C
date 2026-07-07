@@ -1,9 +1,9 @@
 
 #include "server.h"
 
-struct_config leer_configuracion(t_log* logger) {
+struct_config leer_configuracion(t_log* logger, char* archivo_config) {
     struct_config st_config; 
-    t_config* configuration = config_create("./stick.config");
+    t_config* configuration = config_create(archivo_config);
     
     //LEE EL PUERTO INICIAL
     char* dirIp = config_get_string_value(configuration, "IP_STICK");

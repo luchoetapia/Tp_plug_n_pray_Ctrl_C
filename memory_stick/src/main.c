@@ -20,7 +20,7 @@ int main(int argc, char* argv[]){
     // tapen: write_fisico/read_fisico usan el logger y st_config globales. Si se
     // shadowean, el logger global queda NULL y log_info(NULL,...) segfaultea.
     logger = log_create("stickLog.log", "STICK", true, LOG_LEVEL_INFO);
-    st_config = leer_configuracion(logger);
+    st_config = leer_configuracion(logger, archivo_config);
 
     log_info(logger,"Archivo config: %s\n", archivo_config);
     log_info(logger,"tamaño: %s\n", tamanio_string);
@@ -33,12 +33,12 @@ int main(int argc, char* argv[]){
         return EXIT_FAILURE;
     }
     memset(espacio_memoria_real, 0, tamanio);
-   
+    
     int serverMS = init_server(logger, st_config.stick_port);
     if (serverMS == -1) return EXIT_FAILURE;
     
     
-    t_config_io config = leer_configuracion_cliente(logger);
+    t_config_io config = leer_configuracion_cliente(logger, archivo_config);
 
     log_info(logger, "IP KernelMemory: %s", config.ip_kernelMemory);
     log_info(logger, "Puerto KernelMemory: %s", config.puerto_kernelMemory);

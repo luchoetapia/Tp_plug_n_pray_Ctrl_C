@@ -17,10 +17,10 @@ int init_cliente(t_log* logger, char* ip, char* puerto) {
     return conexion;
 }
 
-t_config_io leer_configuracion_cliente(t_log* logger) {
+t_config_io leer_configuracion_cliente(t_log* logger, char* archivo_config) {
 
     t_config_io config_io;
-    t_config* config = config_create("./stick.config");
+    t_config* config = config_create(archivo_config);
 
     if (config == NULL) {
         log_error(logger, "No se pudo leer el archivo de configuración");

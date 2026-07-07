@@ -26,6 +26,7 @@ int main(int argc, char* argv[]) {
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
     iniciar_dic_syscalls();
+    inicializar_lista_mutex();
     iniciar_colas_io_sleep();
     iniciar_colas_io_stdin();
     iniciar_colas_io_stdout();
