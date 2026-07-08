@@ -3,8 +3,6 @@
 
 #include <commons/config.h>
 #include <commons/log.h>
-#include <errno.h>
-#include <string.h>
 #include <utils/socket.h>
 #include <pthread.h>
 #include <utils.h>

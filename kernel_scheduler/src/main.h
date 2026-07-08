@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
-#include <errno.h>
-#include <string.h>
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/config.h>

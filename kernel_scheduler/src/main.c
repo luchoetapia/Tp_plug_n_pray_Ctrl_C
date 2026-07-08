@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
         *conexion = esperar_cliente(servidor);
 
         if (*conexion < 0) {
-            logear_error("Hubo un error al recibir al cliente: %s", strerror(errno));
+            logear_error("Hubo un error al recibir al cliente");
             free(conexion);
             continue;
         }
