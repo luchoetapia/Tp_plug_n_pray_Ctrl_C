@@ -72,11 +72,21 @@ int main(int argc, char *argv[])
 
     int server_df = iniciar_servidor(config_kmemory->puerto);
 
+    if (server_df < 0) {
+        log_error(logger, "No se pudo levantar el servidor en el puerto %s. Abortando.", config_kmemory->puerto);
+        return EXIT_FAILURE;
+    }
+
     log_info(logger, "Kernel Memory se encuentra levantado esperando clientes");
 
     while (1)
     {
         int client_df = esperar_cliente(server_df);
+
+        if (client_df < 0) {
+            log_error(logger, "Error al aceptar cliente: %s", strerror(errno));
+            continue;
+        }
 
         log_info(logger, "Se conectó un cliente");
 
