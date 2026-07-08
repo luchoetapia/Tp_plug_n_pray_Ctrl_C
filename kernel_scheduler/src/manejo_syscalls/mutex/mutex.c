@@ -8,12 +8,17 @@ void inicializar_lista_mutex() {
 }
 
 void crear_mutex(char* nombre) {
+    logear_info("Entro a crear mutex");
     mutex_t* nuevo_mutex = malloc(sizeof(mutex_t));
 
-    nuevo_mutex -> nombre = nombre;
+    nuevo_mutex -> nombre = strdup(nombre);
+    logear_info("guardo el nombre");
     nuevo_mutex -> valor = 1;
+    logear_info("guardo el valor");
     nuevo_mutex -> cola_espera = queue_create();
+    logear_info("creo la cola de espera");
     pthread_mutex_init(&(nuevo_mutex->sem_mutex), NULL);
+    logear_info("inicio el semaforo");
 
     pthread_mutex_lock(&sem_lista_mutex);
     list_add(lista_mutex, nuevo_mutex);
@@ -50,6 +55,11 @@ void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
         uint32_t* pid_a_guardar = malloc(sizeof(uint32_t));
         *pid_a_guardar = pid;
         queue_push(mutex -> cola_espera, pid_a_guardar);
+        logear_info("## (%d) se bloquea por el Mutex %s", pid, nombre);
+        
+        desalojo_por_socket(&socket_cpu);
+        exec_a_block(pid);
+        ready_a_exec();
     }
 
     pthread_mutex_unlock(&(mutex -> sem_mutex));

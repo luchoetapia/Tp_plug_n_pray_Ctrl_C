@@ -27,7 +27,7 @@ extern struct_config st_config;
 extern uint32_t tamanio_memoria;
 extern pthread_mutex_t mutex_espacio_memoria;
 
-struct_config leer_configuracion(t_log* logger);
+struct_config leer_configuracion(t_log* logger, char* archivo_config);
 int init_server(t_log* logger, char* stick_port);
 int establecer_conexion(t_log* logger, int servidor);
 void hilo_cliente_cpu(void* arg);

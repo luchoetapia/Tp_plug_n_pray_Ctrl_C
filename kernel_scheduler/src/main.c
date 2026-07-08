@@ -26,6 +26,7 @@ int main(int argc, char* argv[]) {
     iniciar_colas_planificador();
     iniciar_conexiones_cpu();
     iniciar_dic_syscalls();
+    inicializar_lista_mutex();
     iniciar_colas_io_sleep();
     iniciar_colas_io_stdin();
     iniciar_colas_io_stdout();
@@ -73,7 +74,7 @@ int conexion_ker_mem() {
         return -1;
     }
 
-    logear_info("## Conectado a kernel memory");
+    logear_info("## Conectado a Kernel Memory");
     enviar_identificacion_modulo(conexion, MODULO_KERNEL_SCHEDULER);
 
     pthread_t thread;

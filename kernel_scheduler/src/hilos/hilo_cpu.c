@@ -1,7 +1,7 @@
 #include <hilos/hilo_cpu.h>
 
-void hilo_cpu(int conexion_cpu) {
-    logear_info("CPU %d Conectada", conexion_cpu);
+void hilo_cpu(int conexion_cpu, char* id_cpu) {
+    logear_info("## CPU %s Conectada", id_cpu != NULL ? id_cpu : "?");
     agregar_cpu_nuevo(&conexion_cpu);
     ready_a_exec();
 

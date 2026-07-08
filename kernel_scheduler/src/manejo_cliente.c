@@ -23,18 +23,21 @@ void* reconocer_cliente(void* arg) {
 
 void validar_modulo(int socket) {
 
-    t_modulo modulo = recibir_modulo(socket);
+    char* id_cpu = NULL;
+    t_modulo modulo = recibir_identificacion_cpu(socket, &id_cpu);
 
     switch (modulo) {
         case MODULO_IO:
             hilo_io(socket);
             break;
-        
+
         case MODULO_CPU:
-            hilo_cpu(socket);
+            hilo_cpu(socket, id_cpu);
             break;
-        
+
         default:
             break;
     }
+
+    free(id_cpu);
 }

@@ -80,7 +80,7 @@ void procesar_operacion(int client_df, int op)
 
         char *instruccion = obtener_instruccion(pid, pc);
 
-        log_info(logger, "Pedido de instruccion: PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+        log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
         int delay_ms = atoi(config_kmemory->instruction_delay);
         usleep(delay_ms * 1000);
@@ -325,7 +325,8 @@ t_cliente *identificar_cliente(int client_df)
         return NULL;
     }
 
-    t_modulo modulo = recibir_modulo(client_df);
+    char *id_cpu = NULL;
+    t_modulo modulo = recibir_identificacion_cpu(client_df, &id_cpu);
 
     t_cliente *cliente = malloc(sizeof(t_cliente));
     cliente->socket = client_df;
@@ -337,6 +338,12 @@ t_cliente *identificar_cliente(int client_df)
 
     log_info(logger, "Cliente conectado: socket=%d modulo=%d", client_df, modulo);
 
+    if (modulo == MODULO_KERNEL_SCHEDULER)
+        log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", client_df);
+    else if (modulo == MODULO_CPU)
+        log_info(logger, "## CPU %s Conectada", id_cpu != NULL ? id_cpu : "?");
+
+    free(id_cpu);
     return cliente;
 }
 

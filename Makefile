@@ -4,8 +4,9 @@
 
 MODULES   := utils kernel_memory kernel_scheduler memory_stick io swap cpu
 TERMINAL  ?= $(shell command -v gnome-terminal 2>/dev/null || command -v xfce4-terminal 2>/dev/null || command -v konsole 2>/dev/null || command -v x-terminal-emulator 2>/dev/null || command -v xterm 2>/dev/null)
-PRC       := MEMORIA_PRE_0.prc
-STICK_SIZE := 256
+PRC       := PHP.prc
+STICK_SIZE := 16
+STICK_SIZE_2 := 16
 DELAY     := 2
 
 .PHONY: all build run clean $(MODULES)
@@ -45,10 +46,12 @@ run: build
 	$(call LAUNCH,kernel_memory,kernel_memory,kernel_memory.config)
 	$(call LAUNCH,kernel_scheduler,kernel_scheduler,kernel_scheduler.config $(PRC))
 	$(call LAUNCH,memory_stick,memory_stick,stick.config $(STICK_SIZE))
+	$(call LAUNCH,memory_stick,memory_stick,stick_2.config $(STICK_SIZE_2))
 	$(call LAUNCH,io,io,io.config STDIN)
 	$(call LAUNCH,io,io,io.config STDOUT)
 	$(call LAUNCH,io,io,io.config SLEEP)
 	$(call LAUNCH,swap,swap,swap.config)
+	$(call LAUNCH,cpu,cpu,cpu.config)
 	$(call LAUNCH,cpu,cpu,cpu.config)
 	@echo ">> Todos los módulos lanzados."
 

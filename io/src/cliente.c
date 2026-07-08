@@ -9,7 +9,7 @@ int init_cliente(t_log* logger, char* ip, char* puerto) {
         return -1;
     }
 
-    log_info(logger, "Conexion establecida con el kernel scheduler");
+    log_info(logger, "## Conectado a Kernel Scheduler");
 
     
 

@@ -249,9 +249,11 @@ void intruccion_COPY_MEM(char** parametros) {
         return;
     }
 
-
-    // esto deberia ser un logger
-    log_info(logger, "COPY_MEM: Origen %u, Destino %u, Bytes: %u", dir_logica_origen, dir_logica_destino, bytes_a_copiar);
+    uint32_t valor_copiado = (bytes_a_copiar == sizeof(uint32_t)) ? buffer_4 : buffer_1;
+    log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u",
+             pid, dir_fisica_origen, valor_copiado);
+    log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u",
+             pid, dir_fisica_destino, valor_copiado);
 }
 
 void instruccion_MOV_IN(char** parametros) {
@@ -298,11 +300,9 @@ void instruccion_MOV_IN(char** parametros) {
         }
         *((uint8_t*) registro_valor) = (uint8_t)datos_a_copiar;
     }
-        
 
-
-    // MOV_IN (Registro Datos)
-    log_info(logger, "Ejecutando MOV_IN para %s", parametros[0]);
+    log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u",
+             pid, dir_fisica, datos_a_copiar);
 }
 
 void instruccion_MOV_OUT(char** parametros) {
@@ -342,9 +342,10 @@ void instruccion_MOV_OUT(char** parametros) {
             return;
         }
     }
-        
-    // MOV_OUT (Registro Datos)
-    log_info(logger, "Ejecutando MOV_OUT para %s", parametros[0]);
+
+    uint32_t valor_escrito = registro_32(registro) ? *((uint32_t*) registro_valor) : *((uint8_t*) registro_valor);
+    log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u",
+             pid, dir_fisica, valor_escrito);
 }
 
 // Funciones para las syscalls

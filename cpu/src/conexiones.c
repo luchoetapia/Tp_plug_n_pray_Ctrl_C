@@ -43,7 +43,7 @@ static void liberar_contexto_local(t_contexto_ejecucion* contexto)
 }
 
 void identificarse_con_servidor(int socket, t_log* logger) {
-    enviar_identificacion_modulo(socket, MODULO_CPU);
+    enviar_identificacion_cpu(socket, id_cpu);
     log_info(logger, "Enviada la identificacion al socket %d", socket);
 }
 
