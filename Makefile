@@ -52,7 +52,6 @@ run: build
 	$(call LAUNCH,io,io,io.config SLEEP)
 	$(call LAUNCH,swap,swap,swap.config)
 	$(call LAUNCH,cpu,cpu,cpu.config)
-	$(call LAUNCH,cpu,cpu,cpu.config)
 	@echo ">> Todos los módulos lanzados."
 
 # --- Limpieza ---

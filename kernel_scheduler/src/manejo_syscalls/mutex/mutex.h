@@ -11,7 +11,7 @@
 #include "utils.h"
 #include "planificador/planificador.h"
 #include "utils/protocolo.h"
-
+#include "planificador/pcb.h"
 
 typedef struct mutex_t {
     char* nombre;
@@ -19,6 +19,7 @@ typedef struct mutex_t {
     uint32_t pid_actual;
     t_queue* cola_espera;
     pthread_mutex_t sem_mutex;
+    uint32_t prioridad_original;
 } mutex_t;
 
 extern t_list* lista_mutex;
@@ -33,4 +34,6 @@ void liberar_mutex(uint32_t pid, char* nombre);
 void agregar_a_espera(uint32_t pid, mutex_t mutex);
 void siguiente(mutex_t* mutex);
 void paso_mutex(int socket_cpu);
+
+void herencia_prioridades(mutex_t* mutex, t_pcb* pcb_bloqueada);
 #endif

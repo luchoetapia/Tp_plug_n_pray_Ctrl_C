@@ -47,6 +47,7 @@ void iniciar_colas_planificador() {
     sem_init(&sem_block_ready, 0, 0);
 
     iniciar_colas_ready();
+    iniciar_lista_pcb();
 
     logear_info("Se inicializaron las colas de estados en el planificador");
 }
@@ -108,6 +109,12 @@ void exec_a_exit(uint32_t pid, char* motivo) {
     pcb = cambiar_estado_pcb(pcb, EXIT);
     logear_info("## (%u) finalizó su ejecución con motivo de %s", pid, motivo);
     notificar_fin_proceso(pid);
+
+    // Se saca de la lista global de PCBs antes de liberarlo para no dejar un
+    // puntero colgante que obtener_por_pid pueda devolver (use-after-free).
+    pthread_mutex_lock(&mutex_lista_pcb);
+    list_remove_by_condition(lista_pcb, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_lista_pcb);
 
     free(pcb);
 }
@@ -345,6 +352,59 @@ void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
                 pid_desalojar, prioridad_desalojar, nuevo->pid, nuevo->prioridad);
 
     interrumpir_cpu_de_pid(pid_desalojar);
+}
+
+// PLANIFICADOR - HERENCIA DE PRIORIDADES
+//
+// Efecto de la herencia (o de su restauracion) sobre las colas de planificacion.
+// Cambia la prioridad del proceso y, si es CMN y el proceso esta esperando en
+// una cola de READY, lo reubica en la cola que corresponde a su nueva prioridad.
+//
+// Sirve tanto para HEREDAR (subir la prioridad del holder al tomar el mutex un
+// proceso mas prioritario) como para RESTAURAR (volver a la prioridad original
+// al liberar el mutex): en ambos casos es un cambio de prioridad + reubicacion.
+//
+// Casos segun donde este el proceso:
+//   - EXEC/BLOCK/SUSP: no hay cola de READY que reordenar. Solo se cambia el
+//     campo; cuando vuelva a READY, agregar_a_ready lo ubicara segun su
+//     prioridad vigente.
+//   - READY (CMN): se lo saca de su cola actual y se lo reencola en la de su
+//     nueva prioridad.
+//   - FIFO/RR: la prioridad no tiene injerencia en la planificacion, asi que
+//     solo se registra el cambio (log obligatorio) sin reordenar.
+void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad) {
+    if (!es_algoritmo_cmn()) {
+        cambiar_prioridad(pid, nueva_prioridad);
+        return;
+    }
+
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_ready);
+
+    t_pcb* pcb = NULL;
+    int origen = -1;
+    for (int i = 0; i < list_size(colas_ready); i++) {
+        t_queue* cola = list_get(colas_ready, i);
+        pcb = list_remove_by_condition(cola->elements, es_pid_buscado);
+        if (pcb != NULL) {
+            origen = i;
+            break;
+        }
+    }
+
+    if (pcb != NULL) {
+        int indice = indice_de_cola(pcb);
+        // Si la prioridad quedara fuera de rango no se pierde el proceso: se lo
+        // devuelve a la cola de la que salio.
+        if (indice < 0)
+            indice = origen;
+        queue_push(list_get(colas_ready, indice), pcb);
+    }
+
+    pthread_mutex_unlock(&mutex_ready);
 }
 
 // Selecciona el proximo proceso a ejecutar y define el quantum a usar.

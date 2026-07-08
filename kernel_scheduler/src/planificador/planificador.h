@@ -77,6 +77,10 @@ int quantum_de_cola(int prioridad);
 bool desalojo_entre_colas_habilitado();
 void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 
+// Herencia de prioridades: cambia la prioridad de un proceso y lo reubica en la
+// cola de READY correcta (solo CMN). Se usa para heredar y para restaurar.
+void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad);
+
 // Compactacion
 void manejo_compactacion_planificador();
 void fin_compactacion_planificador();
