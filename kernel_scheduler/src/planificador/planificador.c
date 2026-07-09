@@ -138,7 +138,7 @@ void bsod() {
 
     list_destroy(pcbs);
 
-    logear_info("## Kernel Scheduler finalizado por BSOD");
+    logear_error("## Kernel Scheduler finalizado por BSOD");
     finalizar_logger();
     exit(EXIT_FAILURE);
 }
