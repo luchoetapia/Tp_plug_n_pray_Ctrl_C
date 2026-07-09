@@ -763,6 +763,16 @@ void enviar_notificacion_memoria_disponible(int socket)
     eliminar_paquete(paquete);
 }
 
+// Se dispara cuando se desconecta un Memory Stick: la memoria de usuario queda
+// corrupta y el Scheduler debe finalizar todos los Procesos (BSOD).
+void enviar_notificacion_memoria_corrupta(int socket)
+{
+    t_paquete* paquete = crear_paquete(OP_MEM_CORRUPTA);
+
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
 void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_t tamanio)
 {
     t_paquete* paquete = crear_paquete(OP_MEM_WRITE);

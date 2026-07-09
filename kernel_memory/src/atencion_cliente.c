@@ -27,6 +27,15 @@ void *atender_cliente(void *arg)
         if (op <= 0)
         {
             log_info(logger, "Cliente desconectado: %d", client_df);
+
+            // La caida de un Memory Stick deja la memoria de usuario corrupta:
+            // hay que avisarle al Scheduler para que finalice todo (BSOD).
+            if (cliente->modulo == MODULO_MEMORY_STICK)
+            {
+                log_error(logger, "Se desconecto un Memory Stick: memoria corrupta");
+                notificar_kernel_scheduler_mem_corrupta();
+            }
+
             break;
         }
 

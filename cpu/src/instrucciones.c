@@ -65,6 +65,19 @@ bool registro_32(char* nombre_reg) {
     return strlen(nombre_reg) == 3 || strcmp(nombre_reg, "PC") == 0 || strcmp(nombre_reg, "SI") == 0 || strcmp(nombre_reg, "DI") == 0;
 }
 
+// Resuelve un operando de instruccion a su valor numerico: si es un registro
+// devuelve su contenido (respetando el ancho); si no, lo interpreta como literal.
+uint32_t resolver_operando(char* operando) {
+    void* dir_registro = dictionary_get(dic_registros, operando);
+    if (dir_registro == NULL)
+        return (uint32_t)strtoul(operando, NULL, 10);
+
+    if (registro_32(operando))
+        return *((uint32_t*) dir_registro);
+    else
+        return *((uint8_t*) dir_registro);
+}
+
 void actualizar_regitros(t_registros_cpu* nuevos_registros) {
     registros_cpu.PC = nuevos_registros->PC;
     registros_cpu.AX = nuevos_registros->AX;
@@ -390,13 +403,20 @@ void instruccion_MEM_FREE(char** parametros) {
 }
 
 void instruccion_STDOUT(char** parametros) {
-    char* syscall_completa = string_from_format("STDOUT %s %s", parametros[0], parametros[1]);
+    // parametros: [direccion_logica, tamanio]. Se resuelven a valores porque el
+    // Kernel los recibe como enteros (atoi), no como nombres de registro.
+    uint32_t direccion = resolver_operando(parametros[0]);
+    uint32_t tamanio = resolver_operando(parametros[1]);
+    char* syscall_completa = string_from_format("STDOUT %u %u", direccion, tamanio);
     enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
     free(syscall_completa);
 }
 
 void instruccion_STDIN(char** parametros) {
-    char* syscall_completa = string_from_format("STDIN %s %s", parametros[0], parametros[1]);
+    // parametros: [direccion_logica, tamanio]. Ver nota en instruccion_STDOUT.
+    uint32_t direccion = resolver_operando(parametros[0]);
+    uint32_t tamanio = resolver_operando(parametros[1]);
+    char* syscall_completa = string_from_format("STDIN %u %u", direccion, tamanio);
     enviar_syscall(conexion_kernel_scheduler, pid, syscall_completa);
     free(syscall_completa);
 }

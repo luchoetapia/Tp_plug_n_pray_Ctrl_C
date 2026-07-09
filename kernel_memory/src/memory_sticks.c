@@ -77,6 +77,21 @@ void notificar_kernel_scheduler_mem_disp()
     enviar_notificacion_memoria_disponible(cliente->socket);
 }
 
+// Si se cae un Memory Stick, la memoria de usuario queda corrupta: no se puede
+// seguir sirviendo lecturas/escrituras. Se avisa al Scheduler para que dispare el BSOD.
+void notificar_kernel_scheduler_mem_corrupta()
+{
+    t_cliente* cliente = buscar_cliente_por_modulo(MODULO_KERNEL_SCHEDULER);
+
+    if (cliente == NULL)
+    {
+        log_error(logger, "Memoria corrupta pero el Kernel Scheduler no esta conectado");
+        return;
+    }
+
+    enviar_notificacion_memoria_corrupta(cliente->socket);
+}
+
 t_memory_stick* buscar_memory_stick(uint32_t direccion_fisica)
 {
     pthread_mutex_lock(&mutex_m_sticks);
