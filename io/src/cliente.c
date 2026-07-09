@@ -176,7 +176,6 @@ void ejecutar_stdout(int conexion_kernel, t_log* logger) {
     free(buffer);
 
     log_info(logger, "## PID: %u - Inicio de IO", pid);
-    printf("%s\n", mensaje);
     log_info(logger, "## PID: %u - %s", pid, mensaje);
     log_info(logger, "## PID: %u - Fin de IO", pid);
 
