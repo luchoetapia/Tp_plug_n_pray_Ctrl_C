@@ -58,8 +58,9 @@ typedef enum {
     OP_DESSUSPENDER_PROCESO,
     OP_SWAP_INFO,
     OP_SWAP_BLOCK_WR,
-    OP_SWAP_BLOCK_RD
-    
+    OP_SWAP_BLOCK_RD,
+    OP_MEM_CORRUPTA
+
 } op_code;
 
 typedef struct {

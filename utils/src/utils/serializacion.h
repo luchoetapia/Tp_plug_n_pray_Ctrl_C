@@ -64,6 +64,7 @@ void enviar_syscall(int socket, uint32_t pid, char* syscall_completa);
 void recibir_syscall(int socket, uint32_t* pid, char** syscall_completa);
 
 void enviar_notificacion_memoria_disponible(int socket);
+void enviar_notificacion_memoria_corrupta(int socket);
 
 void enviar_write_memory_stick(int socket, uint32_t offset, void* datos, uint32_t tamanio);
 void recibir_write_memory_stick(int socket, uint32_t* offset, uint32_t* tamanio, void** datos);

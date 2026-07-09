@@ -119,6 +119,30 @@ void exec_a_exit(uint32_t pid, char* motivo) {
     free(pcb);
 }
 
+// BSOD
+void bsod() {
+    logear_error("## Memoria corrupta - Blue Screen of Death (BSOD)");
+
+    pthread_mutex_lock(&mutex_lista_pcb);
+    t_list* pcbs = list_duplicate(lista_pcb);
+    pthread_mutex_unlock(&mutex_lista_pcb);
+
+    for (int i = 0; i < list_size(pcbs); i++) {
+        t_pcb* pcb = list_get(pcbs, i);
+
+        if (pcb -> estado != EXIT) cambiar_estado_pcb(pcb, EXIT);
+
+        logear_info("## (%u) finalizó su ejecución con motivo de BSOD", pcb -> pid);
+        notificar_fin_proceso(pcb -> pid);
+    }
+
+    list_destroy(pcbs);
+
+    logear_info("## Kernel Scheduler finalizado por BSOD");
+    finalizar_logger();
+    exit(EXIT_FAILURE);
+}
+
 // PLANIFICADOR - CORTO PLAZO (Grado de multiprogramacion)
 int obtener_quantum() {
     if (!config_has_property(config_scheduler, "RR_QUANTUM")) {

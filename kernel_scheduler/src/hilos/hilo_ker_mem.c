@@ -54,6 +54,12 @@ void* hilo_ker_mem(void* arg) {
                 break;
             }
 
+            case OP_MEM_CORRUPTA: {
+                recibir_buffer_dummy(socket_ker_mem);
+                bsod(); // no retorna
+                break;
+            }
+
             case OP_IO_STDOUT: {
                 char* msg = recibir_string(socket_ker_mem);
                 recibir_msg_a_imprimir(msg);
