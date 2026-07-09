@@ -73,8 +73,8 @@ void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
     desalojo_por_socket(&socket_cpu);
     ready_a_exec();
 
-    char* size_param = syscall -> params[0];
-    char* direccion_logica_param = syscall -> params[1];
+    char* direccion_logica_param = syscall -> params[0];
+    char* size_param = syscall -> params[1];
 
     int size = atoi(size_param);
     uint32_t direccion_logica = (uint32_t)strtoul(direccion_logica_param, NULL, 10);
@@ -87,8 +87,8 @@ void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     desalojo_por_socket(&socket_cpu);
     ready_a_exec();
 
-    char* size_param = syscall -> params[0];
-    char* direccion_logica_param = syscall -> params[1];
+    char* direccion_logica_param = syscall -> params[0];
+    char* size_param = syscall -> params[1];
 
     int size = atoi(size_param);
     uint32_t direccion_logica = (uint32_t)strtoul(direccion_logica_param, NULL, 10);
