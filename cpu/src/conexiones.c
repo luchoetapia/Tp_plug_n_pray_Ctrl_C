@@ -74,8 +74,9 @@ static void procesar_nuevo_memory_stick(t_log* logger_k_m)
 
 static bool inicializar_tam_max_segmento(t_log* logger_k_m)
 {
+    pedido_segment_max_size(conexion_kernel_memory);
+
     while (1) {
-        pedido_segment_max_size(conexion_kernel_memory);
         int cod_op = recibir_operacion(conexion_kernel_memory);
 
         if (cod_op == -1) {
@@ -88,6 +89,7 @@ static bool inicializar_tam_max_segmento(t_log* logger_k_m)
                 uint32_t recibido = recibir_segment_max_size(conexion_kernel_memory);
                 if (recibido == 0) {
                     log_warning(logger_k_m, "Kernel Memory devolvió tam_max_segmento=0. Reintentando pedido.");
+                    pedido_segment_max_size(conexion_kernel_memory);
                     continue;
                 }
 
