@@ -31,7 +31,6 @@ void crear_mutex(char* nombre);
 void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre);
 void liberar_mutex(uint32_t pid, char* nombre);
 
-void agregar_a_espera(uint32_t pid, mutex_t mutex);
 bool siguiente(mutex_t* mutex, uint32_t* pid_out);
 void paso_mutex(int socket_cpu);
 

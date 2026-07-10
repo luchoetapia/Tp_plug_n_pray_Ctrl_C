@@ -156,11 +156,6 @@ void paso_mutex(int socket_cpu) {
     enviar_a_cpu(paquete, socket_cpu);
 }
 
-void mutex_bloqueado(int socket_cpu, uint32_t pid) {
-    desalojo_por_socket(&socket_cpu);
-    exec_a_block(pid);
-}
-
 void herencia_prioridades(mutex_t* mutex, t_pcb* pcb_bloqueada) {
     cambiar_prioridad(mutex -> pid_actual, pcb_bloqueada -> prioridad);
     aplicar_herencia_prioridad(mutex -> pid_actual, pcb_bloqueada -> prioridad);

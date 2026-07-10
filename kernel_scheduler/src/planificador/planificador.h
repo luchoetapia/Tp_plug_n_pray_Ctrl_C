@@ -19,18 +19,13 @@ typedef struct t_exec_data {
     char* algoritmo;
 } t_exec_data;
 
-// Colas y semaforos
 // Largo plazo
 extern t_queue* cola_new;
-extern sem_t sem_new;
 extern pthread_mutex_t mutex_new;
 
 // Corto plazo
 extern t_queue* cola_exec;
 extern t_queue* cola_block;
-extern sem_t sem_ready;
-extern sem_t sem_exec;
-extern sem_t sem_block;
 extern pthread_mutex_t mutex_ready;
 extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_block;
@@ -41,8 +36,6 @@ extern int tiempo_quantum;
 // Mediano plazo
 extern t_queue* cola_block_susp;
 extern t_queue* cola_block_ready;
-extern sem_t sem_block_susp;
-extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
 extern pthread_mutex_t mutex_mediano_plazo;

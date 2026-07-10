@@ -1,17 +1,12 @@
 #include "planificador/planificador.h"
 
-// Colas y semaforos
 // Largo plazo
 t_queue* cola_new;
-sem_t sem_new;
 pthread_mutex_t mutex_new = PTHREAD_MUTEX_INITIALIZER;
 
 // Corto plazo
 t_queue* cola_exec;
 t_queue* cola_block;
-sem_t sem_ready;
-sem_t sem_exec;
-sem_t sem_block;
 pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
@@ -24,8 +19,6 @@ static _Atomic bool compactando = false;
 // Mediano plazo
 t_queue* cola_block_susp;
 t_queue* cola_block_ready;
-sem_t sem_block_susp;
-sem_t sem_block_ready;
 pthread_mutex_t mutex_block_susp = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block_ready = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_mediano_plazo = PTHREAD_MUTEX_INITIALIZER;
@@ -40,13 +33,6 @@ void iniciar_colas_planificador() {
     cola_block = queue_create();
     cola_block_susp = queue_create();
     cola_block_ready = queue_create();
-
-    sem_init(&sem_new, 0, 0);
-    sem_init(&sem_ready, 0, 0);
-    sem_init(&sem_exec, 0, 0);
-    sem_init(&sem_block, 0, 0);
-    sem_init(&sem_block_susp, 0, 0);
-    sem_init(&sem_block_ready, 0, 0);
 
     tiempo_quantum = obtener_quantum();
 
@@ -257,8 +243,6 @@ void block_a_ready(uint32_t pid) {
     intentar_dessuspension();
 }
 
-// Desalojo (fin de quantum): el proceso vuelve de EXEC a READY, reencolandose
-// en la cola que corresponde a su prioridad (o en la cola READY unica).
 void exec_a_ready(uint32_t pid) {
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
@@ -268,8 +252,7 @@ void exec_a_ready(uint32_t pid) {
     t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
 
-    // El proceso pudo salir de EXEC (finalizacion) entre la deteccion del fin de
-    // quantum y este punto: no hay nada que reencolar.
+    // Pudo finalizar entre el fin de quantum y este punto.
     if (pcb == NULL)
         return;
 
@@ -439,7 +422,6 @@ t_exec_data* seleccionar_pcb_ready() {
 
         if (!queue_is_empty(cola)) {
             data->pcb = queue_pop(cola);
-            // Puntero a la cadena de la lista (no se libera aca).
             data->algoritmo = list_get(algoritmos_colas, prioridad);
             break;
         }
@@ -557,28 +539,22 @@ void fin_compactacion_planificador() {
 void* calcular_quantum(void* arg) {
     t_pcb* pcb = (t_pcb*) arg;
 
-    // Capturo pid y rafaga ANTES de dormir. Durante el usleep el pcb puede ser
-    // liberado (exec_a_exit / bsod), asi que al despertar no se debe volver a
-    // desreferenciar este puntero: se busca de nuevo por pid bajo lock.
+    // Se copian pid/rafaga porque el pcb puede liberarse durante el usleep.
     uint32_t pid = pcb -> pid;
-    int rafaga = pcb -> rafaga; // Guardo la rafaga en la que ingreso a la funcion
+    int rafaga = pcb -> rafaga;
 
-    usleep(tiempo_quantum * 1000); // microsegunos -> milisegundos
+    usleep(tiempo_quantum * 1000);
 
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
     }
 
-    // Verifico bajo lock que el proceso siga vivo y en la misma ejecucion antes
-    // de tocarlo, para no leer memoria liberada.
     pthread_mutex_lock(&mutex_lista_pcb);
     t_pcb* vigente = list_find(lista_pcb, es_pid_buscado);
     bool desalojar = (vigente != NULL && vigente->estado == EXEC && vigente->rafaga == rafaga);
     pthread_mutex_unlock(&mutex_lista_pcb);
 
-    // Solo se interrumpe a la CPU. La transicion EXEC->READY y el log de desalojo
-    // los hace el handler de OP_FIN_QUANTUM cuando la CPU devuelve el PID
-    // interrumpido (mismo camino que el desalojo por cola mas prioritaria).
+    // Solo interrumpe; la transicion EXEC->READY la hace el handler de OP_FIN_QUANTUM.
     if (desalojar)
         interrumpir_cpu_de_pid(pid);
 
