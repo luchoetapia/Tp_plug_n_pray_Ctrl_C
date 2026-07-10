@@ -32,7 +32,8 @@ void* manejo_syscall(void* arg) {
         func(pid, socket, syscall);
     else
         logear_error("No se encontró la función para la syscall: %s", syscall->name);
-
+    
+    free(syscall);
     free(syscall_string);
     return NULL;
 }
@@ -56,6 +57,7 @@ void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscal
 
     nuevo_proceso(path, prioridad);
     new_a_ready();
+    ready_a_exec();
 }
 
 void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {

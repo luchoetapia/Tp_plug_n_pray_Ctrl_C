@@ -53,6 +53,7 @@ void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
         mutex -> prioridad_original = pcb -> prioridad;
 
         logear_info("## (%d) Toma el Mutex %s", pid, nombre);
+        pthread_mutex_unlock(&(mutex -> sem_mutex));
         paso_mutex(socket_cpu);
     }
 
@@ -66,13 +67,12 @@ void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
         if (pcb_holder != NULL && pcb -> prioridad < pcb_holder -> prioridad) {
             herencia_prioridades(mutex, pcb);
         }
-        
+        pthread_mutex_unlock(&(mutex -> sem_mutex));
+
         desalojo_por_socket(&socket_cpu);
         exec_a_block(pid);
         ready_a_exec();
     }
-
-    pthread_mutex_unlock(&(mutex -> sem_mutex));
 }
 
 void liberar_mutex(uint32_t pid, char* nombre) {
@@ -91,6 +91,9 @@ void liberar_mutex(uint32_t pid, char* nombre) {
 
     pthread_mutex_lock(&(mutex -> sem_mutex));
 
+    uint32_t pid_a_desbloquear = 0;
+    bool hay_siguiente = false;
+
     if (mutex -> valor == 0 && mutex->pid_actual == pid) {
         cambiar_prioridad(mutex -> pid_actual, mutex -> prioridad_original);
 
@@ -99,32 +102,32 @@ void liberar_mutex(uint32_t pid, char* nombre) {
         mutex -> prioridad_original = 0;
 
         logear_info("## (%d) Libera el Mutex %s", pid, nombre);
-        siguiente(mutex);
+        hay_siguiente = siguiente(mutex, &pid_a_desbloquear);
     }
 
-    else 
+    else
         logear_error("Se intento liberar el mutex %s que no esta bloqueado", nombre);
 
     pthread_mutex_unlock(&(mutex -> sem_mutex));
+
+    if (hay_siguiente)
+        block_a_ready(pid_a_desbloquear);
 }
 
-void siguiente(mutex_t* mutex) {
-    if (queue_is_empty(mutex -> cola_espera)) return;
+bool siguiente(mutex_t* mutex, uint32_t* pid_out) {
+    if (queue_is_empty(mutex -> cola_espera)) return false;
     uint32_t* pid_siguiente = queue_pop(mutex -> cola_espera);
+    uint32_t pid = *pid_siguiente;
+    free(pid_siguiente);
 
-    t_pcb* pcb = obtener_por_pid(*pid_siguiente);
+    t_pcb* pcb = obtener_por_pid(pid);
 
     if (pcb == NULL) {
-        // El proceso en espera ya no existe (fue finalizado): se descarta y se
-        // intenta con el proximo de la cola.
-        logear_error("MUTEX %s: el proceso %u en espera ya no existe, se saltea", mutex -> nombre, *pid_siguiente);
-        free(pid_siguiente);
-        siguiente(mutex);
-        return;
+        return siguiente(mutex, pid_out);
     }
 
     mutex -> valor = 0;
-    mutex -> pid_actual = *pid_siguiente;
+    mutex -> pid_actual = pid;
     mutex -> prioridad_original = pcb -> prioridad;
 
     //Buscar el pcb con la prioridad mas alta (menor valor numerico)
@@ -141,10 +144,10 @@ void siguiente(mutex_t* mutex) {
         herencia_prioridades(mutex, pcb_mas_alta);
     }
 
-    block_a_ready(*pid_siguiente);
-    logear_info("## (%d) Toma el Mutex %s", *pid_siguiente, mutex -> nombre);
+    logear_info("## (%d) Toma el Mutex %s", pid, mutex -> nombre);
 
-    free(pid_siguiente); // se libera el uint32_t* que se habia malloqueado en bloquear_mutex
+    *pid_out = pid;
+    return true;
 }
 
 void paso_mutex(int socket_cpu) {

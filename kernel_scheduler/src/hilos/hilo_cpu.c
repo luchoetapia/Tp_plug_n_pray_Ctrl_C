@@ -50,14 +50,3 @@ void hilo_cpu(int conexion_cpu, char* id_cpu) {
 
     return;
 }
-
-void* solicitud_proceso_nuevo(void* arg) {
-    char* path = (char*) arg;
-
-    nuevo_proceso(path, 1);
-    new_a_ready();
-    ready_a_exec();
-
-    free(path);
-    return NULL;
-}
