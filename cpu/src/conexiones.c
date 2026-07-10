@@ -285,6 +285,18 @@ void* gestionar_kernel_scheduler(void* args) {
                 km_pedido_contexto(conexion_kernel_memory, pid_actual);
                 break;
             }
+            case OP_PASO_MUTEX: {
+                // El proceso tomo el mutex (estaba libre): reanuda la ejecucion.
+                recibir_buffer_dummy(conexion_kernel_scheduler);
+                pthread_mutex_lock(&mutex_ejecucion);
+                uint32_t pid_actual = pid;
+                proceso_en_ejecucion = true;
+                pthread_mutex_unlock(&mutex_ejecucion);
+
+                log_info(logger_k_s, "Mutex tomado para PID %u. Continuando ejecución.", pid_actual);
+                km_pedido_contexto(conexion_kernel_memory, pid_actual);
+                break;
+            }
             case -1:
                 log_error(logger_k_s, "Desconexión de Kernel Memory");
                 return NULL;
