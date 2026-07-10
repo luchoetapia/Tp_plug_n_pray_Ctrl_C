@@ -7,11 +7,6 @@ sem_t sem_cpus_ocup;
 pthread_mutex_t mutex_cpus_disp = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_cpus_ocup = PTHREAD_MUTEX_INITIALIZER;
 
-// Mapea cada PID en ejecucion al socket de la CPU que lo esta corriendo.
-// El socket se guarda como entero embebido en el puntero (sin malloc), por lo
-// que reescribir la misma clave en un nuevo despacho no genera leaks. Como los
-// PID son monotonicos y solo se consulta a procesos que estan en cola_exec,
-// las entradas viejas nunca se consultan.
 static t_dictionary* socket_por_pid;
 static pthread_mutex_t mutex_socket_por_pid = PTHREAD_MUTEX_INITIALIZER;
 
@@ -67,7 +62,7 @@ bool hay_cpu_disponible() {
     return queue_size(cpus_disponibles) > 0;
 }
 
-void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
+void enviar_proceso_a_cpu(uint32_t pid) {
     sem_wait(&sem_cpus_disp);
 
     pthread_mutex_lock(&mutex_cpus_disp);
@@ -81,9 +76,9 @@ void enviar_proceso_a_cpu(uint32_t pid, int quantum) {
 
     registrar_pid_en_cpu(pid, *socket);
 
-    logear_info("Enviando PID %u (quantum %d) a CPU fd %d", pid, quantum, *socket);
+    logear_info("Enviando PID %u a CPU fd %d", pid, *socket);
     pthread_mutex_lock(&mutex_envio_cpu);
-    enviar_proceso_a_ejecutar(*socket, pid, quantum);
+    enviar_proceso_a_ejecutar(*socket, pid);
     pthread_mutex_unlock(&mutex_envio_cpu);
 
     pthread_mutex_lock(&mutex_cpus_ocup);
@@ -132,7 +127,6 @@ void interrumpir_cpu_de_pid(uint32_t pid) {
     pthread_mutex_lock(&mutex_envio_cpu);
     enviar_interrupcion(socket, pid);
     pthread_mutex_unlock(&mutex_envio_cpu);
-    logear_info("Se envio interrupcion por cola mas prioritaria a la CPU %d (PID %u)", socket, pid);
 }
 
 void manejo_compactacion_cpu() {

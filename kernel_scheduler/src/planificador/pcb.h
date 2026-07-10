@@ -20,6 +20,7 @@ typedef struct t_pcb {
     t_estado estado;
     char* path;
     uint32_t prioridad;
+    int rafaga;
 } t_pcb;
 
 extern uint32_t contador_pid;

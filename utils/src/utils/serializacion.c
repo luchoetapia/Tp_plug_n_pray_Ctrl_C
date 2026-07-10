@@ -941,10 +941,9 @@ uint32_t recibir_segment_max_size(int socket)
 }
 
 
-void enviar_proceso_a_ejecutar(int socket, uint32_t pid, int quantum) {
+void enviar_proceso_a_ejecutar(int socket, uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_ENVIAR_PID);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &quantum, sizeof(int));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }

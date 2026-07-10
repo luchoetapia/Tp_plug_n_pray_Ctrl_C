@@ -16,6 +16,8 @@ pthread_mutex_t mutex_ready = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_exec = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex_block = PTHREAD_MUTEX_INITIALIZER;
 
+int tiempo_quantum;
+
 // Flag de compactacion en curso: bloquea agregar_a_ready y ready_a_exec
 static _Atomic bool compactando = false;
 
@@ -45,6 +47,8 @@ void iniciar_colas_planificador() {
     sem_init(&sem_block, 0, 0);
     sem_init(&sem_block_susp, 0, 0);
     sem_init(&sem_block_ready, 0, 0);
+
+    tiempo_quantum = obtener_quantum();
 
     iniciar_colas_ready();
     iniciar_lista_pcb();
@@ -164,20 +168,30 @@ void ready_a_exec() {
         return;
     }
 
-    int quantum = -1;
-    t_pcb* pcb = seleccionar_pcb_ready(&quantum);
+    t_exec_data* data = seleccionar_pcb_ready();
+    t_pcb* pcb = data -> pcb;
+    char* algoritmo = data -> algoritmo;
+    free(data);
 
     if (pcb == NULL) {
         // No hay procesos en READY para planificar
         return;
     }
 
-    enviar_proceso_a_cpu(pcb -> pid, quantum);
+    (pcb -> rafaga)++;
+    enviar_proceso_a_cpu(pcb -> pid);
     pcb = cambiar_estado_pcb(pcb, EXEC);
 
     pthread_mutex_lock(&mutex_exec);
     queue_push(cola_exec, pcb);
     pthread_mutex_unlock(&mutex_exec);
+
+    // Solo RR desaloja por quantum; FIFO ejecuta hasta bloquearse o terminar.
+    if (algoritmo != NULL && strcmp(algoritmo, "RR") == 0) {
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, calcular_quantum, pcb);
+        pthread_detach(hilo);
+    }
 }
 
 void exec_a_block(uint32_t pid) {
@@ -250,6 +264,11 @@ void exec_a_ready(uint32_t pid) {
     t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_exec);
 
+    // El proceso pudo salir de EXEC (finalizacion) entre la deteccion del fin de
+    // quantum y este punto: no hay nada que reencolar.
+    if (pcb == NULL)
+        return;
+
     pcb = cambiar_estado_pcb(pcb, READY);
     agregar_a_ready(pcb);
 }
@@ -263,10 +282,6 @@ bool es_algoritmo_cmn() {
     return resultado;
 }
 
-// Inicializa la lista de colas de READY, unificando ambos algoritmos:
-//   - CMN: una cola por cada algoritmo definido en QUEUES_ALGORITHMS,
-//          el indice de cada cola representa el nivel de prioridad (0 = mas prioritaria).
-//   - FIFO / RR: una unica cola (nivel 0) que usa el algoritmo global de PLANIFICATION_ALGORITHM.
 void iniciar_colas_ready() {
     colas_ready = list_create();
     algoritmos_colas = list_create();
@@ -298,8 +313,6 @@ void iniciar_colas_ready() {
     logear_info("Se inicializaron %d colas de READY", list_size(colas_ready));
 }
 
-// Devuelve el indice de cola que le corresponde al proceso, o -1 si no es planificable.
-// En CMN el indice es la prioridad; en FIFO/RR siempre es la cola unica (nivel 0).
 int indice_de_cola(t_pcb* pcb) {
     if (!es_algoritmo_cmn())
         return 0;
@@ -316,8 +329,6 @@ int indice_de_cola(t_pcb* pcb) {
     return (int) pcb -> prioridad;
 }
 
-// Encola el proceso en la cola de READY que le corresponde. Tanto FIFO/RR como
-// CMN recorren la misma estructura: solo cambia el indice de cola seleccionado.
 void agregar_a_ready(t_pcb* pcb) {
     if (compactando) {
         logear_info("## (%u) Compactacion en curso, proceso no agregado a ready", pcb->pid);
@@ -378,24 +389,6 @@ void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
     interrumpir_cpu_de_pid(pid_desalojar);
 }
 
-// PLANIFICADOR - HERENCIA DE PRIORIDADES
-//
-// Efecto de la herencia (o de su restauracion) sobre las colas de planificacion.
-// Cambia la prioridad del proceso y, si es CMN y el proceso esta esperando en
-// una cola de READY, lo reubica en la cola que corresponde a su nueva prioridad.
-//
-// Sirve tanto para HEREDAR (subir la prioridad del holder al tomar el mutex un
-// proceso mas prioritario) como para RESTAURAR (volver a la prioridad original
-// al liberar el mutex): en ambos casos es un cambio de prioridad + reubicacion.
-//
-// Casos segun donde este el proceso:
-//   - EXEC/BLOCK/SUSP: no hay cola de READY que reordenar. Solo se cambia el
-//     campo; cuando vuelva a READY, agregar_a_ready lo ubicara segun su
-//     prioridad vigente.
-//   - READY (CMN): se lo saca de su cola actual y se lo reencola en la de su
-//     nueva prioridad.
-//   - FIFO/RR: la prioridad no tiene injerencia en la planificacion, asi que
-//     solo se registra el cambio (log obligatorio) sin reordenar.
 void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad) {
     if (!es_algoritmo_cmn()) {
         cambiar_prioridad(pid, nueva_prioridad);
@@ -421,42 +414,35 @@ void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad) {
 
     if (pcb != NULL) {
         int indice = indice_de_cola(pcb);
-        // Si la prioridad quedara fuera de rango no se pierde el proceso: se lo
-        // devuelve a la cola de la que salio.
+
         if (indice < 0)
             indice = origen;
+        
         queue_push(list_get(colas_ready, indice), pcb);
     }
 
     pthread_mutex_unlock(&mutex_ready);
 }
 
-// Selecciona el proximo proceso a ejecutar y define el quantum a usar.
-t_pcb* seleccionar_pcb_ready(int* quantum) {
-    t_pcb* pcb = NULL;
+t_exec_data* seleccionar_pcb_ready() {
+    t_exec_data* data = malloc(sizeof(t_exec_data));
+    data->pcb = NULL;
+    data->algoritmo = NULL;
 
     pthread_mutex_lock(&mutex_ready);
     for (int prioridad = 0; prioridad < list_size(colas_ready); prioridad++) {
         t_queue* cola = list_get(colas_ready, prioridad);
 
         if (!queue_is_empty(cola)) {
-            pcb = queue_pop(cola);
-            *quantum = quantum_de_cola(prioridad);
+            data->pcb = queue_pop(cola);
+            // Puntero a la cadena de la lista (no se libera aca).
+            data->algoritmo = list_get(algoritmos_colas, prioridad);
             break;
         }
     }
     pthread_mutex_unlock(&mutex_ready);
 
-    return pcb;
-}
-
-int quantum_de_cola(int prioridad) {
-    char* algoritmo = list_get(algoritmos_colas, prioridad);
-
-    if (algoritmo != NULL && strcmp(algoritmo, "RR") == 0)
-        return obtener_quantum();
-
-    return -1; // FIFO
+    return data;
 }
 
 // PLANIFICADOR - MEDIANO PLAZO
@@ -562,4 +548,35 @@ void manejo_compactacion_planificador() {
 
 void fin_compactacion_planificador() {
     compactando = false;
+}
+
+void* calcular_quantum(void* arg) {
+    t_pcb* pcb = (t_pcb*) arg;
+
+    // Capturo pid y rafaga ANTES de dormir. Durante el usleep el pcb puede ser
+    // liberado (exec_a_exit / bsod), asi que al despertar no se debe volver a
+    // desreferenciar este puntero: se busca de nuevo por pid bajo lock.
+    uint32_t pid = pcb -> pid;
+    int rafaga = pcb -> rafaga; // Guardo la rafaga en la que ingreso a la funcion
+
+    usleep(tiempo_quantum * 1000); // microsegunos -> milisegundos
+
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    // Verifico bajo lock que el proceso siga vivo y en la misma ejecucion antes
+    // de tocarlo, para no leer memoria liberada.
+    pthread_mutex_lock(&mutex_lista_pcb);
+    t_pcb* vigente = list_find(lista_pcb, es_pid_buscado);
+    bool desalojar = (vigente != NULL && vigente->estado == EXEC && vigente->rafaga == rafaga);
+    pthread_mutex_unlock(&mutex_lista_pcb);
+
+    // Solo se interrumpe a la CPU. La transicion EXEC->READY y el log de desalojo
+    // los hace el handler de OP_FIN_QUANTUM cuando la CPU devuelve el PID
+    // interrumpido (mismo camino que el desalojo por cola mas prioritaria).
+    if (desalojar)
+        interrumpir_cpu_de_pid(pid);
+
+    return NULL;
 }
