@@ -2,10 +2,7 @@
 
 #include <unistd.h>
 
-// Serializa TODO envio al socket de Kernel Memory. Los hilos gestionar_kernel_memory
-// (fetch/instruccion) y gestionar_kernel_scheduler (interrupcion, respuesta de
-// syscall) escriben al mismo socket; sin esto los frames se intercalan, KM lee
-// basura y devuelve un contexto/instruccion corrupto -> la MMU falla la traduccion.
+
 static pthread_mutex_t mutex_envio_kmemory = PTHREAD_MUTEX_INITIALIZER;
 
 static void km_pedido_instruccion(int socket, uint32_t pid, uint32_t pc) {
@@ -166,16 +163,31 @@ void* gestionar_kernel_memory(void* args) {
                 char* instruccion = recibir_instruccion(conexion_kernel_memory, &inst_pid, &inst_pc);
 
                 pthread_mutex_lock(&mutex_ejecucion);
+                // Desalojo por interrupcion del scheduler (fin de quantum / prioridad):
+                // se descarta la instruccion y se devuelve el control con fin_quantum.
+                bool interrumpido = hay_interrupcion && proceso_en_ejecucion;
+                if (interrumpido) {
+                    hay_interrupcion = false;
+                    proceso_en_ejecucion = false;
+                    contexto_actual->registros = registros_cpu;
+                }
                 // Solo se ejecuta si la instruccion corresponde al proceso Y al PC que
                 // la CPU espera. Un fetch viejo (proceso ya desalojado/finalizado, o un
                 // PC anterior por doble fetch) se descarta: ejecutarlo avanzaria el PC
                 // del proceso equivocado y lo correria fuera de rango (-> "FIN").
-                bool debe_ejecutar = proceso_en_ejecucion
+                bool debe_ejecutar = !interrumpido
+                                  && proceso_en_ejecucion
                                   && inst_pid == pid
                                   && inst_pc == (int) registros_cpu.PC;
-                int quantum_actual = quantum;
                 uint32_t pid_actual = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
+
+                if (interrumpido) {
+                    free(instruccion);
+                    km_enviar_contexto(conexion_kernel_memory, contexto_actual);
+                    enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid_actual);
+                    break;
+                }
 
                 if (!debe_ejecutar) {
                     free(instruccion);
@@ -194,27 +206,13 @@ void* gestionar_kernel_memory(void* args) {
                     break;
                 }
 
-                if (quantum_actual == -1){
-                    contexto_actual->registros = registros_cpu;
-                    km_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
-                }
-                else if (quantum_actual >= 1) {
-                    pthread_mutex_lock(&mutex_ejecucion);
-                    quantum--;
-                    if (quantum == 0) {
-                        // Desalojo por fin de quantum: NO se pide la proxima instruccion
-                        // (un fetch-ahead quedaria pendiente y se ejecutaria en el proximo
-                        // proceso). Se guarda el contexto y se avisa al scheduler.
-                        contexto_actual->registros = registros_cpu;
-                        km_enviar_contexto(conexion_kernel_memory, contexto_actual);
-                        proceso_en_ejecucion = false;
-                        pthread_mutex_unlock(&mutex_ejecucion);
-                        enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid, quantum);
-                    } else {
-                        km_pedido_instruccion(conexion_kernel_memory, pid_actual, registros_cpu.PC);
-                        pthread_mutex_unlock(&mutex_ejecucion);
-                    }
-                }
+                // El quantum lo maneja el Kernel Scheduler (OP_INTERRUPCION); la CPU
+                // solo sigue pidiendo instrucciones.
+                pthread_mutex_lock(&mutex_ejecucion);
+                contexto_actual->registros = registros_cpu;
+                uint32_t pc_siguiente = registros_cpu.PC;
+                pthread_mutex_unlock(&mutex_ejecucion);
+                km_pedido_instruccion(conexion_kernel_memory, pid_actual, pc_siguiente);
                 break;
             }
         }
@@ -232,8 +230,7 @@ void* gestionar_kernel_scheduler(void* args) {
 
         switch (cod_op) {
             case OP_ENVIAR_PID: {
-                printf("envi de piid");
-                proceso *proceso_recibido = recibir_proceso(conexion_kernel_scheduler);
+                uint32_t pid_recibido = recibir_pid(conexion_kernel_scheduler);
 
                 while (1) {
                     pthread_mutex_lock(&mutex_ejecucion);
@@ -241,19 +238,18 @@ void* gestionar_kernel_scheduler(void* args) {
                     pthread_mutex_unlock(&mutex_ejecucion);
                     if (tam_inicializado) break;
 
-                    log_warning(logger_k_s, "Aún no se inicializó tam_max_segmento. Esperando antes de despachar PID %u", proceso_recibido->pid);
+                    log_warning(logger_k_s, "Aún no se inicializó tam_max_segmento. Esperando antes de despachar PID %u", pid_recibido);
                     usleep(10 * 1000);
                 }
 
                 pthread_mutex_lock(&mutex_ejecucion);
-                pid = proceso_recibido->pid;
-                quantum = proceso_recibido->quantum;
+                pid = pid_recibido;
                 proceso_en_ejecucion = true;
+                hay_interrupcion = false;
                 uint32_t pid_copy = pid;
                 pthread_mutex_unlock(&mutex_ejecucion);
                 log_info(logger_k_s, "Recibido PID %u para ejecutar", pid_copy);
                 km_pedido_contexto(conexion_kernel_memory, pid_copy);
-                free(proceso_recibido);
                 break;
             }
             case OP_INTERRUPCION: {
@@ -261,13 +257,17 @@ void* gestionar_kernel_scheduler(void* args) {
                 // esos bytes quedan en el socket y el proximo recibir_operacion los
                 // lee como "opcode 0" (Operación desconocida del Scheduler: 0).
                 recibir_buffer_dummy(conexion_kernel_scheduler);
-                log_info(logger_k_s, "## Interrupción recibida");
-                log_info(logger_k_s, "Interrupción confirmada para el PID actual (%u). Deteniendo ejecución.", pid);
+
+                // Solo se marca el flag: el desalojo (guardar contexto + fin_quantum)
+                // lo hace el hilo de ejecucion, para no escribir el socket del
+                // scheduler en paralelo con las syscalls.
                 pthread_mutex_lock(&mutex_ejecucion);
-                km_enviar_contexto(conexion_kernel_memory, contexto_actual);
+                uint32_t pid_int = pid;
+                if (proceso_en_ejecucion)
+                    hay_interrupcion = true;
                 pthread_mutex_unlock(&mutex_ejecucion);
-                proceso_en_ejecucion = false;
-                
+
+                log_info(logger_k_s, "## Interrupción recibida para el PID %u", pid_int);
                 break;
             }
             case OP_MEM_ALLOC:
@@ -282,6 +282,18 @@ void* gestionar_kernel_scheduler(void* args) {
 
                 log_info(logger_k_s, "Respuesta de memoria recibida (%s) para PID %u. Refrescando contexto.",
                         cod_op == OP_MEM_ALLOC ? "MEM_ALLOC" : "MEM_FREE", pid_actual);
+                km_pedido_contexto(conexion_kernel_memory, pid_actual);
+                break;
+            }
+            case OP_PASO_MUTEX: {
+                // El proceso tomo el mutex (estaba libre): reanuda la ejecucion.
+                recibir_buffer_dummy(conexion_kernel_scheduler);
+                pthread_mutex_lock(&mutex_ejecucion);
+                uint32_t pid_actual = pid;
+                proceso_en_ejecucion = true;
+                pthread_mutex_unlock(&mutex_ejecucion);
+
+                log_info(logger_k_s, "Mutex tomado para PID %u. Continuando ejecución.", pid_actual);
                 km_pedido_contexto(conexion_kernel_memory, pid_actual);
                 break;
             }

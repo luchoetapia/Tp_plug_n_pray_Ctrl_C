@@ -107,14 +107,6 @@ void* hilo_ker_mem(void* arg) {
     return NULL;
 }
 
-void* recibir_mensaje_stdout(void* arg) {
-    int* socket = (int*) arg;
-    char* msg = recibir_string(*socket);
-
-    recibir_msg_a_imprimir(msg);
-    return NULL;
-}
-
 void* manejo_fin_compactacion(void* arg) {
     fin_compactacion_planificador();
     logear_info("## Fin de compactación");

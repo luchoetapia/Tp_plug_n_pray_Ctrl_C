@@ -5,7 +5,6 @@
 
 int finalizar = 1 ;
 char* id_cpu = "0";
-int quantum = -2;
 uint32_t pid = 0;
 pthread_mutex_t mutex_ejecucion;
 pthread_mutex_t mutex_memory_sticks;
@@ -18,6 +17,7 @@ t_list* memory_sticks= NULL;
 int conexion_kernel_memory=-1;
 
 bool proceso_en_ejecucion = false;
+bool hay_interrupcion = false;
 
 
 int main(int argc, char* argv[]) {

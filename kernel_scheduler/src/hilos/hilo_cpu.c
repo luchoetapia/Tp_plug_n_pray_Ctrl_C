@@ -41,17 +41,14 @@ void hilo_cpu(int conexion_cpu, char* id_cpu) {
                 break;
             }
 
-            // Desalojo por fin de Quantum (Round Robin): la CPU avisa que se
-            // agoto el quantum del proceso que estaba ejecutando.
+            // Desalojo por fin de quantum: el CPU devuelve el PID interrumpido y
+            // recien aca el scheduler lo saca de EXEC y despacha el siguiente.
             case OP_FIN_QUANTUM: {
                 uint32_t pid = recibir_pid(conexion_cpu);
-
                 logear_info("## (%u) - Desalojado por fin de quantum", pid);
-
                 liberar_cpu(&conexion_cpu);
                 exec_a_ready(pid);
                 ready_a_exec();
-
                 break;
             }
 
@@ -63,26 +60,4 @@ void hilo_cpu(int conexion_cpu, char* id_cpu) {
     }
 
     return;
-}
-
-void* solicitud_proceso_nuevo(void* arg) {
-    char* path = (char*) arg;
-
-    // Crea el PCB y lo encola en NEW
-    nuevo_proceso(path, 1);
-
-    // Largo plazo: NEW -> READY (new_a_ready ya le pide la creacion al Kernel Memory)
-    new_a_ready();
-
-    // Intenta pasar el nuevo proceso a ejecutar si hay alguna CPU libre
-    ready_a_exec();
-
-    free(path);
-    return NULL;
-}
-
-void solicitud_fin_proceso(void* arg) {
-    uint32_t pid = *(uint32_t*) arg;
-    exec_a_exit(pid, "EXIT");
-    finalizar_proceso(pid);
 }

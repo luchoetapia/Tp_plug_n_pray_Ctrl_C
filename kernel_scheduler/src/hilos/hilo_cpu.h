@@ -11,7 +11,5 @@
 #include "manejo_syscalls/syscall.h"
 
 void hilo_cpu(int conexion_cpu, char* id_cpu);
-void* solicitud_proceso_nuevo(void* arg);
-void solicitud_fin_proceso(void* arg);
 
 #endif

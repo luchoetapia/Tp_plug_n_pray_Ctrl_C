@@ -14,27 +14,28 @@
 #include "conexiones/conexiones_cpu.h"
 #include "utils.h"
 
-// Colas y semaforos
+typedef struct t_exec_data {
+    t_pcb* pcb;
+    char* algoritmo;
+} t_exec_data;
+
 // Largo plazo
 extern t_queue* cola_new;
-extern sem_t sem_new;
 extern pthread_mutex_t mutex_new;
 
 // Corto plazo
 extern t_queue* cola_exec;
 extern t_queue* cola_block;
-extern sem_t sem_ready;
-extern sem_t sem_exec;
-extern sem_t sem_block;
 extern pthread_mutex_t mutex_ready;
 extern pthread_mutex_t mutex_exec;
 extern pthread_mutex_t mutex_block;
 
+extern int tiempo_quantum;
+
+
 // Mediano plazo
 extern t_queue* cola_block_susp;
 extern t_queue* cola_block_ready;
-extern sem_t sem_block_susp;
-extern sem_t sem_block_ready;
 extern pthread_mutex_t mutex_block_susp;
 extern pthread_mutex_t mutex_block_ready;
 extern pthread_mutex_t mutex_mediano_plazo;
@@ -75,8 +76,7 @@ t_pcb* mejor_candidato_dessuspension(t_list* pendientes);
 // Funciones internas de las colas de ready
 void iniciar_colas_ready();
 int indice_de_cola(t_pcb* pcb);
-t_pcb* seleccionar_pcb_ready(int* quantum);
-int quantum_de_cola(int prioridad);
+t_exec_data* seleccionar_pcb_ready();
 bool desalojo_entre_colas_habilitado();
 void intentar_desalojo_por_prioridad(t_pcb* nuevo);
 
@@ -87,4 +87,7 @@ void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad);
 // Compactacion
 void manejo_compactacion_planificador();
 void fin_compactacion_planificador();
+
+// Quantum
+void* calcular_quantum(void* arg);
 #endif

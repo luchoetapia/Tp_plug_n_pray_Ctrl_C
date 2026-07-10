@@ -24,9 +24,9 @@
 extern int finalizar;
 extern char* id_cpu;
 extern uint32_t pid;
-extern int quantum;
 extern uint32_t tam_max_segmento;
 extern bool proceso_en_ejecucion;
+extern bool hay_interrupcion;
 extern pthread_mutex_t mutex_ejecucion;
 extern pthread_mutex_t mutex_memory_sticks;
 extern t_contexto_ejecucion* contexto_actual;

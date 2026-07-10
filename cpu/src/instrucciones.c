@@ -129,7 +129,8 @@ bool instruccion_devuelve_control(char* nombre) {
         || strcmp(nombre, "STDIN") == 0
     || strcmp(nombre, "STDOUT") == 0
     || strcmp(nombre, "MEM_ALLOC") == 0
-    || strcmp(nombre, "MEM_FREE") == 0;
+    || strcmp(nombre, "MEM_FREE") == 0
+    || strcmp(nombre, "MUTEX_LOCK") == 0;
 }
 
 // Devuelve true si la CPU debe seguir ejecutando el mismo proceso (pedir la
