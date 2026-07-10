@@ -948,51 +948,19 @@ void enviar_proceso_a_ejecutar(int socket, uint32_t pid) {
     eliminar_paquete(paquete);
 }
 
-void enviar_proceso_fin_quantum(int socket, uint32_t pid, int quantum) {
+void enviar_proceso_fin_quantum(int socket, uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_FIN_QUANTUM);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &quantum, sizeof(int));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
-// Envia una interrupcion a la CPU que ejecuta el PID indicado.
-// Reusa OP_INTERRUPCION y el mismo formato que recibir_proceso (pid + quantum).
+// El Kernel Scheduler maneja el quantum: interrumpe a la CPU con OP_INTERRUPCION
+// (payload vacio) y la CPU responde con el PID desalojado.
 void enviar_interrupcion(int socket, uint32_t pid) {
     t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
-    int quantum = 0;
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &quantum, sizeof(int));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
-}
-
-
-proceso* recibir_proceso(int socket) {
-    int size;
-    void* buffer = recibir_buffer(&size, socket);
-    if (buffer == NULL) return NULL;
-
-    proceso* proc = malloc(sizeof(proceso));
-    int desplazamiento = 0;
-    int tamanio_leido;
-    uint32_t pid;
-    int quantum;
-
-    memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-    memcpy(&pid, buffer + desplazamiento, tamanio_leido);
-    desplazamiento += tamanio_leido;
-
-    memcpy(&tamanio_leido, buffer + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
-    memcpy(&quantum, buffer + desplazamiento, tamanio_leido);
-
-    proc -> pid = pid;
-    proc -> quantum = quantum;
-
-    free(buffer);
-    return proc;
 }
 
 // Respuesta del Kernel Memory a un pedido de des-suspension.

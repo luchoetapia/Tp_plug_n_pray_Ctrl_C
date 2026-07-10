@@ -41,6 +41,17 @@ void hilo_cpu(int conexion_cpu, char* id_cpu) {
                 break;
             }
 
+            // Desalojo por fin de quantum: el CPU devuelve el PID interrumpido y
+            // recien aca el scheduler lo saca de EXEC y despacha el siguiente.
+            case OP_FIN_QUANTUM: {
+                uint32_t pid = recibir_pid(conexion_cpu);
+                logear_info("## (%u) - Desalojado por fin de quantum", pid);
+                liberar_cpu(&conexion_cpu);
+                exec_a_ready(pid);
+                ready_a_exec();
+                break;
+            }
+
             default: {
                 logear_error("Operacion desconocida recibida de CPU");
                 break;

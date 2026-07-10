@@ -98,13 +98,6 @@ typedef struct {
 } t_contexto_ejecucion;
 
 
-typedef struct 
-{
-    uint32_t pid;
-    int quantum;
-    
-}proceso;
-
 
 
 //tipos de io
