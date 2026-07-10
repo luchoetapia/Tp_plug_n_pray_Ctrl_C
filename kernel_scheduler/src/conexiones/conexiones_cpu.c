@@ -107,13 +107,6 @@ void liberar_cpu(int* socket) {
     }
 }
 
-void desalojo_por_socket(int* socket) {
-    liberar_cpu(socket);
-
-    t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
-    enviar_a_cpu(paquete, *socket);
-}
-
 // Interrumpe a la CPU que esta ejecutando el PID indicado (desalojo por cola
 // mas prioritaria). La CPU debera devolver el PID interrumpido al scheduler.
 void interrumpir_cpu_de_pid(uint32_t pid) {

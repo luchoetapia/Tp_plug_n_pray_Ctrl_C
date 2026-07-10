@@ -62,7 +62,7 @@ void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscal
 
 void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
-    desalojo_por_socket(&socket_cpu);
+    liberar_cpu(&socket_cpu);
     ready_a_exec();
     
     char* time_param = syscall -> params[0];
@@ -72,7 +72,7 @@ void sleep_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
 
 void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
-    desalojo_por_socket(&socket_cpu);
+    liberar_cpu(&socket_cpu);
     ready_a_exec();
 
     char* direccion_logica_param = syscall -> params[0];
@@ -86,7 +86,7 @@ void stdin_func(uint32_t pid,int socket_cpu, parsed_syscall_t* syscall) {
 
 void stdout_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_block(pid);
-    desalojo_por_socket(&socket_cpu);
+    liberar_cpu(&socket_cpu);
     ready_a_exec();
 
     char* direccion_logica_param = syscall -> params[0];

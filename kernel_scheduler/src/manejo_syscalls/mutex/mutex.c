@@ -69,7 +69,7 @@ void bloquear_mutex(uint32_t pid, int socket_cpu, char* nombre) {
         }
         pthread_mutex_unlock(&(mutex -> sem_mutex));
 
-        desalojo_por_socket(&socket_cpu);
+        liberar_cpu(&socket_cpu);
         exec_a_block(pid);
         ready_a_exec();
     }
