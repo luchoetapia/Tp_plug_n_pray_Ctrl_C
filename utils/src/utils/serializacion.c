@@ -974,6 +974,16 @@ void enviar_respuesta_dessuspension(int socket, bool entro) {
     eliminar_paquete(paquete);
 }
 
+// Mismo formato int 1/0 que recibir_respuesta_memoria, con op_code OP_MEM_ALLOC
+// para que el Scheduler lo correlacione con la syscall que quedo esperando.
+void enviar_respuesta_mem_alloc(int socket, bool exito) {
+    t_paquete* paquete = crear_paquete(OP_MEM_ALLOC);
+    int valor = exito ? 1 : 0;
+    agregar_a_paquete(paquete, &valor, sizeof(int));
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+}
+
 // Envia al Kernel Scheduler los bytes leidos de memoria para una IO STDOUT.
 // El Scheduler los lee con recibir_string, por eso se envia null-terminado.
 void enviar_stdout_a_scheduler(int socket, char* datos, int tamanio) {

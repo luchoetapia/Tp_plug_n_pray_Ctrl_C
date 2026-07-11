@@ -163,15 +163,13 @@ void procesar_operacion(int client_df, int op)
         recibir_mem_alloc(client_df, &pid, &id_segmento, &tamanio);
 
         log_info(logger, "Creando segmento con id %d del pid %d", id_segmento, pid);
-        if(!asignar_segmento(pid, id_segmento, (uint32_t) tamanio))
+        bool exito_alloc = asignar_segmento(pid, id_segmento, (uint32_t) tamanio);
+        if(!exito_alloc)
             log_info(logger, "Error en la creacion del segmento con id %d del pid %d", id_segmento, pid);
-        //log de exito en función de crear_segmento()
 
-        // Responder SIEMPRE (éxito o error) para desbloquear al Kernel
-        // (sem_mem_alloc) y que re-despache el proceso al CPU que originó la syscall.
-        t_paquete* respuesta_alloc = crear_paquete(OP_MEM_ALLOC);
-        enviar_paquete(respuesta_alloc, client_df);
-        eliminar_paquete(respuesta_alloc);
+        // Se informa el resultado: si fallo por falta de espacio el Kernel deja al
+        // Proceso esperando memoria en vez de continuarlo con un segmento inexistente.
+        enviar_respuesta_mem_alloc(client_df, exito_alloc);
 
         break;
     }

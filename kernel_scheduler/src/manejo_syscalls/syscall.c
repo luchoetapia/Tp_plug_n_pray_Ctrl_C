@@ -42,12 +42,14 @@ void exit_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_exit(pid, "EXIT");
     liberar_cpu(&socket_cpu);
     ready_a_exec();
+    reintentar_mem_alloc_pendientes();
 }
 
 void seg_fault_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     exec_a_exit(pid, "SEG_FAULT");
     liberar_cpu(&socket_cpu);
     ready_a_exec();
+    reintentar_mem_alloc_pendientes();
 }
 
 void iniciar_proceso_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
@@ -120,7 +122,14 @@ void mem_alloc_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
     int size = atoi(size_param);
 
-    ejecutar_mem_alloc(pid, id_segmento, size, socket_cpu);
+    // Si no habia espacio, el Proceso no puede avanzar: se bloquea esperando
+    // memoria (se libera la CPU) y reintentara el mismo MEM_ALLOC cuando otro
+    // Proceso libere/suspenda segmentos, sin re-ejecutar la instruccion.
+    if (!ejecutar_mem_alloc(pid, id_segmento, size, socket_cpu)) {
+        bloquear_por_falta_memoria(pid, id_segmento, size);
+        liberar_cpu(&socket_cpu);
+        ready_a_exec();
+    }
 }
 
 void mem_free_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
@@ -128,4 +137,7 @@ void mem_free_func(uint32_t pid, int socket_cpu, parsed_syscall_t* syscall) {
     uint32_t id_segmento = (uint32_t)strtoul(id_segmento_param, NULL, 10);
 
     ejecutar_mem_free(pid, id_segmento, socket_cpu);
+
+    // El MEM_FREE libero un segmento: puede alcanzar para un Proceso en espera.
+    reintentar_mem_alloc_pendientes();
 }

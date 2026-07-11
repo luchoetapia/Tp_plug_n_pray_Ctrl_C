@@ -16,6 +16,7 @@ int tiempo_quantum;
 // Flag de compactacion en curso: bloquea agregar_a_ready y ready_a_exec
 static _Atomic bool compactando = false;
 
+
 // Mediano plazo
 t_queue* cola_block_susp;
 t_queue* cola_block_ready;
@@ -27,12 +28,19 @@ pthread_mutex_t mutex_mediano_plazo = PTHREAD_MUTEX_INITIALIZER;
 t_list* colas_ready;
 t_list* algoritmos_colas;
 
+// Procesos esperando memoria (MEM_ALLOC sin espacio). mutex_reintento_alloc
+// serializa los reintentos para no pedir dos veces el mismo segmento.
+t_list* esperando_memoria;
+pthread_mutex_t mutex_esperando_memoria = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t mutex_reintento_alloc = PTHREAD_MUTEX_INITIALIZER;
+
 void iniciar_colas_planificador() {
     cola_new = queue_create();
     cola_exec = queue_create();
     cola_block = queue_create();
     cola_block_susp = queue_create();
     cola_block_ready = queue_create();
+    esperando_memoria = list_create();
 
     tiempo_quantum = obtener_quantum();
 
@@ -243,6 +251,64 @@ void block_a_ready(uint32_t pid) {
     intentar_dessuspension();
 }
 
+// EXEC -> BLOCK por falta de memoria. No arranca timer de suspension (no tiene
+// segmentos que mover a SWAP); espera a que se libere memoria para reintentar.
+void bloquear_por_falta_memoria(uint32_t pid, uint32_t id_segmento, int size) {
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_exec);
+    t_pcb* pcb = list_remove_by_condition(cola_exec->elements, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_exec);
+
+    if (pcb == NULL)
+        return;
+
+    cambiar_estado_pcb(pcb, BLOCK);
+    logear_info("## (%u) Sin memoria para el segmento %u - Bloqueado esperando memoria", pid, id_segmento);
+
+    t_alloc_pendiente* pendiente = malloc(sizeof(t_alloc_pendiente));
+    pendiente->pcb = pcb;
+    pendiente->id_segmento = id_segmento;
+    pendiente->size = size;
+
+    pthread_mutex_lock(&mutex_esperando_memoria);
+    list_add(esperando_memoria, pendiente);
+    pthread_mutex_unlock(&mutex_esperando_memoria);
+}
+
+// Se llama al liberarse memoria (fin de proceso, MEM_FREE, suspension, nuevo
+// stick, compactacion). Reintenta el MEM_ALLOC de cada Proceso en espera y, si
+// entra, lo pasa a READY para que continue con la instruccion siguiente.
+void reintentar_mem_alloc_pendientes() {
+    pthread_mutex_lock(&mutex_reintento_alloc);
+
+    pthread_mutex_lock(&mutex_esperando_memoria);
+    t_list* pendientes = list_duplicate(esperando_memoria);
+    pthread_mutex_unlock(&mutex_esperando_memoria);
+
+    for (int i = 0; i < list_size(pendientes); i++) {
+        t_alloc_pendiente* p = list_get(pendientes, i);
+
+        if (!solicitar_mem_alloc(p->pcb->pid, p->id_segmento, p->size))
+            continue;
+
+        pthread_mutex_lock(&mutex_esperando_memoria);
+        list_remove_element(esperando_memoria, p);
+        pthread_mutex_unlock(&mutex_esperando_memoria);
+
+        cambiar_estado_pcb(p->pcb, READY);
+        logear_info("## (%u) Obtuvo memoria para el segmento %u y pasa a READY", p->pcb->pid, p->id_segmento);
+        agregar_a_ready(p->pcb);
+        ready_a_exec();
+        free(p);
+    }
+
+    list_destroy(pendientes);
+    pthread_mutex_unlock(&mutex_reintento_alloc);
+}
+
 void exec_a_ready(uint32_t pid) {
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
@@ -317,11 +383,6 @@ int indice_de_cola(t_pcb* pcb) {
 }
 
 void agregar_a_ready(t_pcb* pcb) {
-    if (compactando) {
-        logear_info("## (%u) Compactacion en curso, proceso no agregado a ready", pcb->pid);
-        return;
-    }
-
     int indice = indice_de_cola(pcb);
     if (indice < 0)
         return;
@@ -467,6 +528,9 @@ void* rutina_suspension(void* arg) {
 
     pthread_mutex_unlock(&mutex_block);
     notificar_suspension_a_ker_mem(pcb->pid);
+
+    // La suspension libero memoria principal: puede alcanzar para un pendiente.
+    reintentar_mem_alloc_pendientes();
     return NULL;
 }
 
@@ -534,6 +598,7 @@ void manejo_compactacion_planificador() {
 
 void fin_compactacion_planificador() {
     compactando = false;
+    reintentar_mem_alloc_pendientes();
 }
 
 void* calcular_quantum(void* arg) {

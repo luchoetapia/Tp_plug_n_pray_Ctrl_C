@@ -22,6 +22,11 @@ sem_t sem_res_creacion;
 sem_t sem_mem_alloc;
 sem_t sem_mem_free;
 
+// Serializa MEM_ALLOC: ahora lo llaman varios hilos (syscall y reintentos al
+// liberarse memoria) y el par sem + bool global no admite pedidos concurrentes.
+pthread_mutex_t mutex_mem_alloc = PTHREAD_MUTEX_INITIALIZER;
+bool respuesta_alloc_exito;
+
 // Mediano plazo
 pthread_mutex_t mutex_dessuspension = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_dessuspension;
@@ -89,7 +94,9 @@ void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica) {
     enviar_a_ker_mem(paquete);
 }
 
-void solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
+bool solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
+    pthread_mutex_lock(&mutex_mem_alloc);
+
     t_paquete* paquete = crear_paquete(OP_MEM_ALLOC);
 
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
@@ -100,6 +107,10 @@ void solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size) {
 
     // Espera que llegue una respuesta para seguir
     sem_wait(&sem_mem_alloc);
+    bool exito = respuesta_alloc_exito;
+
+    pthread_mutex_unlock(&mutex_mem_alloc);
+    return exito;
 }
 
 void solicitar_mem_free(uint32_t pid, uint32_t id_segmento) {
@@ -115,7 +126,7 @@ void solicitar_mem_free(uint32_t pid, uint32_t id_segmento) {
 }
 
 // Libera el semaforo cuando la memoria responde
-void respuesta_mem_alloc() { sem_post(&sem_mem_alloc); }
+void respuesta_mem_alloc(bool exito) { respuesta_alloc_exito = exito; sem_post(&sem_mem_alloc); }
 void respuesta_mem_free() { sem_post(&sem_mem_free); }
 
 // MEDIANO PLAZO

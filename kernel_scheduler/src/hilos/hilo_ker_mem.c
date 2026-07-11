@@ -67,8 +67,8 @@ void* hilo_ker_mem(void* arg) {
             }
 
             case OP_MEM_ALLOC: {
-                recibir_buffer_dummy(socket_ker_mem);
-                respuesta_mem_alloc();
+                int exito = recibir_respuesta_memoria(socket_ker_mem);
+                respuesta_mem_alloc(exito == 1);
                 break;
             }
 
@@ -121,5 +121,6 @@ void* manejo_fin_compactacion(void* arg) {
 
 void* memoria_disponible(void* arg) {
     new_a_ready();
+    reintentar_mem_alloc_pendientes();
     return NULL;
 }

@@ -19,6 +19,17 @@ typedef struct t_exec_data {
     char* algoritmo;
 } t_exec_data;
 
+// Proceso que quedo esperando memoria porque su MEM_ALLOC no entro. Guarda los
+// parametros para reintentar exactamente el mismo pedido al liberarse memoria.
+typedef struct t_alloc_pendiente {
+    t_pcb* pcb;
+    uint32_t id_segmento;
+    int size;
+} t_alloc_pendiente;
+
+extern t_list* esperando_memoria;
+extern pthread_mutex_t mutex_esperando_memoria;
+
 // Largo plazo
 extern t_queue* cola_new;
 extern pthread_mutex_t mutex_new;
@@ -65,6 +76,10 @@ void ready_a_exec();
 void exec_a_block(uint32_t pid);
 void block_a_ready(uint32_t pid);
 void exec_a_ready(uint32_t pid);
+
+// Falta de memoria en MEM_ALLOC
+void bloquear_por_falta_memoria(uint32_t pid, uint32_t id_segmento, int size);
+void reintentar_mem_alloc_pendientes();
 
 // Mediano plazo
 void iniciar_timer_suspension(t_pcb* pcb);

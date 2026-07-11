@@ -228,8 +228,7 @@ void* gestionar_kernel_scheduler(void* args) {
 
     while (1) {
         int cod_op = recibir_operacion(conexion_kernel_scheduler);
-        log_info(logger_k_s, "DEBUG: CPU recibió operacion: %d", cod_op);
-
+        
         switch (cod_op) {
             case OP_ENVIAR_PID: {
                 uint32_t pid_recibido = recibir_pid(conexion_kernel_scheduler);
