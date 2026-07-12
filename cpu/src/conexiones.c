@@ -95,6 +95,7 @@ static bool inicializar_tam_max_segmento(t_log* logger_k_m)
 
                 pthread_mutex_lock(&mutex_ejecucion);
                 tam_max_segmento = recibido;
+                pthread_cond_signal(&cond_tam_inicializado);
                 pthread_mutex_unlock(&mutex_ejecucion);
                 log_info(logger_k_m, "Tamaño máximo de segmento recibido: %u bytes", recibido);
                 return true;
@@ -233,15 +234,11 @@ void* gestionar_kernel_scheduler(void* args) {
             case OP_ENVIAR_PID: {
                 uint32_t pid_recibido = recibir_pid(conexion_kernel_scheduler);
 
-                while (1) {
-                    pthread_mutex_lock(&mutex_ejecucion);
-                    bool tam_inicializado = tam_max_segmento > 0;
-                    pthread_mutex_unlock(&mutex_ejecucion);
-                    if (tam_inicializado) break;
-
-                    log_warning(logger_k_s, "Aún no se inicializó tam_max_segmento. Esperando antes de despachar PID %u", pid_recibido);
-                    usleep(10 * 1000);
+                pthread_mutex_lock(&mutex_ejecucion);
+                while (tam_max_segmento == 0) {
+                    pthread_cond_wait(&cond_tam_inicializado, &mutex_ejecucion);
                 }
+                pthread_mutex_unlock(&mutex_ejecucion);
 
                 pthread_mutex_lock(&mutex_ejecucion);
                 pid = pid_recibido;
