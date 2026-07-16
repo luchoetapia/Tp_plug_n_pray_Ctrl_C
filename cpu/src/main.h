@@ -29,6 +29,7 @@ extern bool proceso_en_ejecucion;
 extern bool hay_interrupcion;
 extern pthread_mutex_t mutex_ejecucion;
 extern pthread_mutex_t mutex_memory_sticks;
+extern pthread_cond_t  cond_tam_inicializado;
 extern t_contexto_ejecucion* contexto_actual;
 
 extern t_list* memory_sticks;

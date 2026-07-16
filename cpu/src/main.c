@@ -8,6 +8,7 @@ char* id_cpu = "0";
 uint32_t pid = 0;
 pthread_mutex_t mutex_ejecucion;
 pthread_mutex_t mutex_memory_sticks;
+pthread_cond_t  cond_tam_inicializado;
 uint32_t tam_max_segmento = 0;
 t_contexto_ejecucion* contexto_actual = NULL;
 int conexion_kernel_scheduler=-1; 
@@ -41,6 +42,7 @@ int main(int argc, char* argv[]) {
     inicializar_diccionarios();
     pthread_mutex_init(&mutex_ejecucion, NULL);
     pthread_mutex_init(&mutex_memory_sticks, NULL);
+    pthread_cond_init(&cond_tam_inicializado, NULL);
  
     puerto_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S");
     ip_kernel_scheduler = config_get_string_value(config_inicial,"KERNEL_S_IP");
@@ -86,14 +88,11 @@ int main(int argc, char* argv[]) {
     
     pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,logger_scheduler);
 
-    while(finalizar==1){
-
-    }
-
     pthread_join(hilo_kernel_memory,NULL);
     pthread_join(hilo_kernel_scheduler,NULL);
     pthread_mutex_destroy(&mutex_ejecucion);
     pthread_mutex_destroy(&mutex_memory_sticks);
+    pthread_cond_destroy(&cond_tam_inicializado);
 
     log_destroy(logger);
 
