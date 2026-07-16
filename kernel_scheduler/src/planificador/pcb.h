@@ -15,12 +15,21 @@ typedef enum {
 
 extern const char* nombre_estado[];
 
+// Input de IO STDIN que debe escribirse en memoria recien cuando el proceso
+// este en memoria principal (despues de des-suspender). Ver fin_io_stdin.
+typedef struct t_stdin_pendiente {
+    int size;
+    uint32_t direccion_logica;
+    char* msg;
+} t_stdin_pendiente;
+
 typedef struct t_pcb {
     uint32_t pid;
     t_estado estado;
     char* path;
     uint32_t prioridad;
     int rafaga;
+    t_stdin_pendiente* stdin_pendiente; // NULL salvo que haya un STDIN esperando volver de SWAP
 } t_pcb;
 
 extern uint32_t contador_pid;

@@ -20,6 +20,7 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad) {
     pcb->path = strdup(path);
     pcb->prioridad = prioridad;
     pcb -> rafaga = 0;
+    pcb->stdin_pendiente = NULL;
     logear_info("## (%d) Se crea el proceso - Estado: NEW", contador_pid);
 
     contador_pid++;

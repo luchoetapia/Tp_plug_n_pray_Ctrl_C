@@ -93,16 +93,22 @@ void* fin_io(void* arg) {
     int socket = info -> socket;
     uint32_t pid = info -> pid;
 
-    if (info -> tipo == IO_SLEEP)
+    if (info -> tipo == IO_SLEEP) {
         finalizar_io_sleep(socket);
+        block_a_ready(pid);
+    }
 
-    else if (info -> tipo == IO_STDOUT)
+    else if (info -> tipo == IO_STDOUT) {
         finalizar_io_stdout(socket);
+        block_a_ready(pid);
+    }
 
-    else if (info -> tipo == IO_STDIN)
+    else if (info -> tipo == IO_STDIN) {
+        // finalizar_io_stdin toma posesion de msg y hace la transicion a READY
+        // (con el write ordenado respecto de la des-suspension).
         finalizar_io_stdin(pid, socket, info -> msg);
-
-    block_a_ready(pid);
+        info -> msg = NULL;
+    }
 
     free(info -> msg);
     free(info);

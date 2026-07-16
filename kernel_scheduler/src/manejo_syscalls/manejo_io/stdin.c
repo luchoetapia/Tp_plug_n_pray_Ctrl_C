@@ -65,7 +65,9 @@ void finalizar_io_stdin(uint32_t pid, int socket_io, char* msg) {
     sem_post(&sem_socket_stdin_disp);
     int size = info_io -> size;
     uint32_t direccion_logica = info_io -> direccion_logica;
-
-    enviar_input_io(pid, size, direccion_logica, msg);
     free(info_io);
+
+    // El write al KM se ordena respecto de la des-suspension: fin_io_stdin toma
+    // posesion de msg y lo escribe con el proceso ya en memoria principal.
+    fin_io_stdin(pid, size, direccion_logica, msg);
 }
