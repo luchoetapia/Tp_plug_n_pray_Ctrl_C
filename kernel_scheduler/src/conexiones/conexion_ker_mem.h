@@ -29,7 +29,8 @@ void guardar_socket_ker_mem(int socket);
 void guardar_respuesta_creacion(int* res);
 bool solicitar_creacion_a_ker_mem(uint32_t pid, char* path);
 void finalizar_proceso(uint32_t pid);
-void enviar_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* msg);
+void escribir_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* msg);
+void respuesta_io_stdin();
 void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica);
 // Devuelve true si la memoria pudo crear el segmento, false si no habia espacio.
 bool solicitar_mem_alloc(uint32_t pid, uint32_t id_segmento, int size);

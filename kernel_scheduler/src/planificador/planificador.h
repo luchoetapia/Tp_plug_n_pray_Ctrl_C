@@ -75,6 +75,7 @@ int obtener_quantum();
 void ready_a_exec();
 void exec_a_block(uint32_t pid);
 void block_a_ready(uint32_t pid);
+void fin_io_stdin(uint32_t pid, int size, uint32_t direccion_logica, char* msg);
 void exec_a_ready(uint32_t pid);
 
 // Falta de memoria en MEM_ALLOC

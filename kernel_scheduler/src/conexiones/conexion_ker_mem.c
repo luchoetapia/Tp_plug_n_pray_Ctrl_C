@@ -32,6 +32,12 @@ pthread_mutex_t mutex_dessuspension = PTHREAD_MUTEX_INITIALIZER;
 sem_t sem_dessuspension;
 bool respuesta_dessuspension;
 
+// Escritura de STDIN: se hace sincronica (esperamos el ack del KM) para que el
+// input este en memoria ANTES de que el proceso pueda ejecutar; si no, una CPU
+// podria leer la direccion con el dato viejo.
+pthread_mutex_t mutex_io_stdin = PTHREAD_MUTEX_INITIALIZER;
+sem_t sem_io_stdin;
+
 
 void guardar_socket_ker_mem(int socket) {
     socket_ker_mem = socket;
@@ -39,6 +45,7 @@ void guardar_socket_ker_mem(int socket) {
     sem_init(&sem_mem_alloc, 0, 0);
     sem_init(&sem_mem_free, 0, 0);
     sem_init(&sem_dessuspension, 0, 0);
+    sem_init(&sem_io_stdin, 0, 0);
 }
 
 void guardar_respuesta_creacion(int* res) {
@@ -73,16 +80,24 @@ void finalizar_proceso(uint32_t pid) {
     enviar_a_ker_mem(paquete);
 }
 
-void enviar_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* msg) {
+// Escribe el input de STDIN en memoria y ESPERA el ack del KM. Solo debe
+// llamarse con el proceso ya en memoria principal (des-suspendido).
+void escribir_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* msg) {
+    pthread_mutex_lock(&mutex_io_stdin);
+
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
-    
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
     agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
     agregar_a_paquete(paquete, msg, strlen(msg) + 1);
-
     enviar_a_ker_mem(paquete);
+
+    sem_wait(&sem_io_stdin);
+    pthread_mutex_unlock(&mutex_io_stdin);
 }
+
+// La invoca hilo_ker_mem cuando el KM confirma la escritura del STDIN.
+void respuesta_io_stdin() { sem_post(&sem_io_stdin); }
 
 void pedir_output_io(uint32_t pid, int size, uint32_t direccion_logica) {
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);

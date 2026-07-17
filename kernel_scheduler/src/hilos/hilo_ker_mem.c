@@ -78,6 +78,12 @@ void* hilo_ker_mem(void* arg) {
                 break;
             }
 
+            case OP_IO_STDIN: {
+                recibir_buffer_dummy(socket_ker_mem);
+                respuesta_io_stdin();
+                break;
+            }
+
             case OP_INIT_COMPACT: {
                 recibir_buffer_dummy(socket_ker_mem);
                 logear_info("## Inicio de compactación");

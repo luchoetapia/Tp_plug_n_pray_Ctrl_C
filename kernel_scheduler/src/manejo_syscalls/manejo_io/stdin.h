@@ -9,6 +9,7 @@
 #include "utils/serializacion.h"
 #include "utils/protocolo.h"
 #include "conexiones/conexion_ker_mem.h"
+#include "planificador/planificador.h"
 
 extern t_queue* socket_stin_disp;
 extern sem_t sem_socket_stdin_disp;

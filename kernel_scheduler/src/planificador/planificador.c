@@ -251,6 +251,76 @@ void block_a_ready(uint32_t pid) {
     intentar_dessuspension();
 }
 
+// Vuelca el STDIN pendiente (si lo hay) en memoria. Debe llamarse con el
+// proceso YA en memoria principal (des-suspendido) y ANTES de pasarlo a READY.
+void flush_stdin_pendiente(t_pcb* pcb) {
+    if (pcb->stdin_pendiente == NULL) return;
+
+    t_stdin_pendiente* p = pcb->stdin_pendiente;
+    pcb->stdin_pendiente = NULL;
+
+    escribir_input_io(pcb->pid, p->size, p->direccion_logica, p->msg);
+
+    free(p->msg);
+    free(p);
+}
+
+// Fin de IO STDIN: el input SOLO puede escribirse con el proceso en memoria
+// principal. Si no se suspendio, se escribe ya. Si venia suspendido, el write
+// queda pendiente en el PCB y se vuelca en intentar_dessuspension(), recien
+// cuando los segmentos vuelven de SWAP y siempre antes de pasar a READY.
+// Toma posesion de msg.
+void fin_io_stdin(uint32_t pid, int size, uint32_t direccion_logica, char* msg) {
+    bool es_pid_buscado(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_block);
+    t_pcb* pcb = list_remove_by_condition(cola_block->elements, es_pid_buscado);
+
+    if (pcb != NULL) {
+        // No se suspendio: sus segmentos siguen en memoria, escribimos ahora.
+        pthread_mutex_unlock(&mutex_block);
+
+        escribir_input_io(pid, size, direccion_logica, msg);
+        free(msg);
+
+        pcb = cambiar_estado_pcb(pcb, READY);
+        logear_info("## (%u) finalizó IO y pasa a READY", pid);
+        agregar_a_ready(pcb);
+        ready_a_exec();
+        return;
+    }
+
+    // El timer ya lo movio a SUSP. BLOCK (protegido por mutex_block, que el
+    // timer sostiene durante toda la transicion).
+    pthread_mutex_lock(&mutex_block_susp);
+    pcb = list_remove_by_condition(cola_block_susp->elements, es_pid_buscado);
+    pthread_mutex_unlock(&mutex_block_susp);
+    pthread_mutex_unlock(&mutex_block);
+
+    if (pcb == NULL) {
+        logear_error("Fin de IO STDIN: no se encontro el proceso %u en BLOCK ni en SUSP. BLOCK", pid);
+        free(msg);
+        return;
+    }
+
+    // Dejamos el write pendiente: se escribe al des-suspender, antes de READY.
+    pcb->stdin_pendiente = malloc(sizeof(t_stdin_pendiente));
+    pcb->stdin_pendiente->size = size;
+    pcb->stdin_pendiente->direccion_logica = direccion_logica;
+    pcb->stdin_pendiente->msg = msg;
+
+    pcb = cambiar_estado_pcb(pcb, BLOCK_READY);
+    logear_info("## (%u) finalizó IO y pasa a SUSP. READY", pid);
+
+    pthread_mutex_lock(&mutex_block_ready);
+    queue_push(cola_block_ready, pcb);
+    pthread_mutex_unlock(&mutex_block_ready);
+
+    intentar_dessuspension();
+}
+
 // EXEC -> BLOCK por falta de memoria. No arranca timer de suspension (no tiene
 // segmentos que mover a SWAP); espera a que se libere memoria para reintentar.
 void bloquear_por_falta_memoria(uint32_t pid, uint32_t id_segmento, int size) {
@@ -564,6 +634,11 @@ void intentar_dessuspension() {
 
         if (!removido)
             continue;
+
+        // Segmentos ya en memoria principal: si habia un STDIN pendiente, se
+        // escribe AHORA (antes de READY) para que ninguna CPU lea la direccion
+        // con el dato viejo.
+        flush_stdin_pendiente(candidato);
 
         cambiar_estado_pcb(candidato, READY);
         agregar_a_ready(candidato);

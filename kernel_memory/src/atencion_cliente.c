@@ -112,12 +112,19 @@ void procesar_operacion(int client_df, int op)
         if(!escribir_memoria(pid, direccion_logica, datos, (uint32_t) tamanio))
         {
             log_error(logger, "Hubo un error en la escritura de la dirección logica %d del pid %d", direccion_logica, pid);
-            free(datos);
-            break;
         }
-        uint32_t direccion_fisica;
-        traducir_direccion(pid, direccion_logica, tamanio, &direccion_fisica);
-        log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
+        else
+        {
+            uint32_t direccion_fisica;
+            traducir_direccion(pid, direccion_logica, tamanio, &direccion_fisica);
+            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, tamanio);
+        }
+
+        // Ack SIEMPRE: el Kernel espera esta respuesta para recien despues pasar
+        // el proceso a READY (garantiza que el input ya esta en memoria).
+        t_paquete* ack_stdin = crear_paquete(OP_IO_STDIN);
+        enviar_paquete(ack_stdin, client_df);
+        eliminar_paquete(ack_stdin);
 
         free(datos);
         break;
