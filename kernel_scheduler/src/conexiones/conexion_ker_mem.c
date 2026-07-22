@@ -89,7 +89,7 @@ void escribir_input_io(uint32_t pid, int size, uint32_t direccion_logica, char* 
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     agregar_a_paquete(paquete, &size, sizeof(int));
     agregar_a_paquete(paquete, &direccion_logica, sizeof(uint32_t));
-    agregar_a_paquete(paquete, msg, strlen(msg) + 1);
+    agregar_a_paquete(paquete, msg, size);
     enviar_a_ker_mem(paquete);
 
     sem_wait(&sem_io_stdin);

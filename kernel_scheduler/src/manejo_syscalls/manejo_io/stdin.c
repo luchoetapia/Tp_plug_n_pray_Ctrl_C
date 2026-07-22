@@ -30,7 +30,7 @@ void llamar_io_stdin(uint32_t pid, int size, uint32_t direccion_logica) {
     int* socket = queue_pop(socket_stdin_disp);
     pthread_mutex_unlock(&mutex_socket_stdin_disp);
 
-    t_io_ocupada* info_io = malloc(sizeof(info_io));
+    t_io_ocupada* info_io = malloc(sizeof(t_io_ocupada));
     info_io -> socket = socket;
     info_io -> size = size;
     info_io -> direccion_logica = direccion_logica;
