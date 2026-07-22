@@ -169,6 +169,7 @@ void* gestionar_kernel_memory(void* args) {
                 // Desalojo por interrupcion del scheduler (fin de quantum / prioridad):
                 // se descarta la instruccion y se devuelve el control con fin_quantum.
                 bool interrumpido = hay_interrupcion && proceso_en_ejecucion;
+                t_motivo_desalojo motivo = motivo_interrupcion;
                 if (interrumpido) {
                     hay_interrupcion = false;
                     proceso_en_ejecucion = false;
@@ -188,7 +189,7 @@ void* gestionar_kernel_memory(void* args) {
                 if (interrumpido) {
                     free(instruccion);
                     km_enviar_contexto(conexion_kernel_memory, contexto_actual);
-                    enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid_actual);
+                    enviar_proceso_fin_quantum(conexion_kernel_scheduler, pid_actual, motivo);
                     break;
                 }
 
@@ -251,18 +252,19 @@ void* gestionar_kernel_scheduler(void* args) {
                 break;
             }
             case OP_INTERRUPCION: {
-                // Consumir el [size][stream] del paquete (aunque sea vacio); si no,
-                // esos bytes quedan en el socket y el proximo recibir_operacion los
-                // lee como "opcode 0" (Operación desconocida del Scheduler: 0).
-                recibir_buffer_dummy(conexion_kernel_scheduler);
+                // Recibe tambien el motivo (quantum / prioridad / compactacion)
+                // para poder devolverlo tal cual en el fin_quantum.
+                t_motivo_desalojo motivo = recibir_motivo_desalojo(conexion_kernel_scheduler);
 
                 // Solo se marca el flag: el desalojo (guardar contexto + fin_quantum)
                 // lo hace el hilo de ejecucion, para no escribir el socket del
                 // scheduler en paralelo con las syscalls.
                 pthread_mutex_lock(&mutex_ejecucion);
                 uint32_t pid_int = pid;
-                if (proceso_en_ejecucion)
+                if (proceso_en_ejecucion) {
                     hay_interrupcion = true;
+                    motivo_interrupcion = motivo;
+                }
                 pthread_mutex_unlock(&mutex_ejecucion);
 
                 log_info(logger_k_s, "## Interrupción recibida para el PID %u", pid_int);

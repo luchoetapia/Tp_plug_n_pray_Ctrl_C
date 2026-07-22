@@ -107,9 +107,7 @@ void liberar_cpu(int* socket) {
     }
 }
 
-// Interrumpe a la CPU que esta ejecutando el PID indicado (desalojo por cola
-// mas prioritaria). La CPU debera devolver el PID interrumpido al scheduler.
-void interrumpir_cpu_de_pid(uint32_t pid) {
+void interrumpir_cpu_de_pid(uint32_t pid, t_motivo_desalojo motivo) {
     int socket = socket_de_pid(pid);
 
     if (socket == -1) {
@@ -118,7 +116,7 @@ void interrumpir_cpu_de_pid(uint32_t pid) {
     }
 
     pthread_mutex_lock(&mutex_envio_cpu);
-    enviar_interrupcion(socket, pid);
+    enviar_interrupcion(socket, motivo);
     pthread_mutex_unlock(&mutex_envio_cpu);
 }
 
@@ -129,7 +127,9 @@ void manejo_compactacion_cpu() {
     while (!queue_is_empty(cpus_ocupados)) {
         int* socket = queue_pop(cpus_ocupados);
 
+        t_motivo_desalojo motivo = MOTIVO_DESALOJO_COMPACTACION;
         t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
+        agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
         enviar_a_cpu(paquete, *socket);
 
         queue_push(cpus_disponibles, socket);

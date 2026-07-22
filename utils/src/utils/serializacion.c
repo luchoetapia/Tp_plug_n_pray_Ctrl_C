@@ -948,24 +948,57 @@ void enviar_proceso_a_ejecutar(int socket, uint32_t pid) {
     eliminar_paquete(paquete);
 }
 
-void enviar_proceso_fin_quantum(int socket, uint32_t pid) {
+void enviar_proceso_fin_quantum(int socket, uint32_t pid, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(OP_FIN_QUANTUM);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
-// El Kernel Scheduler maneja el quantum: interrumpe a la CPU con OP_INTERRUPCION
-// (payload vacio) y la CPU responde con el PID desalojado.
-void enviar_interrupcion(int socket, uint32_t pid) {
+void recibir_proceso_fin_quantum(int socket, uint32_t* pid, t_motivo_desalojo* motivo) {
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(pid, (char*)buffer + desplazamiento, tamanio);
+    desplazamiento += tamanio;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(motivo, (char*)buffer + desplazamiento, tamanio);
+
+    free(buffer);
+}
+
+
+void enviar_interrupcion(int socket, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
 
-// Respuesta del Kernel Memory a un pedido de des-suspension.
-// Reusa el formato que lee recibir_respuesta_memoria (un int 1/0) pero
-// con op_code OP_DESSUSPENDER_PROCESO para que el Scheduler lo correlacione.
+t_motivo_desalojo recibir_motivo_desalojo(int socket) {
+    int size;
+    void* buffer = recibir_buffer(&size, socket);
+
+    int desplazamiento = 0;
+    int tamanio;
+    t_motivo_desalojo motivo;
+
+    memcpy(&tamanio, (char*)buffer + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+    memcpy(&motivo, (char*)buffer + desplazamiento, tamanio);
+
+    free(buffer);
+    return motivo;
+}
+
 void enviar_respuesta_dessuspension(int socket, bool entro) {
     t_paquete* paquete = crear_paquete(OP_DESSUSPENDER_PROCESO);
     int valor = entro ? 1 : 0;
@@ -974,8 +1007,6 @@ void enviar_respuesta_dessuspension(int socket, bool entro) {
     eliminar_paquete(paquete);
 }
 
-// Mismo formato int 1/0 que recibir_respuesta_memoria, con op_code OP_MEM_ALLOC
-// para que el Scheduler lo correlacione con la syscall que quedo esperando.
 void enviar_respuesta_mem_alloc(int socket, bool exito) {
     t_paquete* paquete = crear_paquete(OP_MEM_ALLOC);
     int valor = exito ? 1 : 0;
@@ -983,9 +1014,6 @@ void enviar_respuesta_mem_alloc(int socket, bool exito) {
     enviar_paquete(paquete, socket);
     eliminar_paquete(paquete);
 }
-
-// Envia al Kernel Scheduler los bytes leidos de memoria para una IO STDOUT.
-// El Scheduler los lee con recibir_string, por eso se envia null-terminado.
 void enviar_stdout_a_scheduler(int socket, char* datos, int tamanio) {
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
     agregar_a_paquete(paquete, datos, tamanio);

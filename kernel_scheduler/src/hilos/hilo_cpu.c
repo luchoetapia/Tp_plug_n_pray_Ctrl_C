@@ -41,11 +41,20 @@ void hilo_cpu(int conexion_cpu, char* id_cpu) {
                 break;
             }
 
-            // Desalojo por fin de quantum: el CPU devuelve el PID interrumpido y
-            // recien aca el scheduler lo saca de EXEC y despacha el siguiente.
+            // Desalojo confirmado: el CPU devuelve el PID interrumpido junto con
+            // el motivo (quantum / prioridad / compactacion) y recien aca el
+            // scheduler lo saca de EXEC y despacha el siguiente.
             case OP_FIN_QUANTUM: {
-                uint32_t pid = recibir_pid(conexion_cpu);
-                logear_info("## (%u) - Desalojado por fin de quantum", pid);
+                uint32_t pid;
+                t_motivo_desalojo motivo;
+                recibir_proceso_fin_quantum(conexion_cpu, &pid, &motivo);
+
+                // Por prioridad ya se logueo el motivo completo en
+                // intentar_desalojo_por_prioridad(); por compactacion no corresponde
+                // este log. Solo el desalojo por quantum se loguea aca.
+                if (motivo == MOTIVO_DESALOJO_QUANTUM)
+                    logear_info("## (%u) - Desalojado por fin de quantum", pid);
+
                 liberar_cpu(&conexion_cpu);
                 exec_a_ready(pid);
                 ready_a_exec();
