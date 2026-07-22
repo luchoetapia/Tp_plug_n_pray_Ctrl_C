@@ -106,4 +106,10 @@ typedef enum tipo_io {
     IO_STDOUT,
     IO_SLEEP
 } tipo_io;
+
+typedef enum {
+    MOTIVO_DESALOJO_QUANTUM = 1,
+    MOTIVO_DESALOJO_PRIORIDAD,
+    MOTIVO_DESALOJO_COMPACTACION
+} t_motivo_desalojo;
 #endif

@@ -158,7 +158,6 @@ void ready_a_exec() {
     }
 
     if (!hay_cpu_disponible()) {
-        logear_info("No hay CPU disponible actualmente");
         return;
     }
 
@@ -228,10 +227,6 @@ void block_a_ready(uint32_t pid) {
         ready_a_exec();
         return;
     }
-
-    // No estaba en BLOCK: el timer ya lo movio a SUSP. BLOCK. Sigue protegido por
-    // mutex_block porque el timer mantiene ese lock durante toda la transicion.
-    pthread_mutex_lock(&mutex_block_susp);
     pcb = list_remove_by_condition(cola_block_susp->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_block_susp);
     pthread_mutex_unlock(&mutex_block);
@@ -251,8 +246,6 @@ void block_a_ready(uint32_t pid) {
     intentar_dessuspension();
 }
 
-// Vuelca el STDIN pendiente (si lo hay) en memoria. Debe llamarse con el
-// proceso YA en memoria principal (des-suspendido) y ANTES de pasarlo a READY.
 void flush_stdin_pendiente(t_pcb* pcb) {
     if (pcb->stdin_pendiente == NULL) return;
 
@@ -265,11 +258,6 @@ void flush_stdin_pendiente(t_pcb* pcb) {
     free(p);
 }
 
-// Fin de IO STDIN: el input SOLO puede escribirse con el proceso en memoria
-// principal. Si no se suspendio, se escribe ya. Si venia suspendido, el write
-// queda pendiente en el PCB y se vuelca en intentar_dessuspension(), recien
-// cuando los segmentos vuelven de SWAP y siempre antes de pasar a READY.
-// Toma posesion de msg.
 void fin_io_stdin(uint32_t pid, int size, uint32_t direccion_logica, char* msg) {
     bool es_pid_buscado(void* elemento) {
         return ((t_pcb*)elemento)->pid == pid;
@@ -292,8 +280,6 @@ void fin_io_stdin(uint32_t pid, int size, uint32_t direccion_logica, char* msg) 
         return;
     }
 
-    // El timer ya lo movio a SUSP. BLOCK (protegido por mutex_block, que el
-    // timer sostiene durante toda la transicion).
     pthread_mutex_lock(&mutex_block_susp);
     pcb = list_remove_by_condition(cola_block_susp->elements, es_pid_buscado);
     pthread_mutex_unlock(&mutex_block_susp);
@@ -348,9 +334,6 @@ void bloquear_por_falta_memoria(uint32_t pid, uint32_t id_segmento, int size) {
     pthread_mutex_unlock(&mutex_esperando_memoria);
 }
 
-// Se llama al liberarse memoria (fin de proceso, MEM_FREE, suspension, nuevo
-// stick, compactacion). Reintenta el MEM_ALLOC de cada Proceso en espera y, si
-// entra, lo pasa a READY para que continue con la instruccion siguiente.
 void reintentar_mem_alloc_pendientes() {
     pthread_mutex_lock(&mutex_reintento_alloc);
 
@@ -397,7 +380,6 @@ void exec_a_ready(uint32_t pid) {
 }
 
 // PLANIFICADOR - CORTO PLAZO (Colas de READY)
-
 bool es_algoritmo_cmn() {
     char* algoritmo = get_config("PLANIFICATION_ALGORITHM");
     bool resultado = (algoritmo != NULL && strcmp(algoritmo, "CMN") == 0);
@@ -462,7 +444,6 @@ void agregar_a_ready(t_pcb* pcb) {
     queue_push(cola, pcb);
     pthread_mutex_unlock(&mutex_ready);
 
-    // Desalojo por cola mas prioritaria, si esta habilitado por config (solo aplica a CMN)
     intentar_desalojo_por_prioridad(pcb);
 }
 
@@ -479,11 +460,9 @@ void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
     if (!es_algoritmo_cmn() || !desalojo_entre_colas_habilitado())
         return;
 
-    // Si hay una CPU libre, el proceso nuevo se despachara sin necesidad de desalojar.
     if (hay_cpu_disponible())
         return;
 
-    // Busca el proceso en ejecucion menos prioritario
     pthread_mutex_lock(&mutex_exec);
     t_pcb* menos_prioritario = NULL;
     for (int i = 0; i < list_size(cola_exec->elements); i++) {
@@ -504,7 +483,7 @@ void intentar_desalojo_por_prioridad(t_pcb* nuevo) {
     logear_info("## (%u) Prioridad: %u - Desalojado por cola más prioritaria por el proceso %u con prioridad %u",
                 pid_desalojar, prioridad_desalojar, nuevo->pid, nuevo->prioridad);
 
-    interrumpir_cpu_de_pid(pid_desalojar);
+    interrumpir_cpu_de_pid(pid_desalojar, MOTIVO_DESALOJO_PRIORIDAD);
 }
 
 void aplicar_herencia_prioridad(uint32_t pid, uint32_t nueva_prioridad) {
@@ -635,9 +614,6 @@ void intentar_dessuspension() {
         if (!removido)
             continue;
 
-        // Segmentos ya en memoria principal: si habia un STDIN pendiente, se
-        // escribe AHORA (antes de READY) para que ninguna CPU lea la direccion
-        // con el dato viejo.
         flush_stdin_pendiente(candidato);
 
         cambiar_estado_pcb(candidato, READY);
@@ -678,8 +654,6 @@ void fin_compactacion_planificador() {
 
 void* calcular_quantum(void* arg) {
     t_pcb* pcb = (t_pcb*) arg;
-
-    // Se copian pid/rafaga porque el pcb puede liberarse durante el usleep.
     uint32_t pid = pcb -> pid;
     int rafaga = pcb -> rafaga;
 
@@ -694,9 +668,8 @@ void* calcular_quantum(void* arg) {
     bool desalojar = (vigente != NULL && vigente->estado == EXEC && vigente->rafaga == rafaga);
     pthread_mutex_unlock(&mutex_lista_pcb);
 
-    // Solo interrumpe; la transicion EXEC->READY la hace el handler de OP_FIN_QUANTUM.
     if (desalojar)
-        interrumpir_cpu_de_pid(pid);
+        interrumpir_cpu_de_pid(pid, MOTIVO_DESALOJO_QUANTUM);
 
     return NULL;
 }

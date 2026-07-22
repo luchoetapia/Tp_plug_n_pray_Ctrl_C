@@ -19,13 +19,10 @@ int conexion_kernel_memory=-1;
 
 bool proceso_en_ejecucion = false;
 bool hay_interrupcion = false;
+t_motivo_desalojo motivo_interrupcion;
 
 
 int main(int argc, char* argv[]) {
-    
-
-   
-
     char* puerto_kernel_scheduler;
     char* puerto_kernel_memory;
 

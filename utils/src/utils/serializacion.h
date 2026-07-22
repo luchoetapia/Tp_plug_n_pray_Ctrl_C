@@ -87,8 +87,11 @@ uint32_t recibir_segment_max_size(int socket);
 
 void enviar_proceso_a_ejecutar(int socket, uint32_t pid);
 
-void enviar_proceso_fin_quantum(int socket, uint32_t pid);
-void enviar_interrupcion(int socket, uint32_t pid);
+void enviar_proceso_fin_quantum(int socket, uint32_t pid, t_motivo_desalojo motivo);
+void recibir_proceso_fin_quantum(int socket, uint32_t* pid, t_motivo_desalojo* motivo);
+
+void enviar_interrupcion(int socket, t_motivo_desalojo motivo);
+t_motivo_desalojo recibir_motivo_desalojo(int socket);
 
 void enviar_respuesta_dessuspension(int socket, bool entro);
 void enviar_stdout_a_scheduler(int socket, char* datos, int tamanio);
