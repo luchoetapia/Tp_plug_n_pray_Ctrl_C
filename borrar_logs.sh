@@ -9,7 +9,7 @@ echo "Aplicando borrado  de archivos..."
 ARCHIVOS=(  "./cpu/cpu.log" 
             "./swap/swap.log" 
             "./kernel_scheduler/kernel_scheduler.log"
-            "./memory_stick/stick.log"
+            "./memory_stick/stickLog.log"
             "./kernel_memory/kernel_memory.log"
             )
 
