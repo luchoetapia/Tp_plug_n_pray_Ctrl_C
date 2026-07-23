@@ -32,5 +32,8 @@ int main(int argc, char* argv[]) {
 
     atender_io(conexion_kernel, logger, tipo);
 
+    free(st_config.ip_kernel);
+    free(st_config.puerto_kernel);
+    log_destroy(logger);
     return 0;
 }
