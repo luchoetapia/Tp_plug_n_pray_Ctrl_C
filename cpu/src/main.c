@@ -73,17 +73,10 @@ int main(int argc, char* argv[]) {
     identificarse_con_servidor(conexion_kernel_scheduler,logger);
 
     pthread_t hilo_kernel_memory , hilo_kernel_scheduler;
-    t_log*  logger_memory=  malloc(sizeof(t_log));
-    logger_memory=logger;
-  
 
-    pthread_create(&hilo_kernel_memory,NULL,gestionar_kernel_memory,logger_memory);
+    pthread_create(&hilo_kernel_memory,NULL,gestionar_kernel_memory,logger);
 
-
-    t_log*  logger_scheduler=  malloc(sizeof(t_log));
-    logger_scheduler=logger;
-    
-    pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,logger_scheduler);
+    pthread_create(&hilo_kernel_scheduler,NULL,gestionar_kernel_scheduler,logger);
 
     pthread_join(hilo_kernel_memory,NULL);
     pthread_join(hilo_kernel_scheduler,NULL);
