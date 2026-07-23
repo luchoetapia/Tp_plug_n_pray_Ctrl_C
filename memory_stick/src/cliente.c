@@ -39,7 +39,7 @@ t_config_io leer_configuracion_cliente(t_log* logger, char* archivo_config) {
     memccpy(config_io.puerto_kernelMemory, direcPort, 0, 4);
     config_io.puerto_kernelMemory[4] = '\0';
 
-
+    config_destroy(config);
     return config_io;
 }
 void hilo_kernel_memory(void* arg) {
