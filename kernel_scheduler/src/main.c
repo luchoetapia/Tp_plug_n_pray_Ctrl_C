@@ -68,6 +68,8 @@ int conexion_ker_mem() {
     char* puerto = get_config("PORT_KER_MEM");
 
     int conexion = crear_conexion(ip, puerto);
+    free(ip);
+    free(puerto);
 
     if (conexion < 0) {
         logear_error("No se pudo conectar a kernel memory");

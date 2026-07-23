@@ -58,7 +58,7 @@ char* get_config(char* clave) {
 
     if(config_has_property(config_scheduler, clave)){
         char* value = config_get_string_value(config_scheduler, clave);
-        resultado = strdup(value) + '\0';
+        resultado = strdup(value);
     }
 
     return resultado;

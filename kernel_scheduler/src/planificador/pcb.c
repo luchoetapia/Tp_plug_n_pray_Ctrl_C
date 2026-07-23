@@ -33,6 +33,16 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad) {
     return pcb;
 }
 
+void destruir_pcb(t_pcb* pcb) {
+    if (pcb == NULL) return;
+    free(pcb->path);
+    if (pcb->stdin_pendiente != NULL) {
+        free(pcb->stdin_pendiente->msg);
+        free(pcb->stdin_pendiente);
+    }
+    free(pcb);
+}
+
 t_pcb* cambiar_estado_pcb(t_pcb* pcb, t_estado nuevo_estado) {
     t_estado estado_viejo = pcb -> estado;
     pcb -> estado = nuevo_estado;

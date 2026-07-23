@@ -114,7 +114,7 @@ void exec_a_exit(uint32_t pid, char* motivo) {
     list_remove_by_condition(lista_pcb, es_pid_buscado);
     pthread_mutex_unlock(&mutex_lista_pcb);
 
-    free(pcb);
+    destruir_pcb(pcb);
 }
 
 // BSOD
